@@ -5871,8 +5871,7 @@
       const rawAmount = document.getElementById('expense-input-amount').value.trim();
       const chk = document.getElementById('checkbox-toggle-income');
       const isIncome = chk ? chk.checked : rawAmount.startsWith('+');
-      const cleanAmountStr = rawAmount.replace(/^[+\-\s]+/, '').trim();
-      const amount = parseFloat(cleanAmountStr);
+      const amount = evalAmountExpression(rawAmount);
       const wallet = document.getElementById('expense-input-wallet').value;
       const utangWalletInput = document.getElementById('expense-input-utang-wallet');
       const utangWallet = (wallet === 'utang' && utangWalletInput) ? utangWalletInput.value : null;
@@ -6076,8 +6075,7 @@
       // 2. Read any edits currently in the modal fields to preserve user changes
       const rawTitle = (document.getElementById('expense-input-title')?.value || '').trim();
       const rawAmountStr = (document.getElementById('expense-input-amount')?.value || '').trim();
-      const cleanAmountStr = rawAmountStr.replace(/^[+-]/, '').trim();
-      const parsedAmount = parseFloat(cleanAmountStr);
+      const parsedAmount = evalAmountExpression(rawAmountStr);
       const newAmount = !isNaN(parsedAmount) ? parsedAmount : (Number(item.amount) || 0);
       const newWallet = document.getElementById('expense-input-wallet')?.value || item.wallet || 'cash';
       const newUtangWallet = document.getElementById('expense-input-utang-wallet')?.value || item.utangWallet || null;
@@ -6808,10 +6806,34 @@
     })();
 
     // Amount Input Live Listener & Toggle Button
+    function evalAmountExpression(rawStr) {
+      let expr = String(rawStr || '').trim().replace(/,/g, '');
+      if (!expr) return NaN;
+      if (!/^[0-9+\-*/().\s]+$/.test(expr)) return NaN;
+      let openCount = 0;
+      for (const ch of expr) {
+        if (ch === '(') openCount++;
+        else if (ch === ')') openCount = Math.max(0, openCount - 1);
+      }
+      if (openCount > 0) expr += ')'.repeat(openCount);
+      try {
+        const res = Function('"use strict"; return (' + expr + ')')();
+        if (typeof res === 'number' && isFinite(res)) {
+          return Math.abs(res);
+        }
+      } catch (_) {}
+      return NaN;
+    }
+
     const inputAmount = document.getElementById('expense-input-amount');
     if (inputAmount) {
       inputAmount.addEventListener('input', (e) => {
         const val = e.target.value.trim();
+        const negPlusMatch = val.match(/^-(\d+(?:\.\d+)?)\+$/);
+        if (negPlusMatch) {
+          e.target.value = `-(${negPlusMatch[1]}+`;
+          return;
+        }
         const chk = document.getElementById('checkbox-toggle-income');
         if (val.startsWith('+')) {
           if (chk && !chk.checked) {
