@@ -4819,6 +4819,11 @@
         row.addEventListener('touchcancel', cancelPress);
         row.addEventListener('touchmove', cancelPress);
 
+        row.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          cancelPress();
+          openExpenseModalForEdit(id);
+        });
         row.addEventListener('mousedown', startPress);
         row.addEventListener('mouseup', cancelPress);
         row.addEventListener('mouseleave', cancelPress);
