@@ -6806,7 +6806,7 @@
     })();
 
     // Amount Input Live Listener & Toggle Button
-    function evalAmountExpression(rawStr) {
+    function evalAmountExpression(rawStr, allowNegative = false) {
       let expr = String(rawStr || '').trim().replace(/,/g, '');
       if (!expr) return NaN;
       if (!/^[0-9+\-*/().\s]+$/.test(expr)) return NaN;
@@ -6819,7 +6819,7 @@
       try {
         const res = Function('"use strict"; return (' + expr + ')')();
         if (typeof res === 'number' && isFinite(res)) {
-          return Math.abs(res);
+          return allowNegative ? res : Math.abs(res);
         }
       } catch (_) {}
       return NaN;
@@ -8537,7 +8537,7 @@
         btnSaveWalletModal.addEventListener('click', () => {
           if (!currentEditWalletKey) return;
           const input = document.getElementById('wallet-modal-input');
-          const rawParsed = parseFloat(input.value);
+          const rawParsed = evalAmountExpression(input.value, true);
           if (!isNaN(rawParsed)) {
             const parsed = roundMoney(rawParsed);
             const key = currentEditWalletKey;
