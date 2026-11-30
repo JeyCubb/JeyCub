@@ -4760,11 +4760,11 @@
       container.innerHTML = '';
 
       let filtered = isProjectedMode
-        ? [...expenses]
+        ? expenses.filter(item => Boolean(item.isProjected))
         : expenses.filter(item => !item.isProjected);
 
       if (filtered.length === 0) {
-        const msg = isProjectedMode ? 'No transactions or projected items yet' : 'No expenses recorded yet';
+        const msg = isProjectedMode ? 'No projected items yet' : 'No expenses recorded yet';
         container.innerHTML = `
           <div class="empty-state">
             <div class="empty-state-icon">
