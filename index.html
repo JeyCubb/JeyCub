@@ -227,7 +227,7 @@
 
     .app-layout {
       width: 100%;
-      max-width: 100%;
+      max-width: 980px;
       margin: 0 auto;
       padding: 0;
       display: flex;
@@ -1279,7 +1279,7 @@
       left: auto !important;
       right: auto !important;
       width: 100% !important;
-      max-width: 100% !important;
+      max-width: 980px !important;
       margin: 0 auto !important;
       z-index: 1000 !important;
       padding: 0.2rem 0 0 0 !important;
@@ -1510,6 +1510,20 @@
     }
     .dock-btn:active {
       transform: translateY(0);
+    }
+    .dock-btn.is-active {
+      background: rgba(249, 115, 22, 0.16) !important;
+      border-color: var(--accent-primary) !important;
+      box-shadow: 0 0 10px var(--accent-glow) !important;
+    }
+    body.is-wide-mode .app-layout,
+    body.is-wide-mode .bottom-panel {
+      max-width: 100% !important;
+    }
+    @media (max-width: 680px) {
+      #btn-toggle-wide-mode {
+        display: none !important;
+      }
     }
 
     /* Modal Overlay & Dialogs */
@@ -3410,6 +3424,9 @@
         <button type="button" id="btn-toggle-projected-mode" class="dock-mode-pill-btn" title="Toggle Projected Mode" aria-pressed="false">
           <i class="fa-solid fa-chart-line"></i>
           <span class="dock-mode-text" id="dock-mode-label">Projected</span>
+        </button>
+        <button type="button" id="btn-toggle-wide-mode" class="dock-btn" title="Toggle Wide Mode" aria-label="Toggle Wide Mode" aria-pressed="false">
+          <i class="fa-solid fa-left-right" id="wide-mode-icon"></i>
         </button>
         <button id="theme-toggle" class="dock-btn theme-toggle" title="Switch Theme" aria-label="Switch Theme">
           <i class="fa-solid fa-sun" id="theme-icon"></i>
@@ -8763,6 +8780,28 @@
           document.body.classList.remove('is-mobile-zen');
         }
       });
+
+      const btnToggleWide = document.getElementById('btn-toggle-wide-mode');
+      const applyWideMode = (enabled) => {
+        document.body.classList.toggle('is-wide-mode', enabled);
+        if (btnToggleWide) {
+          btnToggleWide.classList.toggle('is-active', enabled);
+          btnToggleWide.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+          btnToggleWide.title = enabled ? 'Wide Mode: On (Click for Compact)' : 'Wide Mode: Off (Click for Full Width)';
+        }
+      };
+      try {
+        applyWideMode(localStorage.getItem('jeycub_wide_mode') === 'true');
+      } catch (e) {}
+      if (btnToggleWide) {
+        btnToggleWide.addEventListener('click', () => {
+          const next = !document.body.classList.contains('is-wide-mode');
+          applyWideMode(next);
+          try {
+            localStorage.setItem('jeycub_wide_mode', next ? 'true' : 'false');
+          } catch (e) {}
+        });
+      }
 
       if (isProjectedMode) {
         syncProjectedBaonToTarget();
