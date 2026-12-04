@@ -1646,12 +1646,20 @@
       opacity: 0.35;
     }
     .calendar-day-cell.is-empty {
-      background: var(--bg-main);
-      opacity: 0.5;
+      background: #0d0d0f;
+      opacity: 1;
+    }
+    [data-theme="light"] .calendar-day-cell.is-empty {
+      background: #f1f5f9;
+    }
+    .calendar-day-cell.is-empty .calendar-day-num {
+      opacity: 0.45;
     }
     .calendar-day-cell.is-empty:hover {
-      background: var(--bg-card);
-      opacity: 0.9;
+      background: #141417;
+    }
+    [data-theme="light"] .calendar-day-cell.is-empty:hover {
+      background: #e2e8f0;
     }
     .calendar-day-cell.is-today {
       opacity: 1 !important;
