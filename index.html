@@ -5349,9 +5349,6 @@
             <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}">
               <div class="calendar-day-top">
                 <span class="calendar-day-num">${cellDate.getDate()}</span>
-                <button type="button" class="calendar-day-add-btn" onclick="openExpenseModalForDate('${ymd}')" title="Add on ${ymd}">
-                  <i class="fa-solid fa-plus"></i>
-                </button>
               </div>
               <div class="calendar-day-items">${itemsHtml}</div>
             </div>
