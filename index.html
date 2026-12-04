@@ -1731,6 +1731,8 @@
       font-size: 0.64rem;
       line-height: 1.25;
       cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
       min-width: 0;
       flex-shrink: 0;
       transition: border-color 0.15s ease;
@@ -5256,7 +5258,7 @@
             const isPaid = Boolean(item.isPaid);
             const prefix = isIncome ? '+' : '-';
             return `
-              <div class="calendar-day-item ${isProj ? 'is-projected' : ''} ${isPaid ? 'is-paid' : ''}" onclick="editExpense('${item.id}')" title="${escapeHtml(item.title)} (${prefix}${formatCurrency(item.amount)})">
+              <div class="calendar-day-item ${isProj ? 'is-projected' : ''} ${isPaid ? 'is-paid' : ''}" onclick="openExpenseModalForEdit('${item.id}')" title="${escapeHtml(item.title)} (${prefix}${formatCurrency(item.amount)})">
                 <div class="calendar-day-item-title">
                   ${isProj ? '<i class="fa-solid fa-clock" style="color: var(--accent-primary); font-size: 0.62rem; flex-shrink: 0;"></i>' : ''}
                   <span>${escapeHtml(item.title)}</span>
