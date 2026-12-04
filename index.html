@@ -3198,6 +3198,36 @@
       }
     }
 
+    @media (max-width: 680px) {
+      .wallets-section,
+      .bottom-panel {
+        transition: max-height 0.28s ease, opacity 0.22s ease, padding 0.28s ease, margin 0.28s ease, border-width 0.28s ease, transform 0.28s ease !important;
+        max-height: 280px;
+        overflow: hidden;
+      }
+      body.is-mobile-zen .wallets-section {
+        max-height: 0 !important;
+        opacity: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        border-width: 0 !important;
+        transform: translateY(-10px);
+        pointer-events: none !important;
+      }
+      body.is-mobile-zen .bottom-panel {
+        max-height: 0 !important;
+        opacity: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        transform: translateY(12px);
+        pointer-events: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -8690,6 +8720,51 @@
       if (btnCloseWalletModal) btnCloseWalletModal.addEventListener('click', closeWalletModal);
       const btnCancelWalletModal = document.getElementById('btn-cancel-wallet-modal');
       if (btnCancelWalletModal) btnCancelWalletModal.addEventListener('click', closeWalletModal);
+
+      const timelineEl = document.getElementById('expenses-timeline-container');
+      if (timelineEl) {
+        let lastZenScrollTop = 0;
+        let zenRaf = null;
+        let zenLockUntil = 0;
+        timelineEl.addEventListener('scroll', () => {
+          if (zenRaf) return;
+          zenRaf = requestAnimationFrame(() => {
+            zenRaf = null;
+            if (window.innerWidth > 680) {
+              document.body.classList.remove('is-mobile-zen');
+              return;
+            }
+            const st = timelineEl.scrollTop;
+            if (performance.now() < zenLockUntil) {
+              lastZenScrollTop = st;
+              return;
+            }
+            const maxScroll = timelineEl.scrollHeight - timelineEl.clientHeight;
+            if (maxScroll <= 40 || st <= 16) {
+              if (document.body.classList.contains('is-mobile-zen')) {
+                document.body.classList.remove('is-mobile-zen');
+                zenLockUntil = performance.now() + 320;
+              }
+              lastZenScrollTop = st;
+              return;
+            }
+            const delta = st - lastZenScrollTop;
+            if (delta > 12 && st > 32) {
+              if (!document.body.classList.contains('is-mobile-zen')) {
+                document.body.classList.add('is-mobile-zen');
+                zenLockUntil = performance.now() + 320;
+              }
+              lastZenScrollTop = st;
+            } else if (delta < -12) {
+              if (document.body.classList.contains('is-mobile-zen')) {
+                document.body.classList.remove('is-mobile-zen');
+                zenLockUntil = performance.now() + 320;
+              }
+              lastZenScrollTop = st;
+            }
+          });
+        }, { passive: true });
+      }
 
       if (isProjectedMode) {
         syncProjectedBaonToTarget();
