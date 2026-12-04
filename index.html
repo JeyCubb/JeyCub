@@ -1694,6 +1694,12 @@
       background: var(--border-color);
       gap: 1px;
     }
+    .calendar-split-col.is-old-month {
+      border-bottom: 2px solid var(--accent-primary);
+    }
+    .calendar-split-col.is-new-month-first {
+      border-left: 2px solid var(--accent-primary);
+    }
     .calendar-split-col > .calendar-day-cell {
       flex: 1 1 0;
       min-height: 0;
@@ -1705,6 +1711,7 @@
     }
     .calendar-split-bar.is-new-month {
       background: var(--bg-input);
+      border-top: 2px solid var(--accent-primary);
       display: flex;
       align-items: center;
       overflow: visible;
@@ -1712,7 +1719,6 @@
       z-index: 2;
     }
     .calendar-split-bar.is-new-month-start {
-      border-left: 2px solid var(--accent-primary);
       padding-left: 0.4rem;
       color: var(--accent-primary);
       font-size: 0.65rem;
@@ -5354,18 +5360,18 @@
           if (isMidWeekSplit) {
             const colIndex = d + 1;
             if (colIndex < monthStartCol) {
-              // Old month: cell flush on top, dark separator bar on bottom
+              // Old month: cell flush on top, dark separator bar on bottom with orange boundary
               cellsHtml += `
-                <div class="calendar-split-col">
+                <div class="calendar-split-col is-old-month">
                   ${cellHtml}
                   <div class="calendar-split-bar"></div>
                 </div>
               `;
             } else {
-              // New month: month header bar on top, cell flush on bottom
+              // New month: month header bar on top with orange boundary, cell flush on bottom
               const isStart = colIndex === monthStartCol;
               cellsHtml += `
-                <div class="calendar-split-col">
+                <div class="calendar-split-col ${isStart ? 'is-new-month-first' : ''}">
                   <div class="calendar-split-bar is-new-month ${isStart ? 'is-new-month-start' : ''}">${isStart ? monthHeaderText : ''}</div>
                   ${cellHtml}
                 </div>
