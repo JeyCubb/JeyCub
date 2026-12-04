@@ -4511,7 +4511,7 @@
     }
 
     function formatCurrency(num) {
-      let val = Math.round(Number(num) || 0);
+      let val = Math.trunc(Number(num) || 0);
       if (Object.is(val, -0)) val = 0;
       return '₱' + val.toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
