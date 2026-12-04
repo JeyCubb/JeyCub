@@ -1629,31 +1629,32 @@
       min-height: 0;
     }
     .calendar-day-cell {
-      background: var(--bg-card);
+      background: rgba(249, 115, 22, 0.08);
       padding: 0.24rem 0.3rem;
       display: flex;
       flex-direction: column;
       gap: 0.16rem;
       min-width: 0;
       overflow: hidden;
-      transition: background 0.15s ease;
+      transition: background 0.15s ease, opacity 0.15s ease;
     }
     .calendar-day-cell:hover {
-      background: rgba(249, 115, 22, 0.03);
+      background: rgba(249, 115, 22, 0.12);
     }
     .calendar-day-cell.is-other-month {
       background: var(--bg-main);
       opacity: 0.35;
     }
-    .calendar-day-cell.is-empty:not(.is-today) {
+    .calendar-day-cell.is-empty {
       background: var(--bg-main);
-      opacity: 0.48;
+      opacity: 0.5;
     }
     .calendar-day-cell.is-empty:hover {
-      opacity: 0.92;
+      background: var(--bg-card);
+      opacity: 0.9;
     }
     .calendar-day-cell.is-today {
-      background: rgba(249, 115, 22, 0.08);
+      opacity: 1 !important;
       box-shadow: inset 0 0 0 1.5px var(--accent-primary);
     }
     .calendar-week-month-divider {
