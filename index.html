@@ -8721,50 +8721,48 @@
       const btnCancelWalletModal = document.getElementById('btn-cancel-wallet-modal');
       if (btnCancelWalletModal) btnCancelWalletModal.addEventListener('click', closeWalletModal);
 
-      const timelineEl = document.getElementById('expenses-timeline-container');
-      if (timelineEl) {
-        let lastZenScrollTop = 0;
-        let zenRaf = null;
-        let zenLockUntil = 0;
-        timelineEl.addEventListener('scroll', () => {
-          if (zenRaf) return;
-          zenRaf = requestAnimationFrame(() => {
-            zenRaf = null;
-            if (window.innerWidth > 680) {
-              document.body.classList.remove('is-mobile-zen');
-              return;
-            }
-            const st = timelineEl.scrollTop;
-            if (performance.now() < zenLockUntil) {
-              lastZenScrollTop = st;
-              return;
-            }
-            const maxScroll = timelineEl.scrollHeight - timelineEl.clientHeight;
-            if (maxScroll <= 40 || st <= 16) {
-              if (document.body.classList.contains('is-mobile-zen')) {
-                document.body.classList.remove('is-mobile-zen');
-                zenLockUntil = performance.now() + 320;
-              }
-              lastZenScrollTop = st;
-              return;
-            }
-            const delta = st - lastZenScrollTop;
-            if (delta > 12 && st > 32) {
-              if (!document.body.classList.contains('is-mobile-zen')) {
-                document.body.classList.add('is-mobile-zen');
-                zenLockUntil = performance.now() + 320;
-              }
-              lastZenScrollTop = st;
-            } else if (delta < -12) {
-              if (document.body.classList.contains('is-mobile-zen')) {
-                document.body.classList.remove('is-mobile-zen');
-                zenLockUntil = performance.now() + 320;
-              }
-              lastZenScrollTop = st;
-            }
-          });
-        }, { passive: true });
-      }
+      // Mobile Zen Mode via 2-finger pinch (pinch out to enter, pinch in to exit)
+      let pinchStartDist = 0;
+      let pinchHandled = false;
+      const getTouchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+
+      document.addEventListener('touchstart', (e) => {
+        if (window.innerWidth > 680 || e.touches.length !== 2) return;
+        if (document.querySelector('.modal-overlay.is-active, .modal.is-active')) return;
+        pinchStartDist = getTouchDist(e.touches);
+        pinchHandled = false;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (window.innerWidth > 680 || e.touches.length !== 2 || !pinchStartDist) return;
+        const delta = getTouchDist(e.touches) - pinchStartDist;
+        if (Math.abs(delta) > 10 && e.cancelable) {
+          e.preventDefault();
+        }
+        if (pinchHandled) return;
+        if (delta > 35) {
+          document.body.classList.add('is-mobile-zen');
+          pinchHandled = true;
+        } else if (delta < -35) {
+          document.body.classList.remove('is-mobile-zen');
+          pinchHandled = true;
+        }
+      }, { passive: false });
+
+      const resetPinch = (e) => {
+        if (e.touches.length < 2) {
+          pinchStartDist = 0;
+          pinchHandled = false;
+        }
+      };
+      document.addEventListener('touchend', resetPinch, { passive: true });
+      document.addEventListener('touchcancel', resetPinch, { passive: true });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 680) {
+          document.body.classList.remove('is-mobile-zen');
+        }
+      });
 
       if (isProjectedMode) {
         syncProjectedBaonToTarget();
