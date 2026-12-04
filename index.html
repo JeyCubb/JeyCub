@@ -611,7 +611,14 @@
     }
     @media (max-width: 480px) {
       .wallets-grid {
-        grid-template-columns: repeat(3, 1fr) !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        gap: 0.25rem !important;
+      }
+      .wallets-grid .wallet-card {
+        flex: 0 0 calc((100% - 0.5rem) / 3) !important;
+        min-width: 0;
       }
     }
 
