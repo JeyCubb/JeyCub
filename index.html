@@ -3396,7 +3396,12 @@
       <form id="form-add-expense" class="modal-body" style="padding-top: 1rem;">
         <!-- Title / Description -->
         <div class="form-group">
-          <label class="form-label" for="expense-input-title">Expense Title</label>
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <label class="form-label" for="expense-input-title" style="margin-bottom: 0;">Expense Title</label>
+            <button type="button" id="btn-toggle-hide-expense" title="Hide from normal list (always shown in Projected)" aria-label="Toggle hide expense" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0.15rem 0.35rem; border-radius: 6px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.3rem; transition: color 0.15s ease;">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
           <input type="text" id="expense-input-title" class="form-input" required autocomplete="off" />
         </div>
 
@@ -4753,6 +4758,21 @@
     }
 
     let currentEditExpenseId = null;
+    let currentExpenseHidden = false;
+
+    function updateHideExpenseButtonUI() {
+      const btn = document.getElementById('btn-toggle-hide-expense');
+      if (!btn) return;
+      if (currentExpenseHidden) {
+        btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
+        btn.style.color = 'var(--accent-primary)';
+        btn.title = 'Hidden from normal list (always shown in Projected)';
+      } else {
+        btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+        btn.style.color = 'var(--text-muted)';
+        btn.title = 'Visible in normal list (click to hide)';
+      }
+    }
 
     function renderExpensesTimeline() {
       const container = document.getElementById('expenses-timeline-container');
@@ -4761,7 +4781,7 @@
 
       let filtered = isProjectedMode
         ? expenses.filter(item => Boolean(item.isProjected))
-        : expenses.filter(item => !item.isProjected);
+        : expenses.filter(item => !item.isProjected && !item.isHidden);
 
       if (filtered.length === 0) {
         const msg = isProjectedMode ? 'No projected items yet' : 'No expenses recorded yet';
@@ -5702,6 +5722,8 @@
       if (!item) return;
 
       currentEditExpenseId = id;
+      currentExpenseHidden = Boolean(item.isHidden);
+      updateHideExpenseButtonUI();
       const isIncome = item.type === 'income';
       const isProjected = Boolean(item.isProjected);
 
@@ -5815,6 +5837,8 @@
     // ==========================================================================
     window.openExpenseModal = function() {
       currentEditExpenseId = null;
+      currentExpenseHidden = false;
+      updateHideExpenseButtonUI();
       document.getElementById('form-add-expense').reset();
       const titleModal = document.getElementById('modal-expense-title');
       if (titleModal) {
@@ -5970,6 +5994,7 @@
           }
 
           item.title = finalTitle;
+          item.isHidden = Boolean(currentExpenseHidden);
           item.amount = amount;
           item.type = isIncome ? 'income' : 'expense';
           item.wallet = wallet;
@@ -6020,6 +6045,7 @@
           adjustWallet(utangWallet, isIncome ? amount : -amount);
         }
 
+        newExpense.isHidden = Boolean(currentExpenseHidden);
         expenses.unshift(newExpense);
 
         const isUtang = wallet === 'utang';
@@ -6859,6 +6885,14 @@
         }
       } catch (_) {}
       return NaN;
+    }
+
+    const btnToggleHideExp = document.getElementById('btn-toggle-hide-expense');
+    if (btnToggleHideExp) {
+      btnToggleHideExp.addEventListener('click', () => {
+        currentExpenseHidden = !currentExpenseHidden;
+        updateHideExpenseButtonUI();
+      });
     }
 
     const inputAmount = document.getElementById('expense-input-amount');
