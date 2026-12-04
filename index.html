@@ -1645,9 +1645,26 @@
       background: var(--bg-main);
       opacity: 0.35;
     }
+    .calendar-day-cell.is-current-week {
+      background: rgba(249, 115, 22, 0.035);
+    }
     .calendar-day-cell.is-today {
-      background: rgba(249, 115, 22, 0.05);
+      background: rgba(249, 115, 22, 0.08);
       box-shadow: inset 0 0 0 1.5px var(--accent-primary);
+    }
+    .calendar-week-month-divider {
+      grid-column: 1 / -1;
+      background: var(--bg-input);
+      color: var(--accent-primary);
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.16rem 0.5rem;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
     }
     .calendar-day-top {
       display: flex;
@@ -5138,20 +5155,15 @@
       });
     }
 
-    let calendarViewYear = new Date().getFullYear();
-    let calendarViewMonth = new Date().getMonth();
+    let calendarCenterWeekOffset = 0;
 
     window.changeCalendarMonth = function(delta) {
-      const d = new Date(calendarViewYear, calendarViewMonth + delta, 1);
-      calendarViewYear = d.getFullYear();
-      calendarViewMonth = d.getMonth();
+      calendarCenterWeekOffset += delta;
       renderExpensesTimeline();
     };
 
     window.resetCalendarToToday = function() {
-      const now = new Date();
-      calendarViewYear = now.getFullYear();
-      calendarViewMonth = now.getMonth();
+      calendarCenterWeekOffset = 0;
       renderExpensesTimeline();
     };
 
@@ -5176,52 +5188,96 @@
         itemsByYmd.get(ymd).push(item);
       });
 
-      const firstOfMonth = new Date(calendarViewYear, calendarViewMonth, 1);
-      const lastOfMonth = new Date(calendarViewYear, calendarViewMonth + 1, 0);
-      const startDayOfWeek = firstOfMonth.getDay(); // 0 = Sunday (left-most)
-      const daysInMonth = lastOfMonth.getDate();
-      const totalCells = Math.ceil((startDayOfWeek + daysInMonth) / 7) * 7;
-      const startDate = new Date(calendarViewYear, calendarViewMonth, 1 - startDayOfWeek);
-      const todayYmd = getLocalYMD(new Date());
-      const monthLabel = firstOfMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const now = new Date();
+      const todayYmd = getLocalYMD(now);
+      const currentWeekSunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+      const centerWeekSunday = new Date(
+        currentWeekSunday.getFullYear(),
+        currentWeekSunday.getMonth(),
+        currentWeekSunday.getDate() + (calendarCenterWeekOffset * 7)
+      );
+      // 5 rows total, with centerWeekSunday in the middle (row index 2: 2 weeks before, 2 weeks after)
+      const startDate = new Date(
+        centerWeekSunday.getFullYear(),
+        centerWeekSunday.getMonth(),
+        centerWeekSunday.getDate() - 14
+      );
+      const endDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 34);
+      const startRangeStr = startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const endRangeStr = endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const monthLabel = `${startRangeStr} – ${endRangeStr}`;
 
       const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
       let cellsHtml = '';
-      for (let i = 0; i < totalCells; i++) {
-        const cellDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
-        const ymd = getLocalYMD(cellDate);
-        const inMonth = cellDate.getMonth() === calendarViewMonth;
-        const isToday = ymd === todayYmd;
-        const dayItems = itemsByYmd.get(ymd) || [];
-        dayItems.sort((a, b) => new Date(a.date) - new Date(b.date));
+      const rowTemplates = [];
+      let prevWeekLastMonthKey = null;
 
-        const itemsHtml = dayItems.map(item => {
-          const isIncome = item.type === 'income';
-          const isProj = Boolean(item.isProjected);
-          const isPaid = Boolean(item.isPaid);
-          const prefix = isIncome ? '+' : '-';
-          return `
-            <div class="calendar-day-item ${isProj ? 'is-projected' : ''} ${isPaid ? 'is-paid' : ''}" onclick="editExpense('${item.id}')" title="${escapeHtml(item.title)} (${prefix}${formatCurrency(item.amount)})">
-              <div class="calendar-day-item-title">
-                ${isProj ? '<i class="fa-solid fa-clock" style="color: var(--accent-primary); font-size: 0.62rem; flex-shrink: 0;"></i>' : ''}
-                <span>${escapeHtml(item.title)}</span>
+      for (let w = 0; w < 5; w++) {
+        const weekDates = [];
+        for (let d = 0; d < 7; d++) {
+          weekDates.push(new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + (w * 7) + d));
+        }
+
+        const firstDayMatch = weekDates.find(dt => dt.getDate() === 1);
+        const sunMonthKey = `${weekDates[0].getFullYear()}-${weekDates[0].getMonth()}`;
+        let monthHeaderText = '';
+
+        if (w === 0) {
+          if (firstDayMatch && firstDayMatch.getMonth() !== weekDates[0].getMonth()) {
+            monthHeaderText = `${weekDates[0].toLocaleDateString('en-US', { month: 'long' })} / ${firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
+          } else {
+            monthHeaderText = weekDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          }
+        } else if (firstDayMatch) {
+          monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        } else if (prevWeekLastMonthKey && sunMonthKey !== prevWeekLastMonthKey) {
+          monthHeaderText = weekDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        }
+
+        if (monthHeaderText) {
+          cellsHtml += `<div class="calendar-week-month-divider">${monthHeaderText}</div>`;
+          rowTemplates.push('auto');
+        }
+        rowTemplates.push('minmax(72px, 1fr)');
+
+        const isCurrentWeek = weekDates.some(dt => getLocalYMD(dt) === todayYmd);
+        prevWeekLastMonthKey = `${weekDates[6].getFullYear()}-${weekDates[6].getMonth()}`;
+
+        for (let d = 0; d < 7; d++) {
+          const cellDate = weekDates[d];
+          const ymd = getLocalYMD(cellDate);
+          const isToday = ymd === todayYmd;
+          const dayItems = itemsByYmd.get(ymd) || [];
+          dayItems.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+          const itemsHtml = dayItems.map(item => {
+            const isIncome = item.type === 'income';
+            const isProj = Boolean(item.isProjected);
+            const isPaid = Boolean(item.isPaid);
+            const prefix = isIncome ? '+' : '-';
+            return `
+              <div class="calendar-day-item ${isProj ? 'is-projected' : ''} ${isPaid ? 'is-paid' : ''}" onclick="editExpense('${item.id}')" title="${escapeHtml(item.title)} (${prefix}${formatCurrency(item.amount)})">
+                <div class="calendar-day-item-title">
+                  ${isProj ? '<i class="fa-solid fa-clock" style="color: var(--accent-primary); font-size: 0.62rem; flex-shrink: 0;"></i>' : ''}
+                  <span>${escapeHtml(item.title)}</span>
+                </div>
+                <span class="calendar-day-item-amt ${isIncome ? 'is-income' : ''}">${prefix}${formatCurrency(item.amount)}</span>
               </div>
-              <span class="calendar-day-item-amt ${isIncome ? 'is-income' : ''}">${prefix}${formatCurrency(item.amount)}</span>
+            `;
+          }).join('');
+
+          cellsHtml += `
+            <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''}">
+              <div class="calendar-day-top">
+                <span class="calendar-day-num">${cellDate.getDate()}</span>
+                <button type="button" class="calendar-day-add-btn" onclick="openExpenseModalForDate('${ymd}')" title="Add on ${ymd}">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+              </div>
+              <div class="calendar-day-items">${itemsHtml}</div>
             </div>
           `;
-        }).join('');
-
-        cellsHtml += `
-          <div class="calendar-day-cell ${inMonth ? '' : 'is-other-month'} ${isToday ? 'is-today' : ''}">
-            <div class="calendar-day-top">
-              <span class="calendar-day-num">${cellDate.getDate()}</span>
-              <button type="button" class="calendar-day-add-btn" onclick="openExpenseModalForDate('${ymd}')" title="Add on ${ymd}">
-                <i class="fa-solid fa-plus"></i>
-              </button>
-            </div>
-            <div class="calendar-day-items">${itemsHtml}</div>
-          </div>
-        `;
+        }
       }
 
       container.innerHTML = `
@@ -5229,9 +5285,9 @@
           <div class="calendar-grid-scroll">
             <div class="calendar-header-bar">
               <div class="calendar-nav-group">
-                <button type="button" class="calendar-nav-btn" onclick="changeCalendarMonth(-1)" title="Previous Month"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" class="calendar-nav-btn" onclick="changeCalendarMonth(-1)" title="Previous Week"><i class="fa-solid fa-chevron-left"></i></button>
                 <span class="calendar-month-title">${monthLabel}</span>
-                <button type="button" class="calendar-nav-btn" onclick="changeCalendarMonth(1)" title="Next Month"><i class="fa-solid fa-chevron-right"></i></button>
+                <button type="button" class="calendar-nav-btn" onclick="changeCalendarMonth(1)" title="Next Week"><i class="fa-solid fa-chevron-right"></i></button>
               </div>
               <button type="button" class="calendar-today-btn" onclick="resetCalendarToToday()">Today</button>
             </div>
@@ -5239,7 +5295,7 @@
               <div class="calendar-weekdays">
                 ${weekdays.map(w => `<div class="calendar-weekday">${w}</div>`).join('')}
               </div>
-              <div class="calendar-days-grid">
+              <div class="calendar-days-grid" style="grid-template-rows: ${rowTemplates.join(' ')};">
                 ${cellsHtml}
               </div>
             </div>
