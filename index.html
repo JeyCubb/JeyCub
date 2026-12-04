@@ -4931,7 +4931,7 @@
           <div class="expense-line-2">
             <span class="wallet-source-mini">${displaySubLabel}</span>
             <span>&bull;</span>
-            <span>${dateStr}, ${timeStr}</span>
+            <span>${isProjectedMode ? `${dateStr}, ${timeStr}` : dateStr}</span>
           </div>
         </div>
       `;
