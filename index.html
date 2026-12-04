@@ -6854,7 +6854,8 @@
       try {
         const res = Function('"use strict"; return (' + expr + ')')();
         if (typeof res === 'number' && isFinite(res)) {
-          return allowNegative ? res : Math.abs(res);
+          const val = allowNegative ? res : Math.abs(res);
+          return Math.round((val + Number.EPSILON) * 100) / 100;
         }
       } catch (_) {}
       return NaN;
