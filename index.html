@@ -1440,8 +1440,12 @@
       flex-shrink: 0;
     }
     .dock-mode-pill-btn {
+      width: 34px !important;
       height: 34px !important;
+      min-width: 34px !important;
       min-height: 34px !important;
+      max-width: 34px !important;
+      max-height: 34px !important;
       border-radius: var(--radius-full) !important;
       background: var(--bg-input) !important;
       border: 1.5px solid var(--border-color) !important;
@@ -1449,15 +1453,14 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.35rem;
-      padding: 0 0.75rem !important;
+      padding: 0 !important;
       cursor: pointer;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+      font-size: 0.88rem;
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      white-space: nowrap;
       user-select: none;
+    }
+    .dock-mode-pill-btn .dock-mode-text {
+      display: none !important;
     }
     .dock-mode-pill-btn:hover {
       border-color: var(--accent-primary) !important;
@@ -3413,9 +3416,9 @@
 
       <!-- Center: Add Expense Button -->
       <div class="dock-center-action">
-        <button id="btn-open-expense-bottom" class="btn-primary" style="padding: 0.5rem 1.15rem;">
+        <button id="btn-open-expense-bottom" class="btn-primary" title="Add Expense" aria-label="Add Expense" style="width: 44px; height: 34px; padding: 0; border-radius: var(--radius-full); display: inline-flex; align-items: center; justify-content: center;">
           <i class="fa-solid fa-plus"></i>
-          <span id="btn-open-expense-text">Add Expense</span>
+          <span id="btn-open-expense-text" style="display: none;">Add Expense</span>
         </button>
       </div>
 
@@ -4728,6 +4731,8 @@
           btnToggleProjected.setAttribute('aria-pressed', 'true');
         }
         if (btnOpenExpText) btnOpenExpText.textContent = 'Add Projected';
+        const btnOpenExp = document.getElementById('btn-open-expense-bottom');
+        if (btnOpenExp) btnOpenExp.title = 'Add Projected';
         if (elHeroLiquid) {
           elHeroLiquid.classList.add('is-clickable');
           elHeroLiquid.setAttribute('tabindex', '0');
@@ -4743,6 +4748,8 @@
           btnToggleProjected.setAttribute('aria-pressed', 'false');
         }
         if (btnOpenExpText) btnOpenExpText.textContent = 'Add Expense';
+        const btnOpenExp = document.getElementById('btn-open-expense-bottom');
+        if (btnOpenExp) btnOpenExp.title = 'Add Expense';
         if (elHeroLiquid) {
           elHeroLiquid.classList.remove('is-clickable');
           elHeroLiquid.removeAttribute('tabindex');
