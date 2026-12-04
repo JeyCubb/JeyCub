@@ -4780,7 +4780,7 @@
       container.innerHTML = '';
 
       let filtered = isProjectedMode
-        ? expenses.filter(item => Boolean(item.isProjected))
+        ? [...expenses]
         : expenses.filter(item => !item.isProjected && !item.isHidden);
 
       if (filtered.length === 0) {
@@ -6099,9 +6099,7 @@
       syncProjectedBaonToTarget();
       render();
       closeExpenseModal();
-      showToast(forceActual 
-        ? (isIncome ? 'Saved as actual saving!' : 'Saved as actual expense!') 
-        : (isIncome ? 'Value added to account!' : 'Expense recorded successfully!'), 'success');
+      showToast('Saved successfully!', 'success');
     }
 
     document.getElementById('form-add-expense').addEventListener('submit', (e) => {
