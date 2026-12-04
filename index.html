@@ -9119,12 +9119,6 @@
       document.addEventListener('touchend', resetPinch, { passive: true });
       document.addEventListener('touchcancel', resetPinch, { passive: true });
 
-      window.addEventListener('resize', () => {
-        if (window.innerWidth > 680) {
-          document.body.classList.remove('is-mobile-zen');
-        }
-      });
-
       const btnToggleWide = document.getElementById('btn-toggle-wide-mode');
       const applyWideMode = (enabled) => {
         document.body.classList.toggle('is-wide-mode', enabled);
@@ -9134,16 +9128,28 @@
           btnToggleWide.title = enabled ? 'Calendar View: On (Click for List)' : 'Calendar View: Off (Click for Calendar)';
         }
       };
-      try {
-        applyWideMode(localStorage.getItem('jeycub_wide_mode') === 'true');
-      } catch (e) {}
+
+      let lastIsLandscape = window.innerWidth > window.innerHeight;
+      applyWideMode(lastIsLandscape);
+
+      const syncCalendarOrientation = () => {
+        if (window.innerWidth > 680) {
+          document.body.classList.remove('is-mobile-zen');
+        }
+        const isLandscape = window.innerWidth > window.innerHeight;
+        if (isLandscape !== lastIsLandscape) {
+          lastIsLandscape = isLandscape;
+          applyWideMode(isLandscape);
+          renderExpensesTimeline();
+        }
+      };
+      window.addEventListener('resize', syncCalendarOrientation);
+      window.addEventListener('orientationchange', () => setTimeout(syncCalendarOrientation, 120));
+
       if (btnToggleWide) {
         btnToggleWide.addEventListener('click', () => {
           const next = !document.body.classList.contains('is-wide-mode');
           applyWideMode(next);
-          try {
-            localStorage.setItem('jeycub_wide_mode', next ? 'true' : 'false');
-          } catch (e) {}
           renderExpensesTimeline();
         });
       }
