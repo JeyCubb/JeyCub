@@ -1645,6 +1645,17 @@
       background: var(--bg-main);
       opacity: 0.35;
     }
+    .calendar-day-cell.is-empty:not(.is-today) {
+      background: var(--bg-main);
+      opacity: 0.48;
+    }
+    .calendar-day-cell.is-empty.is-current-week:not(.is-today) {
+      background: rgba(249, 115, 22, 0.02);
+      opacity: 0.62;
+    }
+    .calendar-day-cell.is-empty:hover {
+      opacity: 0.92;
+    }
     .calendar-day-cell.is-current-week {
       background: rgba(249, 115, 22, 0.035);
     }
@@ -5268,8 +5279,9 @@
             `;
           }).join('');
 
+          const isEmpty = dayItems.length === 0;
           cellsHtml += `
-            <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''}">
+            <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}">
               <div class="calendar-day-top">
                 <span class="calendar-day-num">${cellDate.getDate()}</span>
                 <button type="button" class="calendar-day-add-btn" onclick="openExpenseModalForDate('${ymd}')" title="Add on ${ymd}">
