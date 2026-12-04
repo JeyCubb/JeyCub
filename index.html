@@ -1677,6 +1677,41 @@
     .calendar-week-month-label.has-offset {
       border-left: 2px solid var(--accent-primary);
     }
+    .calendar-split-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--border-color);
+      gap: 1px;
+    }
+    .calendar-split-col > .calendar-day-cell {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    .calendar-split-bar {
+      height: 20px;
+      flex-shrink: 0;
+      background: var(--bg-main);
+    }
+    .calendar-split-bar.is-new-month {
+      background: var(--bg-input);
+      display: flex;
+      align-items: center;
+      overflow: visible;
+      position: relative;
+      z-index: 2;
+    }
+    .calendar-split-bar.is-new-month-start {
+      border-left: 2px solid var(--accent-primary);
+      padding-left: 0.4rem;
+      color: var(--accent-primary);
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
     .calendar-day-top {
       display: flex;
       align-items: center;
@@ -5235,32 +5270,38 @@
         const sunMonthKey = `${weekDates[0].getFullYear()}-${weekDates[0].getMonth()}`;
         let monthHeaderText = '';
         let monthStartCol = 1;
+        let isMidWeekSplit = false;
 
         if (w === 0) {
           if (firstDayMatch && firstDayMatch.getMonth() !== weekDates[0].getMonth()) {
             monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
             monthStartCol = firstDayMatch.getDay() + 1;
+            isMidWeekSplit = true;
           } else {
             monthHeaderText = weekDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-            monthStartCol = firstDayMatch ? (firstDayMatch.getDay() + 1) : 1;
+            monthStartCol = 1;
           }
-        } else if (firstDayMatch) {
+        } else if (firstDayMatch && firstDayMatch.getDay() > 0) {
           monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
           monthStartCol = firstDayMatch.getDay() + 1;
+          isMidWeekSplit = true;
+        } else if (firstDayMatch && firstDayMatch.getDay() === 0) {
+          monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          monthStartCol = 1;
         } else if (prevWeekLastMonthKey && sunMonthKey !== prevWeekLastMonthKey) {
           monthHeaderText = weekDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
           monthStartCol = 1;
         }
 
-        if (monthHeaderText) {
+        if (monthHeaderText && !isMidWeekSplit) {
           cellsHtml += `
             <div class="calendar-week-month-divider">
-              <span class="calendar-week-month-label ${monthStartCol > 1 ? 'has-offset' : ''}" style="grid-column: ${monthStartCol} / -1;">${monthHeaderText}</span>
+              <span class="calendar-week-month-label" style="grid-column: 1 / -1;">${monthHeaderText}</span>
             </div>
           `;
           rowTemplates.push('auto');
         }
-        rowTemplates.push('minmax(72px, 1fr)');
+        rowTemplates.push(isMidWeekSplit ? 'minmax(92px, 1fr)' : 'minmax(72px, 1fr)');
 
         const isCurrentWeek = weekDates.some(dt => getLocalYMD(dt) === todayYmd);
         prevWeekLastMonthKey = `${weekDates[6].getFullYear()}-${weekDates[6].getMonth()}`;
@@ -5289,7 +5330,7 @@
           }).join('');
 
           const isEmpty = dayItems.length === 0;
-          cellsHtml += `
+          const cellHtml = `
             <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}">
               <div class="calendar-day-top">
                 <span class="calendar-day-num">${cellDate.getDate()}</span>
@@ -5300,6 +5341,30 @@
               <div class="calendar-day-items">${itemsHtml}</div>
             </div>
           `;
+
+          if (isMidWeekSplit) {
+            const colIndex = d + 1;
+            if (colIndex < monthStartCol) {
+              // Old month: cell flush on top, dark separator bar on bottom
+              cellsHtml += `
+                <div class="calendar-split-col">
+                  ${cellHtml}
+                  <div class="calendar-split-bar"></div>
+                </div>
+              `;
+            } else {
+              // New month: month header bar on top, cell flush on bottom
+              const isStart = colIndex === monthStartCol;
+              cellsHtml += `
+                <div class="calendar-split-col">
+                  <div class="calendar-split-bar is-new-month ${isStart ? 'is-new-month-start' : ''}">${isStart ? monthHeaderText : ''}</div>
+                  ${cellHtml}
+                </div>
+              `;
+            }
+          } else {
+            cellsHtml += cellHtml;
+          }
         }
       }
 
