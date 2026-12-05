@@ -8155,7 +8155,7 @@
       if (!app || !wrap || !canvas) return;
       const ctx = canvas.getContext('2d');
 
-      const SPEEDS = [0.38, 0.72, 1.18]; // board-heights per second
+      const SPEEDS = [0, 0.38, 0.72, 1.18]; // 0 = paused/static, then 1x/2x/3x board-heights per second
       const BASIC_COLORS = [
         '#ef4444','#f97316','#facc15','#84cc16','#22c55e','#22d3ee',
         '#3b82f6','#6366f1','#a855f7','#ec4899','#a1a1aa','#ffffff'
@@ -8165,7 +8165,7 @@
       const DRAW_H = 1080;
 
       const isValidHex = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
-      let state = { mode: 'text', text: 'JEYCUB', color: '#f97316', speed: 0, tool: 'pen', drawing: null };
+      let state = { mode: 'text', text: 'JEYCUB', color: '#f97316', speed: 1, tool: 'pen', drawing: null };
       try {
         const saved = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem('jeycub_led_state_v1') || 'null');
         if (saved && typeof saved === 'object') {
@@ -8173,7 +8173,7 @@
             mode: saved.mode === 'draw' ? 'draw' : 'text',
             text: typeof saved.text === 'string' ? saved.text : 'JEYCUB',
             color: isValidHex(saved.color) ? saved.color : '#f97316',
-            speed: Number.isInteger(saved.speed) && saved.speed >= 0 && saved.speed < SPEEDS.length ? saved.speed : 0,
+            speed: Number.isInteger(saved.speed) && saved.speed >= 0 && saved.speed < SPEEDS.length ? saved.speed : 1,
             tool: saved.tool === 'eraser' ? 'eraser' : 'pen',
             drawing: typeof saved.drawing === 'string' ? saved.drawing : null
           };
@@ -8253,13 +8253,19 @@
         if (state.mode === 'text') {
           const text = (state.text || '').trim();
           if (!text) return;
-          const fontSize = Math.max(28, Math.round(h * 0.68));
+          const isStatic = SPEEDS[state.speed] === 0;
+          let fontSize = Math.max(28, Math.round(h * 0.68));
           ctx.font = `900 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
           ctx.textBaseline = 'middle';
           ctx.textAlign = 'left';
-          const textW = ctx.measureText(text).width;
+          let textW = ctx.measureText(text).width;
+          if (isStatic && textW > w * 0.92) {
+            fontSize = Math.max(18, Math.floor(fontSize * (w * 0.92) / textW));
+            ctx.font = `900 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+            textW = ctx.measureText(text).width;
+          }
           const total = textW + w;
-          const x = w - (scrollPx % total);
+          const x = isStatic ? (w - textW) / 2 : w - (scrollPx % total);
 
           ctx.save();
           ctx.shadowColor = state.color;
@@ -8271,7 +8277,7 @@
           ctx.restore();
         } else {
           const fit = getDrawFitRect();
-          if (playing) {
+          if (playing && SPEEDS[state.speed] > 0) {
             const total = fit.w + w;
             const x = w - (scrollPx % total);
             ctx.drawImage(drawLayer, 0, 0, DRAW_W, DRAW_H, x, fit.y, fit.w, fit.h);
@@ -8314,7 +8320,15 @@
         textTools.hidden = state.mode !== 'text';
         drawTools.hidden = state.mode !== 'draw';
         if (colorDot) colorDot.style.background = state.color;
-        btnSpeed.textContent = `${state.speed + 1}×`;
+        if (state.speed === 0) {
+          btnSpeed.innerHTML = '<i class="fa-solid fa-pause"></i>';
+          btnSpeed.classList.add('is-active');
+          btnSpeed.title = 'Scroll speed: Paused (Static)';
+        } else {
+          btnSpeed.textContent = `${state.speed}×`;
+          btnSpeed.classList.remove('is-active');
+          btnSpeed.title = `Scroll speed: ${state.speed}×`;
+        }
         if (textInput.value !== state.text) textInput.value = state.text;
       }
 
