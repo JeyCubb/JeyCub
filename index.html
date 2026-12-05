@@ -3557,6 +3557,120 @@
         transform: translateY(12px);
         pointer-events: none !important;
       }
+      .calendar-grid-inner {
+        min-width: 0;
+      }
+      .calendar-weekday {
+        font-size: 0.54rem;
+        padding: 0.16rem 0.1rem;
+      }
+      .calendar-week-month-label,
+      .calendar-split-bar {
+        font-size: 0.54rem;
+        padding: 0.1rem 0.25rem;
+      }
+      .calendar-day-cell {
+        padding: 0.14rem 0.16rem;
+        gap: 0.08rem;
+      }
+      .calendar-day-num {
+        font-size: 0.64rem;
+      }
+      .calendar-day-item {
+        font-size: 0.6rem;
+        padding: 0.08rem 0.18rem;
+        gap: 0.15rem;
+      }
+      .calendar-day-item-amt {
+        font-size: 0.58rem;
+      }
+      .wallets-section {
+        padding: 0.26rem 0.38rem;
+      }
+      .wallet-card {
+        padding: 0.22rem 0.34rem;
+        gap: 0.06rem;
+      }
+      .wallet-brand {
+        font-size: 0.56rem;
+        gap: 0.2rem;
+      }
+      .wallet-amount {
+        font-size: 0.74rem;
+      }
+    }
+
+    @media (max-height: 540px) {
+      main.app-layout {
+        gap: 0.2rem;
+      }
+      .wallets-section {
+        padding: 0.2rem 0.35rem !important;
+      }
+      .wallet-card {
+        padding: 0.16rem 0.32rem;
+        gap: 0.04rem;
+      }
+      .wallet-brand {
+        font-size: 0.54rem;
+        gap: 0.18rem;
+      }
+      .wallet-amount {
+        font-size: 0.7rem;
+      }
+      .hero-card {
+        padding: 0.2rem 0.45rem !important;
+      }
+      .hero-value {
+        font-size: 0.88rem !important;
+      }
+      .hero-completion-value {
+        font-size: 0.72rem !important;
+      }
+      .bottom-panel {
+        padding-top: 0.12rem !important;
+        gap: 0.15rem !important;
+      }
+      .bottom-panel-inner {
+        padding: 0.14rem 0.38rem !important;
+        min-height: 32px !important;
+      }
+      .dock-btn,
+      .brand-nav-btn {
+        width: 26px !important;
+        height: 26px !important;
+        min-width: 26px !important;
+        min-height: 26px !important;
+        max-width: 26px !important;
+        max-height: 26px !important;
+        font-size: 0.76rem !important;
+      }
+      .calendar-grid-inner {
+        min-width: 0;
+      }
+      .calendar-weekday {
+        font-size: 0.52rem;
+        padding: 0.12rem 0.1rem;
+      }
+      .calendar-week-month-label,
+      .calendar-split-bar {
+        font-size: 0.52rem;
+        padding: 0.08rem 0.25rem;
+      }
+      .calendar-day-cell {
+        padding: 0.1rem 0.16rem;
+        gap: 0.06rem;
+      }
+      .calendar-day-num {
+        font-size: 0.62rem;
+      }
+      .calendar-day-item {
+        font-size: 0.58rem;
+        padding: 0.06rem 0.16rem;
+      }
+      .calendar-day-item-amt {
+        font-size: 0.56rem;
+      }
     }
 
   </style>
@@ -5324,7 +5438,9 @@
           `;
           rowTemplates.push('auto');
         }
-        rowTemplates.push(isMidWeekSplit ? 'minmax(92px, 1fr)' : 'minmax(72px, 1fr)');
+        const isCompactPhone = window.innerHeight <= 540 || window.innerWidth <= 680;
+        const rowMin = isCompactPhone ? (isMidWeekSplit ? 'minmax(48px, 1fr)' : 'minmax(38px, 1fr)') : (isMidWeekSplit ? 'minmax(92px, 1fr)' : 'minmax(72px, 1fr)');
+        rowTemplates.push(rowMin);
 
         const isCurrentWeek = weekDates.some(dt => getLocalYMD(dt) === todayYmd);
         prevWeekLastMonthKey = `${weekDates[6].getFullYear()}-${weekDates[6].getMonth()}`;
