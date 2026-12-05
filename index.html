@@ -3683,7 +3683,9 @@
     body.is-led-mode .bottom-panel { max-width: 100% !important; }
     .led-board-wrap { position: relative; flex: 1 1 0; min-height: 0; background: #050403; border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
     .led-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-    .led-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.3rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); flex-shrink: 0; }
+    .led-toolbar { display: none; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0; background: transparent; border: none; }
+    body.is-led-mode .led-toolbar { display: flex; }
+    body.is-led-mode .bottom-panel-inner { gap: 0.45rem; }
     .led-seg { display: inline-flex; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 999px; padding: 2px; }
     .led-seg-btn { display: inline-flex; align-items: center; gap: 0.3rem; border: none; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.74rem; font-weight: 700; padding: 0.28rem 0.6rem; border-radius: 999px; cursor: pointer; }
     .led-seg-btn.is-active { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: #fff; }
@@ -3709,7 +3711,7 @@
     body.is-led-playing .led-board-wrap { border: none; border-radius: 0; background: #000; }
     @media (max-width: 480px) {
       .led-seg-btn span { display: none; }
-      .led-toolbar { gap: 0.28rem; padding: 0.26rem 0.35rem; }
+      .led-toolbar { gap: 0.25rem; }
       .led-swatch { width: 18px; height: 18px; }
     }
 
@@ -3797,24 +3799,6 @@
     <div class="led-board-wrap" id="led-board-wrap">
       <canvas id="led-canvas" class="led-canvas"></canvas>
       <div class="led-play-hint" id="led-play-hint">Tap to pause · Double-tap or pinch in to exit</div>
-    </div>
-    <div class="led-toolbar" id="led-toolbar">
-      <div class="led-seg" role="tablist" aria-label="LED mode">
-        <button type="button" class="led-seg-btn is-active" data-led-mode="text" title="Text mode"><i class="fa-solid fa-font"></i><span>Text</span></button>
-        <button type="button" class="led-seg-btn" data-led-mode="draw" title="Draw mode"><i class="fa-solid fa-paintbrush"></i><span>Draw</span></button>
-      </div>
-      <div class="led-text-tools" id="led-text-tools">
-        <input type="text" id="led-text-input" class="led-text-input" maxlength="200" placeholder="Type a message…" autocomplete="off" autocapitalize="characters" spellcheck="false" />
-      </div>
-      <div class="led-draw-tools" id="led-draw-tools" hidden>
-        <button type="button" class="led-tool-btn is-active" data-led-tool="pen" title="Pen"><i class="fa-solid fa-pen"></i></button>
-        <button type="button" class="led-tool-btn" data-led-tool="eraser" title="Eraser"><i class="fa-solid fa-eraser"></i></button>
-        <button type="button" class="led-tool-btn" id="led-btn-undo" title="Undo"><i class="fa-solid fa-rotate-left"></i></button>
-        <button type="button" class="led-tool-btn" id="led-btn-clear" title="Clear drawing"><i class="fa-solid fa-trash-can"></i></button>
-      </div>
-      <div class="led-swatches" id="led-swatches" role="radiogroup" aria-label="LED color"></div>
-      <button type="button" class="led-tool-btn led-speed-btn mono" id="led-btn-speed" title="Scroll speed">1×</button>
-      <button type="button" class="btn-primary led-play-btn" id="led-btn-play" title="Play (or pinch out)"><i class="fa-solid fa-play"></i><span>Play</span></button>
     </div>
   </section>
 
@@ -3916,6 +3900,26 @@
             <span class="brand-emoji">📅</span>
           </a>
         </div>
+      </div>
+
+      <!-- LED Board Toolbar (Inline in single bottom ribbon when LED mode is active) -->
+      <div class="led-toolbar" id="led-toolbar">
+        <div class="led-seg" role="tablist" aria-label="LED mode">
+          <button type="button" class="led-seg-btn is-active" data-led-mode="text" title="Text mode"><i class="fa-solid fa-font"></i><span>Text</span></button>
+          <button type="button" class="led-seg-btn" data-led-mode="draw" title="Draw mode"><i class="fa-solid fa-paintbrush"></i><span>Draw</span></button>
+        </div>
+        <div class="led-text-tools" id="led-text-tools">
+          <input type="text" id="led-text-input" class="led-text-input" maxlength="200" placeholder="Type a message…" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        </div>
+        <div class="led-draw-tools" id="led-draw-tools" hidden>
+          <button type="button" class="led-tool-btn is-active" data-led-tool="pen" title="Pen"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="led-tool-btn" data-led-tool="eraser" title="Eraser"><i class="fa-solid fa-eraser"></i></button>
+          <button type="button" class="led-tool-btn" id="led-btn-undo" title="Undo"><i class="fa-solid fa-rotate-left"></i></button>
+          <button type="button" class="led-tool-btn" id="led-btn-clear" title="Clear drawing"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+        <div class="led-swatches" id="led-swatches" role="radiogroup" aria-label="LED color"></div>
+        <button type="button" class="led-tool-btn led-speed-btn mono" id="led-btn-speed" title="Scroll speed">1×</button>
+        <button type="button" class="btn-primary led-play-btn" id="led-btn-play" title="Play (or pinch out)"><i class="fa-solid fa-play"></i><span>Play</span></button>
       </div>
 
       <!-- Right: Add, Projected Mode, Calendar View & Theme Toggle -->
@@ -8195,8 +8199,9 @@
       function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
 
       // ---- Toolbar UI ----
-      const segBtns = app.querySelectorAll('[data-led-mode]');
-      const toolBtns = app.querySelectorAll('[data-led-tool]');
+      const toolbar = document.getElementById('led-toolbar');
+      const segBtns = toolbar ? toolbar.querySelectorAll('[data-led-mode]') : [];
+      const toolBtns = toolbar ? toolbar.querySelectorAll('[data-led-tool]') : [];
       const textTools = document.getElementById('led-text-tools');
       const drawTools = document.getElementById('led-draw-tools');
       const textInput = document.getElementById('led-text-input');
