@@ -8565,9 +8565,9 @@
         });
       }
 
-      // ---- HD Smooth Freehand Drawing (pointer events) ----
+      // ---- HD Smooth Freehand Drawing + iPhone-style Hold-to-Snap Shapes ----
       const activePointers = new Set();
-      let stroke = null; // { id, lastX, lastY, snapshot }
+      let stroke = null; // { id, lastX, lastY, snapshot, points, snapped, holdTimer }
 
       function pointOnDrawLayer(e) {
         const rect = canvas.getBoundingClientRect();
@@ -8577,20 +8577,26 @@
         return { x, y };
       }
 
-      function paintSegment(x0, y0, x1, y1) {
-        dctx.save();
+      function applyPenStyle() {
         dctx.lineCap = 'round';
         dctx.lineJoin = 'round';
+        dctx.globalCompositeOperation = 'source-over';
+        dctx.strokeStyle = state.color;
+        dctx.shadowColor = state.color;
+        dctx.shadowBlur = 18;
+        dctx.lineWidth = 22;
+      }
+
+      function paintSegment(x0, y0, x1, y1) {
+        dctx.save();
         if (state.tool === 'eraser') {
+          dctx.lineCap = 'round';
+          dctx.lineJoin = 'round';
           dctx.globalCompositeOperation = 'destination-out';
           dctx.strokeStyle = 'rgba(0,0,0,1)';
           dctx.lineWidth = 44;
         } else {
-          dctx.globalCompositeOperation = 'source-over';
-          dctx.strokeStyle = state.color;
-          dctx.shadowColor = state.color;
-          dctx.shadowBlur = 18;
-          dctx.lineWidth = 22;
+          applyPenStyle();
         }
         dctx.beginPath();
         dctx.moveTo(x0, y0);
@@ -8599,11 +8605,258 @@
         dctx.restore();
       }
 
+      function ptDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+      function ptSegDist(p, a, b) {
+        const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+        if (l2 < 1e-6) return ptDist(p, a);
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+      }
+      function rdpSimplify(pts, eps) {
+        if (pts.length <= 2) return pts.slice();
+        let maxD = 0, idx = 0;
+        const first = pts[0], last = pts[pts.length - 1];
+        for (let i = 1; i < pts.length - 1; i++) {
+          const d = ptSegDist(pts[i], first, last);
+          if (d > maxD) { maxD = d; idx = i; }
+        }
+        if (maxD > eps) {
+          const left = rdpSimplify(pts.slice(0, idx + 1), eps);
+          const right = rdpSimplify(pts.slice(idx), eps);
+          return left.slice(0, -1).concat(right);
+        }
+        return [first, last];
+      }
+      function snapAnglePt(a, b) {
+        const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+        if (len < 1) return b;
+        const deg = Math.atan2(dy, dx) * 180 / Math.PI;
+        const snappedDeg = Math.round(deg / 90) * 90;
+        if (Math.abs(deg - snappedDeg) <= 5.5) {
+          const rad = snappedDeg * Math.PI / 180;
+          return { x: a.x + Math.cos(rad) * len, y: a.y + Math.sin(rad) * len };
+        }
+        return b;
+      }
+
+      function recognizeShape(pts) {
+        if (!pts || pts.length < 6) return null;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, pathLen = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+          if (i > 0) pathLen += ptDist(pts[i - 1], p);
+        }
+        const bw = maxX - minX, bh = maxY - minY, diag = Math.hypot(bw, bh);
+        if (diag < 65 || pathLen < 70) return null;
+
+        const p0 = pts[0], pEnd = pts[pts.length - 1];
+        const directDist = ptDist(p0, pEnd);
+        const isClosed = directDist < Math.max(90, diag * 0.30) && pathLen > diag * 1.9;
+
+        // 1. Open shapes: Line, Arrow, Smooth Arc
+        if (!isClosed) {
+          // 1a. Straight Line
+          if (directDist > 60 && pathLen / directDist < 1.15) {
+            let maxPerp = 0;
+            for (let i = 1; i < pts.length - 1; i++) maxPerp = Math.max(maxPerp, ptSegDist(pts[i], p0, pEnd));
+            if (maxPerp < directDist * 0.085) {
+              return { type: 'line', label: 'Line', a: p0, b: snapAnglePt(p0, pEnd) };
+            }
+          }
+
+          // 1b. Arrow (shaft + V-head or closed-triangle head)
+          let tipIdx = 0, shaftLen = 0;
+          for (let i = 1; i < pts.length; i++) {
+            const d = ptDist(p0, pts[i]);
+            if (d > shaftLen) { shaftLen = d; tipIdx = i; }
+          }
+          const tip = pts[tipIdx];
+          if (shaftLen > 85 && directDist > shaftLen * 0.45) {
+            // Find end of shaft (first index entering head zone near tip)
+            let shaftEnd = tipIdx;
+            for (let i = 1; i <= tipIdx; i++) {
+              if (ptDist(pts[i], tip) < shaftLen * 0.34) { shaftEnd = i; break; }
+            }
+            let maxShaftDev = 0;
+            for (let i = 1; i <= shaftEnd; i++) {
+              maxShaftDev = Math.max(maxShaftDev, ptSegDist(pts[i], p0, tip));
+            }
+            let headLen = 0, maxHeadRadius = 0, maxHeadSpread = 0;
+            const ux = (tip.x - p0.x) / shaftLen, uy = (tip.y - p0.y) / shaftLen;
+            for (let i = shaftEnd; i < pts.length; i++) {
+              if (i > shaftEnd) headLen += ptDist(pts[i - 1], pts[i]);
+              maxHeadRadius = Math.max(maxHeadRadius, ptDist(pts[i], tip));
+              const perp = Math.abs((pts[i].x - p0.x) * (-uy) + (pts[i].y - p0.y) * ux);
+              maxHeadSpread = Math.max(maxHeadSpread, perp);
+            }
+            if (
+              maxShaftDev < shaftLen * 0.16 &&
+              headLen >= shaftLen * 0.20 &&
+              headLen <= shaftLen * 2.4 &&
+              maxHeadRadius <= shaftLen * 0.50 &&
+              maxHeadSpread >= shaftLen * 0.075
+            ) {
+              return { type: 'arrow', label: 'Arrow', a: p0, b: snapAnglePt(p0, tip) };
+            }
+          }
+
+          // 1c. Smooth Curve / Arc
+          if (directDist > 85 && pathLen / directDist < 1.50) {
+            const ux = (pEnd.x - p0.x) / directDist, uy = (pEnd.y - p0.y) / directDist;
+            let maxSigned = 0, peakPt = pts[Math.floor(pts.length / 2)], posCount = 0, negCount = 0;
+            for (let i = 1; i < pts.length - 1; i++) {
+              const s = (pts[i].x - p0.x) * (-uy) + (pts[i].y - p0.y) * ux;
+              if (Math.abs(s) > Math.abs(maxSigned)) { maxSigned = s; peakPt = pts[i]; }
+              if (s > directDist * 0.03) posCount++;
+              else if (s < -directDist * 0.03) negCount++;
+            }
+            const oneSided = (posCount === 0 || negCount === 0 || Math.min(posCount, negCount) / Math.max(posCount, negCount) < 0.15);
+            if (oneSided && Math.abs(maxSigned) >= directDist * 0.085 && Math.abs(maxSigned) <= directDist * 0.55) {
+              const cp = { x: 2 * peakPt.x - 0.5 * (p0.x + pEnd.x), y: 2 * peakPt.y - 0.5 * (p0.y + pEnd.y) };
+              return { type: 'arc', label: 'Curve', a: p0, cp, b: pEnd };
+            }
+          }
+          return null;
+        }
+
+        // 2. Closed shapes: Circle/Ellipse, Star, Triangle, Rectangle/Square
+        const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+        const rx = Math.max(10, bw / 2), ry = Math.max(10, bh / 2);
+
+        // 2a. Circle / Ellipse check
+        let sqErr = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const nx = (pts[i].x - cx) / rx, ny = (pts[i].y - cy) / ry;
+          const e = Math.hypot(nx, ny) - 1;
+          sqErr += e * e;
+        }
+        const rmsEllipse = Math.sqrt(sqErr / pts.length);
+        if (rmsEllipse < 0.165) {
+          const isCircle = Math.abs(rx - ry) / Math.max(rx, ry) < 0.18;
+          const r = (rx + ry) / 2;
+          return isCircle
+            ? { type: 'ellipse', label: 'Circle', cx, cy, rx: r, ry: r }
+            : { type: 'ellipse', label: 'Ellipse', cx, cy, rx, ry };
+        }
+
+        // Simplify closed polygon via RDP
+        const closedPts = pts.concat([p0]);
+        let verts = rdpSimplify(closedPts, diag * 0.075);
+        if (verts.length > 1 && ptDist(verts[0], verts[verts.length - 1]) < diag * 0.14) verts.pop();
+
+        // 2b. 5-Point Star
+        if (verts.length >= 8 && verts.length <= 12) {
+          const rOuter = (rx + ry) / 2;
+          return { type: 'star', label: 'Star', cx, cy, rOuter, rInner: rOuter * 0.42 };
+        }
+
+        // 2c. Triangle
+        if (verts.length === 3) {
+          return { type: 'poly', label: 'Triangle', verts };
+        }
+
+        // 2d. Rectangle / Square
+        if (verts.length === 4 || verts.length === 5) {
+          let edgeErr = 0;
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            const dBox = Math.min(Math.abs(p.x - minX), Math.abs(p.x - maxX), Math.abs(p.y - minY), Math.abs(p.y - maxY));
+            edgeErr += dBox;
+          }
+          if (edgeErr / pts.length < diag * 0.065) {
+            const isSq = Math.abs(bw - bh) / Math.max(bw, bh) < 0.16;
+            const side = (bw + bh) / 2;
+            const x = isSq ? cx - side / 2 : minX;
+            const y = isSq ? cy - side / 2 : minY;
+            return { type: 'rect', label: isSq ? 'Square' : 'Rectangle', x, y, w: isSq ? side : bw, h: isSq ? side : bh };
+          }
+          if (verts.length === 4) {
+            return { type: 'poly', label: 'Quad', verts };
+          }
+        }
+        return null;
+      }
+
+      function drawSnappedShape(shape) {
+        dctx.save();
+        applyPenStyle();
+        dctx.beginPath();
+        if (shape.type === 'line') {
+          dctx.moveTo(shape.a.x, shape.a.y);
+          dctx.lineTo(shape.b.x, shape.b.y);
+          dctx.stroke();
+        } else if (shape.type === 'arrow') {
+          const { a, b } = shape;
+          const angle = Math.atan2(b.y - a.y, b.x - a.x);
+          const len = ptDist(a, b);
+          const headLen = Math.max(46, Math.min(135, len * 0.22));
+          const spread = Math.PI / 6; // 30 deg
+          dctx.moveTo(a.x, a.y);
+          dctx.lineTo(b.x, b.y);
+          dctx.moveTo(b.x - headLen * Math.cos(angle - spread), b.y - headLen * Math.sin(angle - spread));
+          dctx.lineTo(b.x, b.y);
+          dctx.lineTo(b.x - headLen * Math.cos(angle + spread), b.y - headLen * Math.sin(angle + spread));
+          dctx.stroke();
+        } else if (shape.type === 'arc') {
+          dctx.moveTo(shape.a.x, shape.a.y);
+          dctx.quadraticCurveTo(shape.cp.x, shape.cp.y, shape.b.x, shape.b.y);
+          dctx.stroke();
+        } else if (shape.type === 'ellipse') {
+          dctx.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, 0, 0, Math.PI * 2);
+          dctx.stroke();
+        } else if (shape.type === 'rect') {
+          dctx.rect(shape.x, shape.y, shape.w, shape.h);
+          dctx.stroke();
+        } else if (shape.type === 'poly') {
+          shape.verts.forEach((v, i) => i === 0 ? dctx.moveTo(v.x, v.y) : dctx.lineTo(v.x, v.y));
+          dctx.closePath();
+          dctx.stroke();
+        } else if (shape.type === 'star') {
+          for (let i = 0; i < 10; i++) {
+            const rad = i % 2 === 0 ? shape.rOuter : shape.rInner;
+            const a = -Math.PI / 2 + (i * Math.PI) / 5;
+            const px = shape.cx + Math.cos(a) * rad, py = shape.cy + Math.sin(a) * rad;
+            if (i === 0) dctx.moveTo(px, py); else dctx.lineTo(px, py);
+          }
+          dctx.closePath();
+          dctx.stroke();
+        }
+        dctx.restore();
+      }
+
+      function flashShapeHint(text) {
+        if (!hint) return;
+        clearTimeout(hintTimer);
+        hint.textContent = text;
+        hint.classList.add('is-visible');
+        hintTimer = setTimeout(() => {
+          hint.classList.remove('is-visible');
+          hint.textContent = 'Tap to pause · Double-tap or pinch in to exit';
+        }, 1200);
+      }
+
+      function scheduleShapeSnap(s) {
+        clearTimeout(s.holdTimer);
+        if (state.tool !== 'pen' || s.snapped) return;
+        s.holdTimer = setTimeout(() => {
+          if (!stroke || stroke !== s || s.snapped || activePointers.size > 1) return;
+          const shape = recognizeShape(s.points);
+          if (!shape) return;
+          restoreDrawLayer(s.snapshot);
+          drawSnappedShape(shape);
+          s.snapped = true;
+          try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+          flashShapeHint(`Snapped: ${shape.label}`);
+        }, 420);
+      }
+
       canvas.addEventListener('pointerdown', (e) => {
         activePointers.add(e.pointerId);
         if (playing) return;
         if (activePointers.size > 1) { // second finger => cancel stroke (it's a pinch)
-          if (stroke) { restoreDrawLayer(stroke.snapshot); undoStack.pop(); stroke = null; }
+          if (stroke) { clearTimeout(stroke.holdTimer); restoreDrawLayer(stroke.snapshot); undoStack.pop(); stroke = null; }
           return;
         }
         if (state.mode !== 'draw') return;
@@ -8612,19 +8865,27 @@
         const snapshot = snapshotDrawLayer();
         pushUndo();
         const { x, y } = pointOnDrawLayer(e);
-        stroke = { id: e.pointerId, lastX: x, lastY: y, snapshot };
+        stroke = { id: e.pointerId, lastX: x, lastY: y, snapshot, points: [{ x, y }], snapped: false, holdTimer: 0 };
         paintSegment(x, y, x + 0.01, y + 0.01);
       });
       canvas.addEventListener('pointermove', (e) => {
-        if (!stroke || e.pointerId !== stroke.id || activePointers.size > 1) return;
+        if (!stroke || e.pointerId !== stroke.id || activePointers.size > 1 || stroke.snapped) return;
         const { x, y } = pointOnDrawLayer(e);
+        const moved = Math.hypot(x - stroke.lastX, y - stroke.lastY);
+        if (moved < 2) return;
         paintSegment(stroke.lastX, stroke.lastY, x, y);
         stroke.lastX = x;
         stroke.lastY = y;
+        stroke.points.push({ x, y });
+        if (moved > 8) scheduleShapeSnap(stroke);
       });
       const endPointer = (e) => {
         activePointers.delete(e.pointerId);
-        if (stroke && e.pointerId === stroke.id) { stroke = null; persist(true); }
+        if (stroke && e.pointerId === stroke.id) {
+          clearTimeout(stroke.holdTimer);
+          stroke = null;
+          persist(true);
+        }
       };
       canvas.addEventListener('pointerup', endPointer);
       canvas.addEventListener('pointercancel', endPointer);
