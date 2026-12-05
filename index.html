@@ -8155,7 +8155,8 @@
       if (!app || !wrap || !canvas) return;
       const ctx = canvas.getContext('2d');
 
-      const SPEEDS = [0, 0.38, 0.72, 1.18]; // 0 = paused/static, then 1x/2x/3x board-heights per second
+      const SPEEDS = [0, 0.38, 1.18]; // 0 = paused/static, 1 = 1x, 2 = 3x
+      const SPEED_LABELS = ['Paused', '1×', '3×'];
       const BASIC_COLORS = [
         '#ef4444','#f97316','#facc15','#84cc16','#22c55e','#22d3ee',
         '#3b82f6','#6366f1','#a855f7','#ec4899','#a1a1aa','#ffffff'
@@ -8325,9 +8326,10 @@
           btnSpeed.classList.add('is-active');
           btnSpeed.title = 'Scroll speed: Paused (Static)';
         } else {
-          btnSpeed.textContent = `${state.speed}×`;
+          const lbl = SPEED_LABELS[state.speed] || '1×';
+          btnSpeed.textContent = lbl;
           btnSpeed.classList.remove('is-active');
-          btnSpeed.title = `Scroll speed: ${state.speed}×`;
+          btnSpeed.title = `Scroll speed: ${lbl}`;
         }
         if (textInput.value !== state.text) textInput.value = state.text;
       }
