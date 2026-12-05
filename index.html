@@ -40,7 +40,7 @@
       }
 
       // 2. Identify scrollable container (e.g. timeline, time picker column, dropdown menu, or modal body)
-      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list');
+      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-grid-scroll');
       if (!scrollable) {
         // Any drag on headers, cards, buttons, or page background is blocked
         e.preventDefault();
@@ -67,7 +67,8 @@
 
     // Block wheel bouncing on non-overflowing elements
     document.addEventListener('wheel', function(e) {
-      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list');
+      if (e.target.closest('.calendar-grid-scroll')) return;
+      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items');
       if (!scrollable || scrollable.scrollHeight <= scrollable.clientHeight) {
         e.preventDefault();
       }
@@ -5390,14 +5391,6 @@
       container.innerHTML = `
         <div class="calendar-view-wrap">
           <div class="calendar-grid-scroll">
-            <div class="calendar-header-bar">
-              <div class="calendar-nav-group">
-                <button type="button" class="calendar-nav-btn" onclick="changeCalendarMonth(-1)" title="Previous Week"><i class="fa-solid fa-chevron-left"></i></button>
-                <span class="calendar-month-title">${monthLabel}</span>
-                <button type="button" class="calendar-nav-btn" onclick="changeCalendarMonth(1)" title="Next Week"><i class="fa-solid fa-chevron-right"></i></button>
-              </div>
-              <button type="button" class="calendar-today-btn" onclick="resetCalendarToToday()">Today</button>
-            </div>
             <div class="calendar-grid-inner">
               <div class="calendar-weekdays">
                 ${weekdays.map(w => `<div class="calendar-weekday">${w}</div>`).join('')}
@@ -5409,6 +5402,50 @@
           </div>
         </div>
       `;
+
+      const calScroll = container.querySelector('.calendar-grid-scroll');
+      if (calScroll) {
+        let wheelAcc = 0;
+        let lastWheelAt = 0;
+        calScroll.addEventListener('wheel', (e) => {
+          if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+          const dayItems = e.target.closest('.calendar-day-items');
+          if (dayItems && dayItems.scrollHeight > dayItems.clientHeight) {
+            const atTop = dayItems.scrollTop <= 0 && e.deltaY < 0;
+            const atBottom = Math.ceil(dayItems.scrollTop + dayItems.clientHeight) >= dayItems.scrollHeight && e.deltaY > 0;
+            if (!atTop && !atBottom) return;
+          }
+          e.preventDefault();
+          const nowTs = Date.now();
+          if (nowTs - lastWheelAt > 180) wheelAcc = 0;
+          lastWheelAt = nowTs;
+          wheelAcc += e.deltaY;
+          if (Math.abs(wheelAcc) >= 50) {
+            const step = wheelAcc > 0 ? 1 : -1;
+            wheelAcc = 0;
+            changeCalendarMonth(step);
+          }
+        }, { passive: false });
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        calScroll.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+        calScroll.addEventListener('touchend', (e) => {
+          if (!e.changedTouches || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dy) >= 42 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+            const dayItems = e.target.closest('.calendar-day-items');
+            if (dayItems && dayItems.scrollHeight > dayItems.clientHeight) return;
+            changeCalendarMonth(dy < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
     }
 
     function renderExpenseRow(item) {
