@@ -3690,7 +3690,7 @@
     .led-seg-btn { display: inline-flex; align-items: center; gap: 0.3rem; border: none; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.74rem; font-weight: 700; padding: 0.28rem 0.6rem; border-radius: 999px; cursor: pointer; }
     .led-seg-btn.is-active { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: #fff; }
     .led-text-tools { flex: 1 1 140px; min-width: 120px; display: flex; }
-    .led-text-input { flex: 1; min-width: 0; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-primary); font: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.38rem 0.6rem; outline: none; }
+    .led-text-input { flex: 1; min-width: 0; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-primary); font: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.38rem 0.6rem; outline: none; resize: none; overflow-y: auto; line-height: 1.3; min-height: 34px; max-height: 84px; }
     .led-text-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 2px var(--accent-glow); }
     .led-draw-tools { display: inline-flex; gap: 0.25rem; flex: 1 1 auto; }
     .led-draw-tools[hidden], .led-text-tools[hidden] { display: none !important; }
@@ -3935,7 +3935,7 @@
           <button type="button" class="led-seg-btn" data-led-mode="draw" title="Draw mode"><i class="fa-solid fa-paintbrush"></i><span>Draw</span></button>
         </div>
         <div class="led-text-tools" id="led-text-tools">
-          <input type="text" id="led-text-input" class="led-text-input" maxlength="200" placeholder="Type a message…" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <textarea id="led-text-input" class="led-text-input" rows="1" maxlength="500" placeholder="Type a message…" autocomplete="off" autocapitalize="characters" spellcheck="false"></textarea>
         </div>
         <div class="led-draw-tools" id="led-draw-tools" hidden>
           <button type="button" class="led-tool-btn is-active" data-led-tool="pen" title="Pen"><i class="fa-solid fa-pen"></i></button>
@@ -8162,7 +8162,7 @@
         '#3b82f6','#6366f1','#a855f7','#ec4899','#a1a1aa','#ffffff'
       ];
       const STORE_KEY = 'jeycub_led_hd_v2';
-      const DRAW_W = 1920;
+      let DRAW_W = 1920;
       const DRAW_H = 1080;
 
       const isValidHex = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
@@ -8216,6 +8216,17 @@
         layout = { w, h, dpr };
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
+        if (w > 10 && h > 10) {
+          const targetW = Math.max(1080, Math.round(DRAW_H * (w / h)));
+          if (Math.abs(targetW - DRAW_W) > 4) {
+            const snap = snapshotDrawLayer();
+            const oldW = DRAW_W;
+            DRAW_W = targetW;
+            drawLayer.width = DRAW_W;
+            dctx.clearRect(0, 0, DRAW_W, DRAW_H);
+            dctx.drawImage(snap, Math.round((DRAW_W - oldW) / 2), 0);
+          }
+        }
       }
 
       function snapshotDrawLayer() {
@@ -8252,29 +8263,47 @@
         ctx.fillRect(0, 0, w, h);
 
         if (state.mode === 'text') {
-          const text = (state.text || '').trim();
-          if (!text) return;
+          const raw = (state.text || '').replace(/\r/g, '');
+          const lines = raw.split('\n').map(l => l.trimEnd());
+          const hasContent = lines.some(l => l.trim().length > 0);
+          if (!hasContent) return;
           const isStatic = SPEEDS[state.speed] === 0;
-          let fontSize = Math.max(28, Math.round(h * 0.68));
+          const lineCount = Math.max(1, lines.length);
+          let fontSize = Math.max(20, Math.round((h * 0.68) / (lineCount > 1 ? lineCount * 0.95 : 1)));
           ctx.font = `900 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
           ctx.textBaseline = 'middle';
           ctx.textAlign = 'left';
-          let textW = ctx.measureText(text).width;
+          let textW = Math.max(...lines.map(l => ctx.measureText(l).width), 1);
           if (isStatic && textW > w * 0.92) {
-            fontSize = Math.max(18, Math.floor(fontSize * (w * 0.92) / textW));
+            fontSize = Math.max(14, Math.floor(fontSize * (w * 0.92) / textW));
             ctx.font = `900 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-            textW = ctx.measureText(text).width;
+            textW = Math.max(...lines.map(l => ctx.measureText(l).width), 1);
           }
+          const lineHeight = fontSize * 1.18;
+          const totalH = lineCount * lineHeight;
+          if (totalH > h * 0.9) {
+            fontSize = Math.max(14, Math.floor(fontSize * (h * 0.9) / totalH));
+            ctx.font = `900 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+            textW = Math.max(...lines.map(l => ctx.measureText(l).width), 1);
+          }
+          const finalLineH = fontSize * 1.18;
+          const startY = (h / 2) - ((lineCount - 1) * finalLineH) / 2;
           const total = textW + w;
-          const x = isStatic ? (w - textW) / 2 : w - (scrollPx % total);
+          const baseX = isStatic ? (w - textW) / 2 : w - (scrollPx % total);
 
           ctx.save();
-          ctx.shadowColor = state.color;
-          ctx.shadowBlur = Math.max(12, fontSize * 0.14);
-          ctx.fillStyle = state.color;
-          ctx.fillText(text, x, h / 2);
-          ctx.shadowBlur = Math.max(4, fontSize * 0.04);
-          ctx.fillText(text, x, h / 2);
+          lines.forEach((line, idx) => {
+            if (!line) return;
+            const lw = ctx.measureText(line).width;
+            const lx = isStatic ? (w - lw) / 2 : baseX + (textW - lw) / 2;
+            const ly = startY + idx * finalLineH;
+            ctx.shadowColor = state.color;
+            ctx.shadowBlur = Math.max(12, fontSize * 0.14);
+            ctx.fillStyle = state.color;
+            ctx.fillText(line, lx, ly);
+            ctx.shadowBlur = Math.max(4, fontSize * 0.04);
+            ctx.fillText(line, lx, ly);
+          });
           ctx.restore();
         } else {
           const fit = getDrawFitRect();
@@ -8336,7 +8365,22 @@
 
       segBtns.forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.ledMode; scrollPx = 0; syncToolbar(); persist(false); }));
       toolBtns.forEach(b => b.addEventListener('click', () => { state.tool = b.dataset.ledTool; syncToolbar(); persist(false); }));
-      textInput.addEventListener('input', () => { state.text = textInput.value; persist(false); });
+      textInput.addEventListener('input', () => {
+        state.text = textInput.value;
+        textInput.style.height = 'auto';
+        textInput.style.height = Math.min(84, textInput.scrollHeight) + 'px';
+        persist(false);
+      });
+      textInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+          if (e.altKey || e.shiftKey || isTouch) {
+            return; // allow newline / paragraph break
+          }
+          e.preventDefault();
+          textInput.blur();
+        }
+      });
       btnSpeed.addEventListener('click', () => { state.speed = (state.speed + 1) % SPEEDS.length; syncToolbar(); persist(false); });
       btnUndo.addEventListener('click', () => { const prev = undoStack.pop(); if (prev) { restoreDrawLayer(prev); persist(true); } });
       btnClear.addEventListener('click', () => { pushUndo(); dctx.clearRect(0, 0, DRAW_W, DRAW_H); persist(true); });
