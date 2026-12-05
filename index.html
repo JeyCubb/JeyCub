@@ -3673,6 +3673,46 @@
       }
     }
 
+    /* ===== LED BOARD VIEW ===== */
+    .brand-nav-btn[hidden] { display: none !important; }
+    .led-app { display: none; flex: 1 1 0; min-height: 0; flex-direction: column; gap: 0.35rem; width: 100%; box-sizing: border-box; }
+    body.is-led-mode .led-app { display: flex; }
+    body.is-led-mode main.app-layout,
+    body.is-led-mode .hero-overview-card,
+    body.is-led-mode .dock-right-controls { display: none !important; }
+    body.is-led-mode .bottom-panel { max-width: 100% !important; }
+    .led-board-wrap { position: relative; flex: 1 1 0; min-height: 0; background: #050403; border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .led-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .led-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.3rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); flex-shrink: 0; }
+    .led-seg { display: inline-flex; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 999px; padding: 2px; }
+    .led-seg-btn { display: inline-flex; align-items: center; gap: 0.3rem; border: none; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.74rem; font-weight: 700; padding: 0.28rem 0.6rem; border-radius: 999px; cursor: pointer; }
+    .led-seg-btn.is-active { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: #fff; }
+    .led-text-tools { flex: 1 1 140px; min-width: 120px; display: flex; }
+    .led-text-input { flex: 1; min-width: 0; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-primary); font: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.38rem 0.6rem; outline: none; }
+    .led-text-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 2px var(--accent-glow); }
+    .led-draw-tools { display: inline-flex; gap: 0.25rem; flex: 1 1 auto; }
+    .led-draw-tools[hidden], .led-text-tools[hidden] { display: none !important; }
+    .led-tool-btn { width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.78rem; padding: 0; }
+    .led-tool-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .led-tool-btn.is-active { background: rgba(249,115,22,0.16); border-color: var(--accent-primary); color: var(--accent-primary); }
+    .led-speed-btn { width: auto; padding: 0 0.6rem; font-size: 0.74rem; font-weight: 800; }
+    .led-swatches { display: inline-flex; gap: 0.25rem; align-items: center; }
+    .led-swatch { width: 20px; height: 20px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; padding: 0; box-shadow: 0 0 6px currentColor; }
+    .led-swatch.is-active { border-color: #fff; transform: scale(1.12); }
+    .led-play-btn { padding: 0.38rem 0.85rem !important; font-size: 0.78rem !important; margin-left: auto; }
+    .led-play-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.55); padding: 0.3rem 0.7rem; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; white-space: nowrap; }
+    .led-play-hint.is-visible { opacity: 1; }
+    /* Play (scroll) mode: board full-screen, toolbar + nav ribbon hidden, nothing on top */
+    body.is-led-playing .bottom-panel,
+    body.is-led-playing .led-toolbar { display: none !important; }
+    body.is-led-playing .led-app { position: fixed; inset: 0; z-index: 1500; background: #000; padding: 0; }
+    body.is-led-playing .led-board-wrap { border: none; border-radius: 0; background: #000; }
+    @media (max-width: 480px) {
+      .led-seg-btn span { display: none; }
+      .led-toolbar { gap: 0.28rem; padding: 0.26rem 0.35rem; }
+      .led-swatch { width: 18px; height: 18px; }
+    }
+
   </style>
 </head>
 <body>
@@ -3751,6 +3791,34 @@
   </main>
 
   <!-- ==========================================================================
+       LED BOARD VIEW (Text Scroller + Pixel Drawing)
+       ========================================================================== -->
+  <section id="led-app" class="led-app" aria-label="LED Board">
+    <div class="led-board-wrap" id="led-board-wrap">
+      <canvas id="led-canvas" class="led-canvas"></canvas>
+      <div class="led-play-hint" id="led-play-hint">Tap to pause · Double-tap or pinch in to exit</div>
+    </div>
+    <div class="led-toolbar" id="led-toolbar">
+      <div class="led-seg" role="tablist" aria-label="LED mode">
+        <button type="button" class="led-seg-btn is-active" data-led-mode="text" title="Text mode"><i class="fa-solid fa-font"></i><span>Text</span></button>
+        <button type="button" class="led-seg-btn" data-led-mode="draw" title="Draw mode"><i class="fa-solid fa-paintbrush"></i><span>Draw</span></button>
+      </div>
+      <div class="led-text-tools" id="led-text-tools">
+        <input type="text" id="led-text-input" class="led-text-input" maxlength="200" placeholder="Type a message…" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      </div>
+      <div class="led-draw-tools" id="led-draw-tools" hidden>
+        <button type="button" class="led-tool-btn is-active" data-led-tool="pen" title="Pen"><i class="fa-solid fa-pen"></i></button>
+        <button type="button" class="led-tool-btn" data-led-tool="eraser" title="Eraser"><i class="fa-solid fa-eraser"></i></button>
+        <button type="button" class="led-tool-btn" id="led-btn-undo" title="Undo"><i class="fa-solid fa-rotate-left"></i></button>
+        <button type="button" class="led-tool-btn" id="led-btn-clear" title="Clear drawing"><i class="fa-solid fa-trash-can"></i></button>
+      </div>
+      <div class="led-swatches" id="led-swatches" role="radiogroup" aria-label="LED color"></div>
+      <button type="button" class="led-tool-btn led-speed-btn mono" id="led-btn-speed" title="Scroll speed">1×</button>
+      <button type="button" class="btn-primary led-play-btn" id="led-btn-play" title="Play (or pinch out)"><i class="fa-solid fa-play"></i><span>Play</span></button>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
        FIXED BOTTOM PANEL DOCK (Cross-App Website Switcher & Actions)
        ========================================================================== -->
   <div class="bottom-panel">
@@ -3785,6 +3853,14 @@
 
         <!-- Pop Up Navigation Menu -->
         <div class="brand-nav-popup" id="brand-nav-popup" role="menu" aria-label="Switch Website" aria-hidden="true">
+          <!-- 0a. Back to Finance (visible only in LED mode) -->
+          <button type="button" class="brand-nav-btn" id="btn-header-finance" title="JeyCub Finance" aria-label="Open JeyCub Finance" hidden>
+            <span class="brand-emoji">💵</span>
+          </button>
+          <!-- 0b. LED Board (visible only in Finance mode) -->
+          <button type="button" class="brand-nav-btn" id="btn-header-led" title="LED Board (Text Scroller & Pixel Drawing)" aria-label="Open LED Board">
+            <span class="brand-emoji">🔆</span>
+          </button>
           <!-- 1. TIP Grade Calculator -->
           <a href="https://jeycubb.github.io/TIP-Grade-Calculator/#calc" target="_self" class="brand-nav-btn"
              id="btn-header-calc" title="TIP Grade Calculator (GWA & Target Calculator)" aria-label="Open TIP Grade Calculator">
@@ -7953,6 +8029,7 @@
         popup.setAttribute('aria-hidden', 'true');
         trigger.classList.remove('active');
       }
+      window.closeBrandNavPopup = closePopup;
 
       function openPopup() {
         popup.classList.add('is-open');
@@ -7980,6 +8057,305 @@
           trigger.focus();
         }
       });
+    }
+
+    // ==========================================================================
+    // LED BOARD (Text Scroller + Pixel Drawing) — 🔆 view
+    // ==========================================================================
+    function initLedBoard() {
+      const app = document.getElementById('led-app');
+      const wrap = document.getElementById('led-board-wrap');
+      const canvas = document.getElementById('led-canvas');
+      if (!app || !wrap || !canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const ROWS = 16;
+      const MAX_DRAW_COLS = 128;
+      const MIN_COLS = 24;
+      const SPEEDS = [10, 18, 30]; // columns per second
+      const COLORS = ['#f97316', '#ef4444', '#facc15', '#22c55e', '#22d3ee', '#a855f7', '#ec4899', '#f5f5f4'];
+      const STORE_KEY = 'jeycub_led_state_v1';
+
+      let state = { mode: 'text', text: 'JEYCUB', color: COLORS[0], speed: 0, tool: 'pen', pixels: new Array(ROWS * MAX_DRAW_COLS).fill(null) };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          state = { ...state, ...saved };
+          if (!Array.isArray(state.pixels) || state.pixels.length !== ROWS * MAX_DRAW_COLS) state.pixels = new Array(ROWS * MAX_DRAW_COLS).fill(null);
+        }
+      } catch (_) {}
+      const persist = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} };
+
+      let layout = { w: 0, h: 0, cell: 10, cols: MIN_COLS, ox: 0, oy: 0, dpr: 1 };
+      let textBitmap = { width: 0, on: [] }; // on[col*ROWS+row] = true
+      let undoStack = [];
+      let scrollPos = 0, lastTs = 0, rafId = 0, paused = false;
+      let playing = false;
+      const spriteCache = new Map();
+
+      // ---- Text -> LED bitmap (4x supersample, coverage threshold) ----
+      function buildTextBitmap() {
+        const text = (state.text || '').trim();
+        if (!text) { textBitmap = { width: 0, on: [] }; return; }
+        const S = 4, H = ROWS * S;
+        const off = document.createElement('canvas');
+        const octx = off.getContext('2d', { willReadFrequently: true });
+        const font = `800 ${Math.round(H * 0.8)}px Inter, system-ui, sans-serif`;
+        octx.font = font;
+        const w = Math.ceil(octx.measureText(text).width) + S * 2;
+        off.width = w; off.height = H;
+        octx.font = font; octx.textBaseline = 'middle'; octx.fillStyle = '#fff';
+        octx.fillText(text, S, H / 2 + S * 0.5);
+        const data = octx.getImageData(0, 0, w, H).data;
+        const cols = Math.ceil(w / S);
+        const on = new Array(cols * ROWS).fill(false);
+        for (let c = 0; c < cols; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            let sum = 0, n = 0;
+            for (let y = r * S; y < r * S + S; y++) for (let x = c * S; x < Math.min(c * S + S, w); x++) { sum += data[(y * w + x) * 4 + 3]; n++; }
+            on[c * ROWS + r] = n > 0 && (sum / n) > 105;
+          }
+        }
+        textBitmap = { width: cols, on };
+      }
+
+      // Content columns as a function: returns color|null for (contentCol,row)
+      function contentWidth() {
+        if (state.mode === 'text') return textBitmap.width;
+        let last = -1;
+        for (let c = 0; c < MAX_DRAW_COLS; c++) for (let r = 0; r < ROWS; r++) if (state.pixels[r * MAX_DRAW_COLS + c]) { last = c; break; }
+        return last + 1;
+      }
+      function contentPixel(c, r) {
+        if (state.mode === 'text') return textBitmap.on[c * ROWS + r] ? state.color : null;
+        return state.pixels[r * MAX_DRAW_COLS + c] || null;
+      }
+
+      // ---- Layout ----
+      function relayout() {
+        const rect = wrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
+        const cell = Math.max(4, Math.min(Math.floor(h / ROWS), Math.max(Math.floor(w / MIN_COLS), 4)));
+        const cols = Math.min(MAX_DRAW_COLS, Math.max(1, Math.floor(w / cell)));
+        layout = { w, h, cell, cols, ox: Math.floor((w - cols * cell) / 2), oy: Math.floor((h - ROWS * cell) / 2), dpr };
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        spriteCache.clear();
+      }
+
+      // Pre-rendered glowing dot sprite per color (fast drawImage)
+      function sprite(color) {
+        const key = color + '|' + layout.cell + '|' + layout.dpr;
+        if (spriteCache.has(key)) return spriteCache.get(key);
+        const size = Math.ceil(layout.cell * layout.dpr);
+        const s = document.createElement('canvas'); s.width = size; s.height = size;
+        const g = s.getContext('2d');
+        const cx = size / 2, rad = size * 0.38;
+        if (color) {
+          const grd = g.createRadialGradient(cx, cx, 0, cx, cx, size / 2);
+          grd.addColorStop(0, color); grd.addColorStop(0.55, color); grd.addColorStop(1, 'rgba(0,0,0,0)');
+          g.globalAlpha = 0.35; g.fillStyle = grd; g.fillRect(0, 0, size, size); g.globalAlpha = 1;
+          g.fillStyle = color; g.beginPath(); g.arc(cx, cx, rad, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(cx - rad * 0.3, cx - rad * 0.3, rad * 0.35, 0, Math.PI * 2); g.fill();
+        } else {
+          g.fillStyle = '#1c1512'; g.beginPath(); g.arc(cx, cx, rad, 0, Math.PI * 2); g.fill();
+        }
+        spriteCache.set(key, s);
+        return s;
+      }
+
+      // ---- Render ----
+      function draw() {
+        const { cell, cols, ox, oy, dpr } = layout;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const offSprite = sprite(null);
+        const scrolling = playing || state.mode === 'text';
+        const cw = contentWidth();
+        const total = cw + cols;
+        const base = Math.floor(scrollPos);
+        for (let c = 0; c < cols; c++) {
+          let src = c;
+          if (scrolling) src = cw > 0 ? ((base + c) % total) - cols : -1;
+          for (let r = 0; r < ROWS; r++) {
+            const color = (src >= 0 && src < (scrolling ? cw : MAX_DRAW_COLS)) ? contentPixel(src, r) : null;
+            ctx.drawImage(color ? sprite(color) : offSprite, Math.round((ox + c * cell) * dpr), Math.round((oy + r * cell) * dpr));
+          }
+        }
+      }
+
+      function loop(ts) {
+        rafId = requestAnimationFrame(loop);
+        const dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0;
+        lastTs = ts;
+        if (!paused && (playing || state.mode === 'text')) scrollPos += SPEEDS[state.speed] * dt;
+        draw();
+      }
+      function startLoop() { if (!rafId) { lastTs = 0; rafId = requestAnimationFrame(loop); } }
+      function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
+
+      // ---- Toolbar UI ----
+      const segBtns = app.querySelectorAll('[data-led-mode]');
+      const toolBtns = app.querySelectorAll('[data-led-tool]');
+      const textTools = document.getElementById('led-text-tools');
+      const drawTools = document.getElementById('led-draw-tools');
+      const textInput = document.getElementById('led-text-input');
+      const swatches = document.getElementById('led-swatches');
+      const btnSpeed = document.getElementById('led-btn-speed');
+      const btnPlay = document.getElementById('led-btn-play');
+      const btnUndo = document.getElementById('led-btn-undo');
+      const btnClear = document.getElementById('led-btn-clear');
+      const hint = document.getElementById('led-play-hint');
+
+      swatches.innerHTML = COLORS.map(c => `<button type="button" class="led-swatch" role="radio" data-color="${c}" style="background:${c};color:${c};" title="${c}"></button>`).join('');
+
+      function syncToolbar() {
+        segBtns.forEach(b => b.classList.toggle('is-active', b.dataset.ledMode === state.mode));
+        toolBtns.forEach(b => b.classList.toggle('is-active', b.dataset.ledTool === state.tool));
+        textTools.hidden = state.mode !== 'text';
+        drawTools.hidden = state.mode !== 'draw';
+        swatches.querySelectorAll('.led-swatch').forEach(s => { const on = s.dataset.color === state.color; s.classList.toggle('is-active', on); s.setAttribute('aria-checked', on ? 'true' : 'false'); });
+        btnSpeed.textContent = `${state.speed + 1}×`;
+        if (textInput.value !== state.text) textInput.value = state.text;
+      }
+
+      segBtns.forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.ledMode; scrollPos = 0; syncToolbar(); persist(); }));
+      toolBtns.forEach(b => b.addEventListener('click', () => { state.tool = b.dataset.ledTool; syncToolbar(); persist(); }));
+      swatches.addEventListener('click', (e) => { const s = e.target.closest('.led-swatch'); if (!s) return; state.color = s.dataset.color; if (state.tool === 'eraser') state.tool = 'pen'; syncToolbar(); persist(); });
+      textInput.addEventListener('input', () => { state.text = textInput.value; buildTextBitmap(); persist(); });
+      btnSpeed.addEventListener('click', () => { state.speed = (state.speed + 1) % SPEEDS.length; syncToolbar(); persist(); });
+      btnUndo.addEventListener('click', () => { const prev = undoStack.pop(); if (prev) { state.pixels = prev; persist(); } });
+      btnClear.addEventListener('click', () => { pushUndo(); state.pixels = new Array(ROWS * MAX_DRAW_COLS).fill(null); persist(); });
+      btnPlay.addEventListener('click', () => setPlaying(true));
+
+      function pushUndo() { undoStack.push(state.pixels.slice()); if (undoStack.length > 30) undoStack.shift(); }
+
+      // ---- Drawing (pointer events) ----
+      const activePointers = new Set();
+      let stroke = null; // { id, lastC, lastR, snapshot }
+      function cellAt(e) {
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.floor((e.clientX - rect.left - layout.ox) / layout.cell);
+        const r = Math.floor((e.clientY - rect.top - layout.oy) / layout.cell);
+        return { c, r };
+      }
+      function paint(c, r) {
+        if (c < 0 || r < 0 || c >= layout.cols || r >= ROWS) return;
+        state.pixels[r * MAX_DRAW_COLS + c] = state.tool === 'eraser' ? null : state.color;
+      }
+      function paintLine(c0, r0, c1, r1) {
+        let dx = Math.abs(c1 - c0), dy = -Math.abs(r1 - r0), sx = c0 < c1 ? 1 : -1, sy = r0 < r1 ? 1 : -1, err = dx + dy;
+        for (let i = 0; i < 512; i++) { paint(c0, r0); if (c0 === c1 && r0 === r1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; c0 += sx; } if (e2 <= dx) { err += dx; r0 += sy; } }
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        activePointers.add(e.pointerId);
+        if (playing) return;
+        if (activePointers.size > 1) { // second finger => cancel stroke (it's a pinch)
+          if (stroke) { state.pixels = stroke.snapshot; undoStack.pop(); stroke = null; }
+          return;
+        }
+        if (state.mode !== 'draw') return;
+        e.preventDefault();
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        const snapshot = state.pixels.slice();
+        pushUndo();
+        const { c, r } = cellAt(e);
+        stroke = { id: e.pointerId, lastC: c, lastR: r, snapshot };
+        paint(c, r);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!stroke || e.pointerId !== stroke.id || activePointers.size > 1) return;
+        const { c, r } = cellAt(e);
+        if (c === stroke.lastC && r === stroke.lastR) return;
+        paintLine(stroke.lastC, stroke.lastR, c, r);
+        stroke.lastC = c; stroke.lastR = r;
+      });
+      const endPointer = (e) => {
+        activePointers.delete(e.pointerId);
+        if (stroke && e.pointerId === stroke.id) { stroke = null; persist(); }
+      };
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+      canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') endPointer(e); });
+
+      // ---- Pinch: out => Play, in => exit Play ----
+      let pinchStart = 0, pinchDone = false;
+      const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+      app.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pinchStart = dist(e.touches); pinchDone = false; } }, { passive: true });
+      app.addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 2 || !pinchStart) return;
+        if (e.cancelable) e.preventDefault();
+        if (pinchDone) return;
+        const d = dist(e.touches) - pinchStart;
+        if (d > 40 && !playing) { setPlaying(true); pinchDone = true; }
+        else if (d < -40 && playing) { setPlaying(false); pinchDone = true; }
+      }, { passive: false });
+      const resetPinch = (e) => { if (e.touches.length < 2) { pinchStart = 0; pinchDone = false; } };
+      app.addEventListener('touchend', resetPinch, { passive: true });
+      app.addEventListener('touchcancel', resetPinch, { passive: true });
+
+      // ---- Play mode: tap = pause/resume, double-tap/double-click = exit ----
+      let tapTimer = 0, lastTapAt = 0;
+      wrap.addEventListener('click', () => {
+        if (!playing) return;
+        const now = Date.now();
+        if (now - lastTapAt < 300) { clearTimeout(tapTimer); lastTapAt = 0; setPlaying(false); return; }
+        lastTapAt = now;
+        tapTimer = setTimeout(() => { paused = !paused; }, 300);
+      });
+
+      let hintTimer = 0;
+      function setPlaying(on) {
+        playing = Boolean(on);
+        paused = false;
+        scrollPos = 0;
+        document.body.classList.toggle('is-led-playing', playing);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        clearTimeout(hintTimer);
+        hint.classList.toggle('is-visible', playing);
+        if (playing) hintTimer = setTimeout(() => hint.classList.remove('is-visible'), 2200);
+        requestAnimationFrame(relayout);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (!document.body.classList.contains('is-led-mode')) return;
+        if (e.key === 'Escape' && playing) { e.preventDefault(); setPlaying(false); }
+      });
+
+      // ---- Mode switching (Finance <-> LED) ----
+      const btnLed = document.getElementById('btn-header-led');
+      const btnFinance = document.getElementById('btn-header-finance');
+      const triggerEmoji = document.querySelector('#brand-nav-trigger .brand-emoji');
+      const ro = ('ResizeObserver' in window) ? new ResizeObserver(() => relayout()) : null;
+
+      function setLedMode(on) {
+        on = Boolean(on);
+        if (!on && playing) setPlaying(false);
+        document.body.classList.remove('is-mobile-zen');
+        document.body.classList.toggle('is-led-mode', on);
+        if (btnLed) btnLed.hidden = on;
+        if (btnFinance) btnFinance.hidden = !on;
+        if (triggerEmoji) triggerEmoji.textContent = on ? '🔆' : '💵';
+        try { history.replaceState(null, '', on ? '#led' : location.pathname + location.search); } catch (_) {}
+        if (typeof window.closeBrandNavPopup === 'function') window.closeBrandNavPopup();
+        if (on) {
+          requestAnimationFrame(() => { relayout(); startLoop(); });
+          if (ro) ro.observe(wrap);
+        } else {
+          stopLoop();
+          if (ro) ro.disconnect();
+        }
+      }
+      window.setLedMode = setLedMode;
+      window.isLedPlaying = () => playing;
+      if (btnLed) btnLed.addEventListener('click', (e) => { e.stopPropagation(); setLedMode(true); });
+      if (btnFinance) btnFinance.addEventListener('click', (e) => { e.stopPropagation(); setLedMode(false); });
+      window.addEventListener('resize', () => { if (document.body.classList.contains('is-led-mode')) relayout(); });
+
+      buildTextBitmap();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buildTextBitmap());
+      syncToolbar();
+      if (location.hash === '#led') setLedMode(true);
     }
 
     // ==========================================================================
@@ -9204,6 +9580,7 @@
       loadStorage();
       checkFirstRun();
       initBrandNavPopup();
+      initLedBoard();
       initProfileModalHandlers();
 
       const btnToggleProjected = document.getElementById('btn-toggle-projected-mode');
@@ -9408,6 +9785,7 @@
       const getTouchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 
       document.addEventListener('touchstart', (e) => {
+        if (document.body.classList.contains('is-led-mode')) return;
         if (window.innerWidth > 680 || e.touches.length !== 2) return;
         if (document.querySelector('.modal-overlay.is-active, .modal.is-active')) return;
         pinchStartDist = getTouchDist(e.touches);
@@ -9415,6 +9793,7 @@
       }, { passive: true });
 
       document.addEventListener('touchmove', (e) => {
+        if (document.body.classList.contains('is-led-mode')) return;
         if (window.innerWidth > 680 || e.touches.length !== 2 || !pinchStartDist) return;
         const delta = getTouchDist(e.touches) - pinchStartDist;
         if (Math.abs(delta) > 10 && e.cancelable) {
