@@ -3726,7 +3726,7 @@
     @media (max-width: 480px) {
       .led-cp-top { grid-template-columns: 1fr 18px 18px 98px; gap: 0.4rem; }
       .led-cp-field-wrap { height: 150px; }
-      .led-cp-grid { grid-template-columns: repeat(9, 1fr); gap: 5px; }
+      .led-cp-grid { grid-template-columns: repeat(6, 1fr); gap: 6px; }
     }
     .led-play-btn { padding: 0.38rem 0.85rem !important; font-size: 0.78rem !important; margin-left: auto; }
     .led-play-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.55); padding: 0.3rem 0.7rem; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; white-space: nowrap; }
@@ -8157,10 +8157,8 @@
 
       const SPEEDS = [0.38, 0.72, 1.18]; // board-heights per second
       const BASIC_COLORS = [
-        '#ff8080','#ef4444','#991b1b','#7f1d1d','#f97316','#fb923c','#facc15','#fef08a','#a3e635',
-        '#4ade80','#22c55e','#15803d','#2dd4bf','#22d3ee','#38bdf8','#3b82f6','#1d4ed8','#312e81',
-        '#818cf8','#a855f7','#c084fc','#e879f9','#ec4899','#be185d','#f43f5e','#a16207','#78350f',
-        '#000000','#3f3f46','#71717a','#a1a1aa','#d4d4d8','#e4e4e7','#f5f5f4','#fef2f2','#ffffff'
+        '#ef4444','#f97316','#facc15','#84cc16','#22c55e','#22d3ee',
+        '#3b82f6','#6366f1','#a855f7','#ec4899','#a1a1aa','#ffffff'
       ];
       const STORE_KEY = 'jeycub_led_hd_v2';
       const DRAW_W = 1920;
