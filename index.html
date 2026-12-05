@@ -6325,7 +6325,7 @@
           : (isIncome ? 'Edit Value / Saving' : 'Edit Expense');
       }
       document.getElementById('expense-input-title').value = item.title || '';
-      document.getElementById('expense-input-amount').value = (isIncome ? '+' : '-') + (Number(item.amount) || '');
+      document.getElementById('expense-input-amount').value = (isIncome ? '+' : '-') + (item.amountExpr ? item.amountExpr : (Number(item.amount) || ''));
       document.getElementById('expense-input-wallet').value = (item.wallet && item.wallet !== 'none') ? item.wallet : 'cash';
       const elUtangWallet = document.getElementById('expense-input-utang-wallet');
       if (elUtangWallet) {
@@ -6526,6 +6526,8 @@
       const chk = document.getElementById('checkbox-toggle-income');
       const isIncome = chk ? chk.checked : rawAmount.startsWith('+');
       const amount = evalAmountExpression(rawAmount);
+      const cleanedAmountExpr = rawAmount.replace(/^[+-]\s*/, '').trim();
+      const savedAmountExpr = /[+\-*/()]/.test(cleanedAmountExpr) ? cleanedAmountExpr : null;
       const wallet = document.getElementById('expense-input-wallet').value;
       const utangWalletInput = document.getElementById('expense-input-utang-wallet');
       const utangWallet = (wallet === 'utang' && utangWalletInput) ? utangWalletInput.value : null;
@@ -6598,6 +6600,7 @@
           item.title = finalTitle;
           item.isHidden = Boolean(currentExpenseHidden);
           item.amount = amount;
+          item.amountExpr = savedAmountExpr;
           item.type = isIncome ? 'income' : 'expense';
           item.wallet = wallet;
           item.utangWallet = utangWallet;
@@ -6627,6 +6630,7 @@
           id: 'exp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
           title: finalTitle,
           amount: amount,
+          amountExpr: savedAmountExpr,
           type: isIncome ? 'income' : 'expense',
           wallet: wallet,
           utangWallet: utangWallet,
