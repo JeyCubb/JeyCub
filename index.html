@@ -3715,23 +3715,18 @@
     .led-cp-rgb-row { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 0.3rem; }
     .led-cp-num { width: 100%; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 7px; color: var(--text-primary); font-size: 0.78rem; font-weight: 700; padding: 0.28rem 0.42rem; outline: none; box-sizing: border-box; }
     .led-cp-rgb-lbl { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
-    .led-cp-palettes { display: grid; grid-template-columns: 1.45fr 1fr; gap: 0.75rem; margin-top: 0.15rem; }
+    .led-cp-palettes { display: block; margin-top: 0.15rem; }
     .led-cp-sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.35rem; }
-    .led-cp-add-btn { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.72rem; padding: 0; }
-    .led-cp-add-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
-    .led-cp-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
-    .led-cp-grid.is-custom { grid-template-columns: repeat(6, 1fr); }
+    .led-cp-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
     .led-cp-swatch { aspect-ratio: 1 / 1; width: 100%; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.14); cursor: pointer; padding: 0; background: transparent; transition: transform 0.12s ease, border-color 0.12s ease; }
     .led-cp-swatch:hover { transform: scale(1.14); border-color: #fff; }
-    .led-cp-swatch.is-empty { border: 1.5px dashed rgba(255,255,255,0.18); cursor: default; }
-    .led-cp-swatch.is-empty:hover { transform: none; border-color: rgba(255,255,255,0.18); }
     .led-cp-swatch.is-active { border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--accent-primary); }
     .led-cp-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 0.25rem; }
     .led-cp-footer .btn-primary, .led-cp-footer .btn-modal-cancel { justify-content: center; width: 100%; padding: 0.5rem 0.85rem; }
     @media (max-width: 480px) {
       .led-cp-top { grid-template-columns: 1fr 18px 18px 98px; gap: 0.4rem; }
       .led-cp-field-wrap { height: 150px; }
-      .led-cp-palettes { grid-template-columns: 1fr; gap: 0.55rem; }
+      .led-cp-grid { grid-template-columns: repeat(9, 1fr); gap: 5px; }
     }
     .led-play-btn { padding: 0.38rem 0.85rem !important; font-size: 0.78rem !important; margin-left: auto; }
     .led-play-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.55); padding: 0.3rem 0.7rem; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; white-space: nowrap; }
@@ -4019,13 +4014,6 @@
           <div>
             <div class="led-cp-sec-head"><span>Basic colors</span></div>
             <div class="led-cp-grid" id="led-cp-basic"></div>
-          </div>
-          <div>
-            <div class="led-cp-sec-head">
-              <span>Custom colors</span>
-              <button type="button" class="led-cp-add-btn" id="led-cp-add-custom" title="Save to custom colors"><i class="fa-solid fa-plus"></i></button>
-            </div>
-            <div class="led-cp-grid is-custom" id="led-cp-custom"></div>
           </div>
         </div>
         <div class="led-cp-footer">
@@ -8175,7 +8163,6 @@
         '#000000','#3f3f46','#71717a','#a1a1aa','#d4d4d8','#e4e4e7','#f5f5f4','#fef2f2','#ffffff'
       ];
       const STORE_KEY = 'jeycub_led_hd_v2';
-      const CUSTOM_COLORS_KEY = 'jeycub_led_custom_colors_v1';
       const DRAW_W = 1920;
       const DRAW_H = 1080;
 
@@ -8354,18 +8341,9 @@
       const cpG = document.getElementById('led-cp-g');
       const cpB = document.getElementById('led-cp-b');
       const cpBasic = document.getElementById('led-cp-basic');
-      const cpCustom = document.getElementById('led-cp-custom');
-      const cpAddCustom = document.getElementById('led-cp-add-custom');
       const cpOk = document.getElementById('btn-led-cp-ok');
       const cpCancel = document.getElementById('btn-led-cp-cancel');
       const cpClose = document.getElementById('btn-led-cp-close');
-
-      let customColors = [];
-      try {
-        const savedC = JSON.parse(localStorage.getItem(CUSTOM_COLORS_KEY) || '[]');
-        if (Array.isArray(savedC)) customColors = savedC.filter(isValidHex).slice(0, 18);
-      } catch (_) {}
-      const saveCustomColors = () => { try { localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(customColors)); } catch (_) {} };
 
       const hexToRgb = (hex) => {
         const h = hex.replace('#', '');
@@ -8426,18 +8404,6 @@
           cpBasic.innerHTML = BASIC_COLORS.map(c =>
             `<button type="button" class="led-cp-swatch${c.toLowerCase() === norm ? ' is-active' : ''}" data-cp-color="${c}" style="background:${c};" title="${c}"></button>`
           ).join('');
-        }
-        if (cpCustom) {
-          let html = '';
-          for (let i = 0; i < 18; i++) {
-            const c = customColors[i];
-            if (c) {
-              html += `<button type="button" class="led-cp-swatch${c.toLowerCase() === norm ? ' is-active' : ''}" data-cp-color="${c}" style="background:${c};" title="${c}"></button>`;
-            } else {
-              html += `<button type="button" class="led-cp-swatch is-empty" disabled aria-label="Empty slot"></button>`;
-            }
-          }
-          cpCustom.innerHTML = html;
         }
       }
 
@@ -8548,20 +8514,10 @@
       };
       [cpR, cpG, cpB].forEach(el => el && el.addEventListener('input', onRgbInput));
 
-      const onPaletteClick = (e) => {
-        const sw = e.target.closest('[data-cp-color]');
-        if (!sw) return;
-        setCpFromHex(sw.dataset.cpColor);
-      };
-      if (cpBasic) cpBasic.addEventListener('click', onPaletteClick);
-      if (cpCustom) cpCustom.addEventListener('click', onPaletteClick);
-      if (cpAddCustom) {
-        cpAddCustom.addEventListener('click', () => {
-          const rgb = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
-          const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
-          customColors = [hex, ...customColors.filter(c => c.toLowerCase() !== hex.toLowerCase())].slice(0, 18);
-          saveCustomColors();
-          renderCpSwatches(hex);
+      if (cpBasic) {
+        cpBasic.addEventListener('click', (e) => {
+          const sw = e.target.closest('[data-cp-color]');
+          if (sw) setCpFromHex(sw.dataset.cpColor);
         });
       }
 
