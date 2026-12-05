@@ -8064,7 +8064,7 @@
     }
 
     // ==========================================================================
-    // LED BOARD (Text Scroller + Pixel Drawing) — 🔆 view
+    // LED BOARD (HD Text Scroller + HD Freehand Drawing) — 🔆 view
     // ==========================================================================
     function initLedBoard() {
       const app = document.getElementById('led-app');
@@ -8073,117 +8073,124 @@
       if (!app || !wrap || !canvas) return;
       const ctx = canvas.getContext('2d');
 
-      const ROWS = 16;
-      const MAX_DRAW_COLS = 128;
-      const MIN_COLS = 24;
-      const SPEEDS = [10, 18, 30]; // columns per second
+      const SPEEDS = [0.38, 0.72, 1.18]; // board-heights per second
       const COLORS = ['#f97316', '#ef4444', '#facc15', '#22c55e', '#22d3ee', '#a855f7', '#ec4899', '#f5f5f4'];
-      const STORE_KEY = 'jeycub_led_state_v1';
+      const STORE_KEY = 'jeycub_led_hd_v2';
+      const DRAW_W = 1920;
+      const DRAW_H = 1080;
 
-      let state = { mode: 'text', text: 'JEYCUB', color: COLORS[0], speed: 0, tool: 'pen', pixels: new Array(ROWS * MAX_DRAW_COLS).fill(null) };
+      let state = { mode: 'text', text: 'JEYCUB', color: COLORS[0], speed: 0, tool: 'pen', drawing: null };
       try {
-        const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+        const saved = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem('jeycub_led_state_v1') || 'null');
         if (saved && typeof saved === 'object') {
-          state = { ...state, ...saved };
-          if (!Array.isArray(state.pixels) || state.pixels.length !== ROWS * MAX_DRAW_COLS) state.pixels = new Array(ROWS * MAX_DRAW_COLS).fill(null);
+          state = {
+            mode: saved.mode === 'draw' ? 'draw' : 'text',
+            text: typeof saved.text === 'string' ? saved.text : 'JEYCUB',
+            color: COLORS.includes(saved.color) ? saved.color : COLORS[0],
+            speed: Number.isInteger(saved.speed) && saved.speed >= 0 && saved.speed < SPEEDS.length ? saved.speed : 0,
+            tool: saved.tool === 'eraser' ? 'eraser' : 'pen',
+            drawing: typeof saved.drawing === 'string' ? saved.drawing : null
+          };
         }
       } catch (_) {}
-      const persist = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} };
 
-      let layout = { w: 0, h: 0, cell: 10, cols: MIN_COLS, ox: 0, oy: 0, dpr: 1 };
-      let textBitmap = { width: 0, on: [] }; // on[col*ROWS+row] = true
-      let undoStack = [];
-      let scrollPos = 0, lastTs = 0, rafId = 0, paused = false;
-      let playing = false;
-      const spriteCache = new Map();
+      // Offscreen full-HD drawing layer
+      const drawLayer = document.createElement('canvas');
+      drawLayer.width = DRAW_W;
+      drawLayer.height = DRAW_H;
+      const dctx = drawLayer.getContext('2d');
 
-      // ---- Text -> LED bitmap (4x supersample, coverage threshold) ----
-      function buildTextBitmap() {
-        const text = (state.text || '').trim();
-        if (!text) { textBitmap = { width: 0, on: [] }; return; }
-        const S = 4, H = ROWS * S;
-        const off = document.createElement('canvas');
-        const octx = off.getContext('2d', { willReadFrequently: true });
-        const font = `800 ${Math.round(H * 0.8)}px Inter, system-ui, sans-serif`;
-        octx.font = font;
-        const w = Math.ceil(octx.measureText(text).width) + S * 2;
-        off.width = w; off.height = H;
-        octx.font = font; octx.textBaseline = 'middle'; octx.fillStyle = '#fff';
-        octx.fillText(text, S, H / 2 + S * 0.5);
-        const data = octx.getImageData(0, 0, w, H).data;
-        const cols = Math.ceil(w / S);
-        const on = new Array(cols * ROWS).fill(false);
-        for (let c = 0; c < cols; c++) {
-          for (let r = 0; r < ROWS; r++) {
-            let sum = 0, n = 0;
-            for (let y = r * S; y < r * S + S; y++) for (let x = c * S; x < Math.min(c * S + S, w); x++) { sum += data[(y * w + x) * 4 + 3]; n++; }
-            on[c * ROWS + r] = n > 0 && (sum / n) > 105;
-          }
+      const persist = (saveDrawing = false) => {
+        if (saveDrawing) {
+          try { state.drawing = drawLayer.toDataURL('image/png'); } catch (_) {}
         }
-        textBitmap = { width: cols, on };
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+      };
+
+      if (state.drawing) {
+        const img = new Image();
+        img.onload = () => {
+          dctx.clearRect(0, 0, DRAW_W, DRAW_H);
+          dctx.drawImage(img, 0, 0, DRAW_W, DRAW_H);
+        };
+        img.src = state.drawing;
       }
 
-      // Content columns as a function: returns color|null for (contentCol,row)
-      function contentWidth() {
-        if (state.mode === 'text') return textBitmap.width;
-        let last = -1;
-        for (let c = 0; c < MAX_DRAW_COLS; c++) for (let r = 0; r < ROWS; r++) if (state.pixels[r * MAX_DRAW_COLS + c]) { last = c; break; }
-        return last + 1;
-      }
-      function contentPixel(c, r) {
-        if (state.mode === 'text') return textBitmap.on[c * ROWS + r] ? state.color : null;
-        return state.pixels[r * MAX_DRAW_COLS + c] || null;
-      }
+      let layout = { w: 1, h: 1, dpr: 1 };
+      let undoStack = [];
+      let scrollPx = 0, lastTs = 0, rafId = 0, paused = false;
+      let playing = false;
 
-      // ---- Layout ----
       function relayout() {
         const rect = wrap.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
-        const cell = Math.max(4, Math.min(Math.floor(h / ROWS), Math.max(Math.floor(w / MIN_COLS), 4)));
-        const cols = Math.min(MAX_DRAW_COLS, Math.max(1, Math.floor(w / cell)));
-        layout = { w, h, cell, cols, ox: Math.floor((w - cols * cell) / 2), oy: Math.floor((h - ROWS * cell) / 2), dpr };
-        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-        spriteCache.clear();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        layout = { w, h, dpr };
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
       }
 
-      // Pre-rendered glowing dot sprite per color (fast drawImage)
-      function sprite(color) {
-        const key = color + '|' + layout.cell + '|' + layout.dpr;
-        if (spriteCache.has(key)) return spriteCache.get(key);
-        const size = Math.ceil(layout.cell * layout.dpr);
-        const s = document.createElement('canvas'); s.width = size; s.height = size;
-        const g = s.getContext('2d');
-        const cx = size / 2, rad = size * 0.38;
-        if (color) {
-          const grd = g.createRadialGradient(cx, cx, 0, cx, cx, size / 2);
-          grd.addColorStop(0, color); grd.addColorStop(0.55, color); grd.addColorStop(1, 'rgba(0,0,0,0)');
-          g.globalAlpha = 0.35; g.fillStyle = grd; g.fillRect(0, 0, size, size); g.globalAlpha = 1;
-          g.fillStyle = color; g.beginPath(); g.arc(cx, cx, rad, 0, Math.PI * 2); g.fill();
-          g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(cx - rad * 0.3, cx - rad * 0.3, rad * 0.35, 0, Math.PI * 2); g.fill();
-        } else {
-          g.fillStyle = '#1c1512'; g.beginPath(); g.arc(cx, cx, rad, 0, Math.PI * 2); g.fill();
-        }
-        spriteCache.set(key, s);
-        return s;
+      function snapshotDrawLayer() {
+        const copy = document.createElement('canvas');
+        copy.width = DRAW_W;
+        copy.height = DRAW_H;
+        copy.getContext('2d').drawImage(drawLayer, 0, 0);
+        return copy;
       }
 
-      // ---- Render ----
+      function restoreDrawLayer(snap) {
+        dctx.clearRect(0, 0, DRAW_W, DRAW_H);
+        if (snap) dctx.drawImage(snap, 0, 0);
+      }
+
+      function pushUndo() {
+        undoStack.push(snapshotDrawLayer());
+        if (undoStack.length > 25) undoStack.shift();
+      }
+
+      // Compute aspect-fit rect for mapping the 16:9 HD drawLayer onto the board
+      function getDrawFitRect() {
+        const { w, h } = layout;
+        const scale = Math.min(w / DRAW_W, h / DRAW_H);
+        const dw = DRAW_W * scale;
+        const dh = DRAW_H * scale;
+        return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh, scale };
+      }
+
       function draw() {
-        const { cell, cols, ox, oy, dpr } = layout;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const offSprite = sprite(null);
-        const scrolling = playing || state.mode === 'text';
-        const cw = contentWidth();
-        const total = cw + cols;
-        const base = Math.floor(scrollPos);
-        for (let c = 0; c < cols; c++) {
-          let src = c;
-          if (scrolling) src = cw > 0 ? ((base + c) % total) - cols : -1;
-          for (let r = 0; r < ROWS; r++) {
-            const color = (src >= 0 && src < (scrolling ? cw : MAX_DRAW_COLS)) ? contentPixel(src, r) : null;
-            ctx.drawImage(color ? sprite(color) : offSprite, Math.round((ox + c * cell) * dpr), Math.round((oy + r * cell) * dpr));
+        const { w, h, dpr } = layout;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.mode === 'text') {
+          const text = (state.text || '').trim();
+          if (!text) return;
+          const fontSize = Math.max(28, Math.round(h * 0.68));
+          ctx.font = `900 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          const textW = ctx.measureText(text).width;
+          const total = textW + w;
+          const x = w - (scrollPx % total);
+
+          ctx.save();
+          ctx.shadowColor = state.color;
+          ctx.shadowBlur = Math.max(12, fontSize * 0.14);
+          ctx.fillStyle = state.color;
+          ctx.fillText(text, x, h / 2);
+          ctx.shadowBlur = Math.max(4, fontSize * 0.04);
+          ctx.fillText(text, x, h / 2);
+          ctx.restore();
+        } else {
+          const fit = getDrawFitRect();
+          if (playing) {
+            const total = fit.w + w;
+            const x = w - (scrollPx % total);
+            ctx.drawImage(drawLayer, 0, 0, DRAW_W, DRAW_H, x, fit.y, fit.w, fit.h);
+          } else {
+            ctx.drawImage(drawLayer, 0, 0, DRAW_W, DRAW_H, fit.x, fit.y, fit.w, fit.h);
           }
         }
       }
@@ -8192,7 +8199,9 @@
         rafId = requestAnimationFrame(loop);
         const dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0;
         lastTs = ts;
-        if (!paused && (playing || state.mode === 'text')) scrollPos += SPEEDS[state.speed] * dt;
+        if (!paused && (playing || state.mode === 'text')) {
+          scrollPx += SPEEDS[state.speed] * layout.h * dt;
+        }
         draw();
       }
       function startLoop() { if (!rafId) { lastTs = 0; rafId = requestAnimationFrame(loop); } }
@@ -8224,60 +8233,75 @@
         if (textInput.value !== state.text) textInput.value = state.text;
       }
 
-      segBtns.forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.ledMode; scrollPos = 0; syncToolbar(); persist(); }));
-      toolBtns.forEach(b => b.addEventListener('click', () => { state.tool = b.dataset.ledTool; syncToolbar(); persist(); }));
-      swatches.addEventListener('click', (e) => { const s = e.target.closest('.led-swatch'); if (!s) return; state.color = s.dataset.color; if (state.tool === 'eraser') state.tool = 'pen'; syncToolbar(); persist(); });
-      textInput.addEventListener('input', () => { state.text = textInput.value; buildTextBitmap(); persist(); });
-      btnSpeed.addEventListener('click', () => { state.speed = (state.speed + 1) % SPEEDS.length; syncToolbar(); persist(); });
-      btnUndo.addEventListener('click', () => { const prev = undoStack.pop(); if (prev) { state.pixels = prev; persist(); } });
-      btnClear.addEventListener('click', () => { pushUndo(); state.pixels = new Array(ROWS * MAX_DRAW_COLS).fill(null); persist(); });
+      segBtns.forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.ledMode; scrollPx = 0; syncToolbar(); persist(false); }));
+      toolBtns.forEach(b => b.addEventListener('click', () => { state.tool = b.dataset.ledTool; syncToolbar(); persist(false); }));
+      swatches.addEventListener('click', (e) => { const s = e.target.closest('.led-swatch'); if (!s) return; state.color = s.dataset.color; if (state.tool === 'eraser') state.tool = 'pen'; syncToolbar(); persist(false); });
+      textInput.addEventListener('input', () => { state.text = textInput.value; persist(false); });
+      btnSpeed.addEventListener('click', () => { state.speed = (state.speed + 1) % SPEEDS.length; syncToolbar(); persist(false); });
+      btnUndo.addEventListener('click', () => { const prev = undoStack.pop(); if (prev) { restoreDrawLayer(prev); persist(true); } });
+      btnClear.addEventListener('click', () => { pushUndo(); dctx.clearRect(0, 0, DRAW_W, DRAW_H); persist(true); });
       btnPlay.addEventListener('click', () => setPlaying(true));
 
-      function pushUndo() { undoStack.push(state.pixels.slice()); if (undoStack.length > 30) undoStack.shift(); }
-
-      // ---- Drawing (pointer events) ----
+      // ---- HD Smooth Freehand Drawing (pointer events) ----
       const activePointers = new Set();
-      let stroke = null; // { id, lastC, lastR, snapshot }
-      function cellAt(e) {
+      let stroke = null; // { id, lastX, lastY, snapshot }
+
+      function pointOnDrawLayer(e) {
         const rect = canvas.getBoundingClientRect();
-        const c = Math.floor((e.clientX - rect.left - layout.ox) / layout.cell);
-        const r = Math.floor((e.clientY - rect.top - layout.oy) / layout.cell);
-        return { c, r };
+        const fit = getDrawFitRect();
+        const x = (e.clientX - rect.left - fit.x) / fit.scale;
+        const y = (e.clientY - rect.top - fit.y) / fit.scale;
+        return { x, y };
       }
-      function paint(c, r) {
-        if (c < 0 || r < 0 || c >= layout.cols || r >= ROWS) return;
-        state.pixels[r * MAX_DRAW_COLS + c] = state.tool === 'eraser' ? null : state.color;
+
+      function paintSegment(x0, y0, x1, y1) {
+        dctx.save();
+        dctx.lineCap = 'round';
+        dctx.lineJoin = 'round';
+        if (state.tool === 'eraser') {
+          dctx.globalCompositeOperation = 'destination-out';
+          dctx.strokeStyle = 'rgba(0,0,0,1)';
+          dctx.lineWidth = 44;
+        } else {
+          dctx.globalCompositeOperation = 'source-over';
+          dctx.strokeStyle = state.color;
+          dctx.shadowColor = state.color;
+          dctx.shadowBlur = 18;
+          dctx.lineWidth = 22;
+        }
+        dctx.beginPath();
+        dctx.moveTo(x0, y0);
+        dctx.lineTo(x1, y1);
+        dctx.stroke();
+        dctx.restore();
       }
-      function paintLine(c0, r0, c1, r1) {
-        let dx = Math.abs(c1 - c0), dy = -Math.abs(r1 - r0), sx = c0 < c1 ? 1 : -1, sy = r0 < r1 ? 1 : -1, err = dx + dy;
-        for (let i = 0; i < 512; i++) { paint(c0, r0); if (c0 === c1 && r0 === r1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; c0 += sx; } if (e2 <= dx) { err += dx; r0 += sy; } }
-      }
+
       canvas.addEventListener('pointerdown', (e) => {
         activePointers.add(e.pointerId);
         if (playing) return;
         if (activePointers.size > 1) { // second finger => cancel stroke (it's a pinch)
-          if (stroke) { state.pixels = stroke.snapshot; undoStack.pop(); stroke = null; }
+          if (stroke) { restoreDrawLayer(stroke.snapshot); undoStack.pop(); stroke = null; }
           return;
         }
         if (state.mode !== 'draw') return;
         e.preventDefault();
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-        const snapshot = state.pixels.slice();
+        const snapshot = snapshotDrawLayer();
         pushUndo();
-        const { c, r } = cellAt(e);
-        stroke = { id: e.pointerId, lastC: c, lastR: r, snapshot };
-        paint(c, r);
+        const { x, y } = pointOnDrawLayer(e);
+        stroke = { id: e.pointerId, lastX: x, lastY: y, snapshot };
+        paintSegment(x, y, x + 0.01, y + 0.01);
       });
       canvas.addEventListener('pointermove', (e) => {
         if (!stroke || e.pointerId !== stroke.id || activePointers.size > 1) return;
-        const { c, r } = cellAt(e);
-        if (c === stroke.lastC && r === stroke.lastR) return;
-        paintLine(stroke.lastC, stroke.lastR, c, r);
-        stroke.lastC = c; stroke.lastR = r;
+        const { x, y } = pointOnDrawLayer(e);
+        paintSegment(stroke.lastX, stroke.lastY, x, y);
+        stroke.lastX = x;
+        stroke.lastY = y;
       });
       const endPointer = (e) => {
         activePointers.delete(e.pointerId);
-        if (stroke && e.pointerId === stroke.id) { stroke = null; persist(); }
+        if (stroke && e.pointerId === stroke.id) { stroke = null; persist(true); }
       };
       canvas.addEventListener('pointerup', endPointer);
       canvas.addEventListener('pointercancel', endPointer);
@@ -8313,7 +8337,7 @@
       function setPlaying(on) {
         playing = Boolean(on);
         paused = false;
-        scrollPos = 0;
+        scrollPx = 0;
         document.body.classList.toggle('is-led-playing', playing);
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         clearTimeout(hintTimer);
@@ -8357,8 +8381,6 @@
       if (btnFinance) btnFinance.addEventListener('click', (e) => { e.stopPropagation(); setLedMode(false); });
       window.addEventListener('resize', () => { if (document.body.classList.contains('is-led-mode')) relayout(); });
 
-      buildTextBitmap();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buildTextBitmap());
       syncToolbar();
       if (location.hash === '#led') setLedMode(true);
     }
