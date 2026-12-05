@@ -3698,9 +3698,41 @@
     .led-tool-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
     .led-tool-btn.is-active { background: rgba(249,115,22,0.16); border-color: var(--accent-primary); color: var(--accent-primary); }
     .led-speed-btn { width: auto; padding: 0 0.6rem; font-size: 0.74rem; font-weight: 800; }
-    .led-swatches { display: inline-flex; gap: 0.25rem; align-items: center; }
-    .led-swatch { width: 20px; height: 20px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; padding: 0; box-shadow: 0 0 6px currentColor; }
-    .led-swatch.is-active { border-color: #fff; transform: scale(1.12); }
+    .led-color-trigger { width: 30px; height: 30px; border-radius: 999px; border: none; padding: 3px; background: conic-gradient(#ef4444, #f97316, #facc15, #22c55e, #22d3ee, #3b82f6, #a855f7, #ec4899, #ef4444); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.14s ease, box-shadow 0.14s ease; }
+    .led-color-trigger:hover { transform: scale(1.08); box-shadow: 0 0 10px rgba(249, 115, 22, 0.35); }
+    .led-color-dot { width: 100%; height: 100%; border-radius: 999px; border: 2px solid #0e0d0c; box-sizing: border-box; display: block; }
+    .led-cp-dialog { max-width: 490px !important; }
+    .led-cp-top { display: grid; grid-template-columns: 1fr 22px 22px 118px; gap: 0.55rem; align-items: stretch; }
+    .led-cp-field-wrap { position: relative; height: 175px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); cursor: crosshair; touch-action: none; }
+    .led-cp-field { width: 100%; height: 100%; display: block; }
+    .led-cp-cursor { position: absolute; width: 12px; height: 12px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.75); transform: translate(-50%, -50%); pointer-events: none; }
+    .led-cp-preview { border-radius: 8px; border: 1px solid var(--border-color); }
+    .led-cp-val-wrap { position: relative; border-radius: 999px; border: 1px solid var(--border-color); cursor: ns-resize; touch-action: none; }
+    .led-cp-val-thumb { position: absolute; left: 50%; width: 14px; height: 14px; border-radius: 999px; background: #fff; border: 2px solid #18181b; box-shadow: 0 1px 4px rgba(0,0,0,0.65); transform: translate(-50%, -50%); pointer-events: none; }
+    .led-cp-inputs { display: flex; flex-direction: column; gap: 0.35rem; justify-content: space-between; }
+    .led-cp-hex { width: 100%; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 0.8rem; font-weight: 700; padding: 0.32rem 0.48rem; outline: none; box-sizing: border-box; text-transform: uppercase; }
+    .led-cp-hex:focus, .led-cp-num:focus { border-color: var(--accent-primary); }
+    .led-cp-rgb-row { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 0.3rem; }
+    .led-cp-num { width: 100%; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 7px; color: var(--text-primary); font-size: 0.78rem; font-weight: 700; padding: 0.28rem 0.42rem; outline: none; box-sizing: border-box; }
+    .led-cp-rgb-lbl { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
+    .led-cp-palettes { display: grid; grid-template-columns: 1.45fr 1fr; gap: 0.75rem; margin-top: 0.15rem; }
+    .led-cp-sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.35rem; }
+    .led-cp-add-btn { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.72rem; padding: 0; }
+    .led-cp-add-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .led-cp-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+    .led-cp-grid.is-custom { grid-template-columns: repeat(6, 1fr); }
+    .led-cp-swatch { aspect-ratio: 1 / 1; width: 100%; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.14); cursor: pointer; padding: 0; background: transparent; transition: transform 0.12s ease, border-color 0.12s ease; }
+    .led-cp-swatch:hover { transform: scale(1.14); border-color: #fff; }
+    .led-cp-swatch.is-empty { border: 1.5px dashed rgba(255,255,255,0.18); cursor: default; }
+    .led-cp-swatch.is-empty:hover { transform: none; border-color: rgba(255,255,255,0.18); }
+    .led-cp-swatch.is-active { border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--accent-primary); }
+    .led-cp-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-top: 0.25rem; }
+    .led-cp-footer .btn-primary, .led-cp-footer .btn-modal-cancel { justify-content: center; width: 100%; padding: 0.5rem 0.85rem; }
+    @media (max-width: 480px) {
+      .led-cp-top { grid-template-columns: 1fr 18px 18px 98px; gap: 0.4rem; }
+      .led-cp-field-wrap { height: 150px; }
+      .led-cp-palettes { grid-template-columns: 1fr; gap: 0.55rem; }
+    }
     .led-play-btn { padding: 0.38rem 0.85rem !important; font-size: 0.78rem !important; margin-left: auto; }
     .led-play-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.55); padding: 0.3rem 0.7rem; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; white-space: nowrap; }
     .led-play-hint.is-visible { opacity: 1; }
@@ -3712,7 +3744,6 @@
     @media (max-width: 480px) {
       .led-seg-btn span { display: none; }
       .led-toolbar { gap: 0.25rem; }
-      .led-swatch { width: 18px; height: 18px; }
     }
 
   </style>
@@ -3917,7 +3948,9 @@
           <button type="button" class="led-tool-btn" id="led-btn-undo" title="Undo"><i class="fa-solid fa-rotate-left"></i></button>
           <button type="button" class="led-tool-btn" id="led-btn-clear" title="Clear drawing"><i class="fa-solid fa-trash-can"></i></button>
         </div>
-        <div class="led-swatches" id="led-swatches" role="radiogroup" aria-label="LED color"></div>
+        <button type="button" class="led-color-trigger" id="led-btn-color" title="Edit colors" aria-label="Edit colors">
+          <span class="led-color-dot" id="led-color-dot"></span>
+        </button>
         <button type="button" class="led-tool-btn led-speed-btn mono" id="led-btn-speed" title="Scroll speed">1×</button>
         <button type="button" class="btn-primary led-play-btn" id="led-btn-play" title="Play (or pinch out)"><i class="fa-solid fa-play"></i><span>Play</span></button>
       </div>
@@ -3938,6 +3971,67 @@
         <button id="theme-toggle" class="dock-btn theme-toggle" title="Switch Theme" aria-label="Switch Theme">
           <i class="fa-solid fa-sun" id="theme-icon"></i>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 6D: LED BOARD FULL COLOR PALETTE PICKER
+       ========================================================================== -->
+  <div id="modal-led-color" class="modal-overlay" style="z-index: 2200;" role="dialog" aria-modal="true" aria-labelledby="modal-led-color-title">
+    <div class="modal-dialog led-cp-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-avatar-icon">
+            <i class="fa-solid fa-palette"></i>
+          </div>
+          <h3 id="modal-led-color-title" class="modal-title">Edit Colors</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-led-cp-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" style="gap: 0.7rem;">
+        <div class="led-cp-top">
+          <div class="led-cp-field-wrap" id="led-cp-field-wrap">
+            <canvas id="led-cp-field" class="led-cp-field" width="240" height="175"></canvas>
+            <div class="led-cp-cursor" id="led-cp-cursor"></div>
+          </div>
+          <div class="led-cp-preview" id="led-cp-preview"></div>
+          <div class="led-cp-val-wrap" id="led-cp-val-wrap">
+            <div class="led-cp-val-thumb" id="led-cp-val-thumb"></div>
+          </div>
+          <div class="led-cp-inputs">
+            <input type="text" id="led-cp-hex" class="led-cp-hex mono" maxlength="7" aria-label="Hex color" />
+            <div class="led-cp-rgb-row">
+              <input type="number" id="led-cp-r" class="led-cp-num mono" min="0" max="255" aria-label="Red" />
+              <span class="led-cp-rgb-lbl">Red</span>
+            </div>
+            <div class="led-cp-rgb-row">
+              <input type="number" id="led-cp-g" class="led-cp-num mono" min="0" max="255" aria-label="Green" />
+              <span class="led-cp-rgb-lbl">Green</span>
+            </div>
+            <div class="led-cp-rgb-row">
+              <input type="number" id="led-cp-b" class="led-cp-num mono" min="0" max="255" aria-label="Blue" />
+              <span class="led-cp-rgb-lbl">Blue</span>
+            </div>
+          </div>
+        </div>
+        <div class="led-cp-palettes">
+          <div>
+            <div class="led-cp-sec-head"><span>Basic colors</span></div>
+            <div class="led-cp-grid" id="led-cp-basic"></div>
+          </div>
+          <div>
+            <div class="led-cp-sec-head">
+              <span>Custom colors</span>
+              <button type="button" class="led-cp-add-btn" id="led-cp-add-custom" title="Save to custom colors"><i class="fa-solid fa-plus"></i></button>
+            </div>
+            <div class="led-cp-grid is-custom" id="led-cp-custom"></div>
+          </div>
+        </div>
+        <div class="led-cp-footer">
+          <button type="button" id="btn-led-cp-ok" class="btn-primary">OK</button>
+          <button type="button" id="btn-led-cp-cancel" class="btn-modal-cancel">Cancel</button>
+        </div>
       </div>
     </div>
   </div>
@@ -8074,19 +8168,26 @@
       const ctx = canvas.getContext('2d');
 
       const SPEEDS = [0.38, 0.72, 1.18]; // board-heights per second
-      const COLORS = ['#f97316', '#ef4444', '#facc15', '#22c55e', '#22d3ee', '#a855f7', '#ec4899', '#f5f5f4'];
+      const BASIC_COLORS = [
+        '#ff8080','#ef4444','#991b1b','#7f1d1d','#f97316','#fb923c','#facc15','#fef08a','#a3e635',
+        '#4ade80','#22c55e','#15803d','#2dd4bf','#22d3ee','#38bdf8','#3b82f6','#1d4ed8','#312e81',
+        '#818cf8','#a855f7','#c084fc','#e879f9','#ec4899','#be185d','#f43f5e','#a16207','#78350f',
+        '#000000','#3f3f46','#71717a','#a1a1aa','#d4d4d8','#e4e4e7','#f5f5f4','#fef2f2','#ffffff'
+      ];
       const STORE_KEY = 'jeycub_led_hd_v2';
+      const CUSTOM_COLORS_KEY = 'jeycub_led_custom_colors_v1';
       const DRAW_W = 1920;
       const DRAW_H = 1080;
 
-      let state = { mode: 'text', text: 'JEYCUB', color: COLORS[0], speed: 0, tool: 'pen', drawing: null };
+      const isValidHex = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
+      let state = { mode: 'text', text: 'JEYCUB', color: '#f97316', speed: 0, tool: 'pen', drawing: null };
       try {
         const saved = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem('jeycub_led_state_v1') || 'null');
         if (saved && typeof saved === 'object') {
           state = {
             mode: saved.mode === 'draw' ? 'draw' : 'text',
             text: typeof saved.text === 'string' ? saved.text : 'JEYCUB',
-            color: COLORS.includes(saved.color) ? saved.color : COLORS[0],
+            color: isValidHex(saved.color) ? saved.color : '#f97316',
             speed: Number.isInteger(saved.speed) && saved.speed >= 0 && saved.speed < SPEEDS.length ? saved.speed : 0,
             tool: saved.tool === 'eraser' ? 'eraser' : 'pen',
             drawing: typeof saved.drawing === 'string' ? saved.drawing : null
@@ -8214,33 +8315,255 @@
       const textTools = document.getElementById('led-text-tools');
       const drawTools = document.getElementById('led-draw-tools');
       const textInput = document.getElementById('led-text-input');
-      const swatches = document.getElementById('led-swatches');
+      const btnColor = document.getElementById('led-btn-color');
+      const colorDot = document.getElementById('led-color-dot');
       const btnSpeed = document.getElementById('led-btn-speed');
       const btnPlay = document.getElementById('led-btn-play');
       const btnUndo = document.getElementById('led-btn-undo');
       const btnClear = document.getElementById('led-btn-clear');
       const hint = document.getElementById('led-play-hint');
 
-      swatches.innerHTML = COLORS.map(c => `<button type="button" class="led-swatch" role="radio" data-color="${c}" style="background:${c};color:${c};" title="${c}"></button>`).join('');
-
       function syncToolbar() {
         segBtns.forEach(b => b.classList.toggle('is-active', b.dataset.ledMode === state.mode));
         toolBtns.forEach(b => b.classList.toggle('is-active', b.dataset.ledTool === state.tool));
         textTools.hidden = state.mode !== 'text';
         drawTools.hidden = state.mode !== 'draw';
-        swatches.querySelectorAll('.led-swatch').forEach(s => { const on = s.dataset.color === state.color; s.classList.toggle('is-active', on); s.setAttribute('aria-checked', on ? 'true' : 'false'); });
+        if (colorDot) colorDot.style.background = state.color;
         btnSpeed.textContent = `${state.speed + 1}×`;
         if (textInput.value !== state.text) textInput.value = state.text;
       }
 
       segBtns.forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.ledMode; scrollPx = 0; syncToolbar(); persist(false); }));
       toolBtns.forEach(b => b.addEventListener('click', () => { state.tool = b.dataset.ledTool; syncToolbar(); persist(false); }));
-      swatches.addEventListener('click', (e) => { const s = e.target.closest('.led-swatch'); if (!s) return; state.color = s.dataset.color; if (state.tool === 'eraser') state.tool = 'pen'; syncToolbar(); persist(false); });
       textInput.addEventListener('input', () => { state.text = textInput.value; persist(false); });
       btnSpeed.addEventListener('click', () => { state.speed = (state.speed + 1) % SPEEDS.length; syncToolbar(); persist(false); });
       btnUndo.addEventListener('click', () => { const prev = undoStack.pop(); if (prev) { restoreDrawLayer(prev); persist(true); } });
       btnClear.addEventListener('click', () => { pushUndo(); dctx.clearRect(0, 0, DRAW_W, DRAW_H); persist(true); });
       btnPlay.addEventListener('click', () => setPlaying(true));
+
+      // ---- Full Color Palette Picker Modal (Paint-style HSV + RGB + Hex + Presets + Custom) ----
+      const cpModal = document.getElementById('modal-led-color');
+      const cpFieldWrap = document.getElementById('led-cp-field-wrap');
+      const cpField = document.getElementById('led-cp-field');
+      const cpCursor = document.getElementById('led-cp-cursor');
+      const cpPreview = document.getElementById('led-cp-preview');
+      const cpValWrap = document.getElementById('led-cp-val-wrap');
+      const cpValThumb = document.getElementById('led-cp-val-thumb');
+      const cpHex = document.getElementById('led-cp-hex');
+      const cpR = document.getElementById('led-cp-r');
+      const cpG = document.getElementById('led-cp-g');
+      const cpB = document.getElementById('led-cp-b');
+      const cpBasic = document.getElementById('led-cp-basic');
+      const cpCustom = document.getElementById('led-cp-custom');
+      const cpAddCustom = document.getElementById('led-cp-add-custom');
+      const cpOk = document.getElementById('btn-led-cp-ok');
+      const cpCancel = document.getElementById('btn-led-cp-cancel');
+      const cpClose = document.getElementById('btn-led-cp-close');
+
+      let customColors = [];
+      try {
+        const savedC = JSON.parse(localStorage.getItem(CUSTOM_COLORS_KEY) || '[]');
+        if (Array.isArray(savedC)) customColors = savedC.filter(isValidHex).slice(0, 18);
+      } catch (_) {}
+      const saveCustomColors = () => { try { localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(customColors)); } catch (_) {} };
+
+      const hexToRgb = (hex) => {
+        const h = hex.replace('#', '');
+        return { r: parseInt(h.slice(0, 2), 16) || 0, g: parseInt(h.slice(2, 4), 16) || 0, b: parseInt(h.slice(4, 6), 16) || 0 };
+      };
+      const rgbToHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+      const rgbToHsv = (r, g, b) => {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        let h = 0;
+        if (d) {
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+          else if (max === g) h = ((b - r) / d + 2) / 6;
+          else h = ((r - g) / d + 4) / 6;
+        }
+        return { h: h * 360, s: max ? d / max : 0, v: max };
+      };
+      const hsvToRgb = (h, s, v) => {
+        h = ((h % 360) + 360) % 360;
+        const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+        let r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+        return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+      };
+
+      let cpHsv = { h: 24, s: 0.9, v: 0.98 };
+      let cpFieldRendered = false;
+      function drawCpField() {
+        if (!cpField || cpFieldRendered) return;
+        cpFieldRendered = true;
+        const fctx = cpField.getContext('2d');
+        const fw = cpField.width, fh = cpField.height;
+        const hueGrad = fctx.createLinearGradient(0, 0, fw, 0);
+        hueGrad.addColorStop(0, '#ff0000');
+        hueGrad.addColorStop(1 / 6, '#ffff00');
+        hueGrad.addColorStop(2 / 6, '#00ff00');
+        hueGrad.addColorStop(3 / 6, '#00ffff');
+        hueGrad.addColorStop(4 / 6, '#0000ff');
+        hueGrad.addColorStop(5 / 6, '#ff00ff');
+        hueGrad.addColorStop(1, '#ff0000');
+        fctx.fillStyle = hueGrad;
+        fctx.fillRect(0, 0, fw, fh);
+        const satGrad = fctx.createLinearGradient(0, 0, 0, fh);
+        satGrad.addColorStop(0, 'rgba(255,255,255,0)');
+        satGrad.addColorStop(1, 'rgba(255,255,255,1)');
+        fctx.fillStyle = satGrad;
+        fctx.fillRect(0, 0, fw, fh);
+      }
+
+      function renderCpSwatches(activeHex) {
+        const norm = (activeHex || '').toLowerCase();
+        if (cpBasic) {
+          cpBasic.innerHTML = BASIC_COLORS.map(c =>
+            `<button type="button" class="led-cp-swatch${c.toLowerCase() === norm ? ' is-active' : ''}" data-cp-color="${c}" style="background:${c};" title="${c}"></button>`
+          ).join('');
+        }
+        if (cpCustom) {
+          let html = '';
+          for (let i = 0; i < 18; i++) {
+            const c = customColors[i];
+            if (c) {
+              html += `<button type="button" class="led-cp-swatch${c.toLowerCase() === norm ? ' is-active' : ''}" data-cp-color="${c}" style="background:${c};" title="${c}"></button>`;
+            } else {
+              html += `<button type="button" class="led-cp-swatch is-empty" disabled aria-label="Empty slot"></button>`;
+            }
+          }
+          cpCustom.innerHTML = html;
+        }
+      }
+
+      function syncCpUI(skipInputs = false) {
+        const rgb = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
+        const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+        const fullRgb = hsvToRgb(cpHsv.h, cpHsv.s, 1);
+        const fullHex = rgbToHex(fullRgb.r, fullRgb.g, fullRgb.b);
+        if (cpCursor) {
+          cpCursor.style.left = `${(cpHsv.h / 360) * 100}%`;
+          cpCursor.style.top = `${(1 - cpHsv.s) * 100}%`;
+        }
+        if (cpPreview) cpPreview.style.background = hex;
+        if (cpValWrap) cpValWrap.style.background = `linear-gradient(to bottom, ${fullHex}, #000000)`;
+        if (cpValThumb) cpValThumb.style.top = `${(1 - cpHsv.v) * 100}%`;
+        if (!skipInputs) {
+          if (cpHex) cpHex.value = hex.toUpperCase();
+          if (cpR) cpR.value = rgb.r;
+          if (cpG) cpG.value = rgb.g;
+          if (cpB) cpB.value = rgb.b;
+        }
+        renderCpSwatches(hex);
+      }
+
+      function setCpFromHex(hex) {
+        if (!isValidHex(hex)) return;
+        const rgb = hexToRgb(hex);
+        cpHsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+        syncCpUI();
+      }
+
+      function openColorPicker() {
+        if (!cpModal) return;
+        drawCpField();
+        setCpFromHex(state.color);
+        cpModal.classList.add('is-active');
+      }
+      function closeColorPicker() {
+        if (cpModal) cpModal.classList.remove('is-active');
+      }
+
+      if (btnColor) btnColor.addEventListener('click', openColorPicker);
+      if (cpCancel) cpCancel.addEventListener('click', closeColorPicker);
+      if (cpClose) cpClose.addEventListener('click', closeColorPicker);
+      if (cpOk) {
+        cpOk.addEventListener('click', () => {
+          const rgb = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
+          state.color = rgbToHex(rgb.r, rgb.g, rgb.b);
+          if (state.tool === 'eraser') state.tool = 'pen';
+          syncToolbar();
+          persist(false);
+          closeColorPicker();
+        });
+      }
+
+      const pickFieldAt = (e) => {
+        const rect = cpFieldWrap.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        cpHsv.h = x * 360;
+        cpHsv.s = 1 - y;
+        if (cpHsv.v < 0.05) cpHsv.v = 1;
+        syncCpUI();
+      };
+      if (cpFieldWrap) {
+        let draggingField = false;
+        cpFieldWrap.addEventListener('pointerdown', (e) => { draggingField = true; try { cpFieldWrap.setPointerCapture(e.pointerId); } catch (_) {} pickFieldAt(e); });
+        cpFieldWrap.addEventListener('pointermove', (e) => { if (draggingField) pickFieldAt(e); });
+        cpFieldWrap.addEventListener('pointerup', () => { draggingField = false; });
+        cpFieldWrap.addEventListener('pointercancel', () => { draggingField = false; });
+      }
+
+      const pickValAt = (e) => {
+        const rect = cpValWrap.getBoundingClientRect();
+        const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        cpHsv.v = 1 - y;
+        syncCpUI();
+      };
+      if (cpValWrap) {
+        let draggingVal = false;
+        cpValWrap.addEventListener('pointerdown', (e) => { draggingVal = true; try { cpValWrap.setPointerCapture(e.pointerId); } catch (_) {} pickValAt(e); });
+        cpValWrap.addEventListener('pointermove', (e) => { if (draggingVal) pickValAt(e); });
+        cpValWrap.addEventListener('pointerup', () => { draggingVal = false; });
+        cpValWrap.addEventListener('pointercancel', () => { draggingVal = false; });
+      }
+
+      if (cpHex) {
+        cpHex.addEventListener('input', () => {
+          let v = cpHex.value.trim();
+          if (v && !v.startsWith('#')) v = '#' + v;
+          if (isValidHex(v)) {
+            const rgb = hexToRgb(v);
+            cpHsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+            syncCpUI(true);
+            if (cpR) cpR.value = rgb.r;
+            if (cpG) cpG.value = rgb.g;
+            if (cpB) cpB.value = rgb.b;
+          }
+        });
+      }
+      const onRgbInput = () => {
+        const r = Math.max(0, Math.min(255, parseInt(cpR.value, 10) || 0));
+        const g = Math.max(0, Math.min(255, parseInt(cpG.value, 10) || 0));
+        const b = Math.max(0, Math.min(255, parseInt(cpB.value, 10) || 0));
+        cpHsv = rgbToHsv(r, g, b);
+        syncCpUI(true);
+        if (cpHex) cpHex.value = rgbToHex(r, g, b).toUpperCase();
+      };
+      [cpR, cpG, cpB].forEach(el => el && el.addEventListener('input', onRgbInput));
+
+      const onPaletteClick = (e) => {
+        const sw = e.target.closest('[data-cp-color]');
+        if (!sw) return;
+        setCpFromHex(sw.dataset.cpColor);
+      };
+      if (cpBasic) cpBasic.addEventListener('click', onPaletteClick);
+      if (cpCustom) cpCustom.addEventListener('click', onPaletteClick);
+      if (cpAddCustom) {
+        cpAddCustom.addEventListener('click', () => {
+          const rgb = hsvToRgb(cpHsv.h, cpHsv.s, cpHsv.v);
+          const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+          customColors = [hex, ...customColors.filter(c => c.toLowerCase() !== hex.toLowerCase())].slice(0, 18);
+          saveCustomColors();
+          renderCpSwatches(hex);
+        });
+      }
 
       // ---- HD Smooth Freehand Drawing (pointer events) ----
       const activePointers = new Set();
