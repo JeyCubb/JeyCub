@@ -10356,8 +10356,11 @@
 
       // Edit Wallet Balance Modal Event Handlers
       const walletInput = document.getElementById('wallet-modal-input');
-      if (walletInput) {
-        walletInput.addEventListener('keydown', (e) => {
+      const walletTransferAmount = document.getElementById('wallet-transfer-amount');
+      const walletTransferTo = document.getElementById('wallet-transfer-to');
+      [walletInput, walletTransferAmount, walletTransferTo].forEach((el) => {
+        if (!el) return;
+        el.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
             document.getElementById('btn-save-wallet-modal').click();
@@ -10365,7 +10368,7 @@
             closeWalletModal();
           }
         });
-      }
+      });
 
       document.querySelectorAll('[data-wallet-delta]').forEach(btn => {
         btn.addEventListener('click', () => {
