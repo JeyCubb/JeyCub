@@ -4306,7 +4306,7 @@
             <label class="form-label" for="wallet-transfer-amount">Transfer Amount (₱)</label>
             <div class="currency-input-wrap">
               <span class="currency-prefix">₱</span>
-              <input type="text" inputmode="text" id="wallet-transfer-amount" class="form-input mono" style="padding-left: 2.2rem;" value="0" placeholder="0" autocomplete="off" />
+              <input type="text" inputmode="text" id="wallet-transfer-amount" class="form-input mono" style="padding-left: 2.2rem;" value="" placeholder="0" autocomplete="off" />
             </div>
           </div>
           <div class="form-group">
@@ -6328,7 +6328,7 @@
       input.value = current;
       const transferAmtEl = document.getElementById('wallet-transfer-amount');
       const transferToEl = document.getElementById('wallet-transfer-to');
-      if (transferAmtEl) transferAmtEl.value = '0';
+      if (transferAmtEl) transferAmtEl.value = '';
       if (transferToEl) {
         Array.from(transferToEl.options).forEach(opt => {
           opt.disabled = (opt.value === walletKey);
