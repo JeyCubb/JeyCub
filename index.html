@@ -3794,6 +3794,8 @@
     .usage-btns { display: inline-flex; gap: 0.25rem; }
     .usage-mini-btn { border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); border-radius: 6px; font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.44rem; cursor: pointer; }
     .usage-mini-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .usage-inline-input { width: 72px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.4rem; outline: none; text-align: center; box-sizing: border-box; }
+    .usage-inline-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 1.5px var(--accent-glow); }
 
   </style>
 </head>
@@ -9289,7 +9291,7 @@
                         <span>${it.label}</span>
                         <span class="usage-countdown mono ${ready ? 'is-ready' : ''}" data-usage-ts="${ts}">${txt}</span>
                         <div class="usage-btns">
-                          <button type="button" class="usage-mini-btn" data-u-email="${acc.email}" data-u-key="${it.key}" data-u-dur="custom">Set</button>
+                          <input type="text" class="usage-inline-input mono" data-u-email="${acc.email}" data-u-key="${it.key}" placeholder="e.g. 6d 1h" aria-label="Set reset time" autocomplete="off" />
                         </div>
                       </div>
                     `;
@@ -9349,22 +9351,47 @@
         else if (e.key === 'Escape') { closeCustomModal(); }
       });
 
-      grid.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-u-dur]');
-        if (!btn) return;
-        const email = btn.dataset.uEmail;
-        const key = btn.dataset.uKey;
-        const dur = btn.dataset.uDur;
-        if (dur === 'custom') {
-          openCustomModal(email, key);
+      const applyInlineUsageInput = (inp) => {
+        const raw = (inp.value || '').trim();
+        if (!raw) return; // blank -> keep current time as is
+        const email = inp.dataset.uEmail;
+        const key = inp.dataset.uKey;
+        if (!resets[email]) resets[email] = {};
+        if (raw.toLowerCase() === 'x') {
+          delete resets[email][key];
+          saveResets();
+          renderUsage();
           return;
         }
-        if (!resets[email]) resets[email] = {};
-        if (dur === '5h') resets[email][key] = Date.now() + 5 * 3600 * 1000;
-        else if (dur === '7d') resets[email][key] = Date.now() + 7 * 86400 * 1000;
-        else if (dur === 'clear') delete resets[email][key];
-        saveResets();
-        renderUsage();
+        const dMatch = raw.match(/(\d+)\s*d/i);
+        const hMatch = raw.match(/(\d+)\s*h/i);
+        const mMatch = raw.match(/(\d+)\s*m/i);
+        const ms = ((dMatch ? parseInt(dMatch[1], 10) * 86400 : 0) + (hMatch ? parseInt(hMatch[1], 10) * 3600 : 0) + (mMatch ? parseInt(mMatch[1], 10) * 60 : 0)) * 1000;
+        if (ms > 0) {
+          resets[email][key] = Date.now() + ms;
+          saveResets();
+          renderUsage();
+        } else {
+          showToast('Use e.g. "6d 1h", "1h 34m", or "x" to clear.', 'error');
+          inp.value = '';
+        }
+      };
+
+      grid.addEventListener('keydown', (e) => {
+        const inp = e.target.closest('.usage-inline-input');
+        if (!inp) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyInlineUsageInput(inp);
+        } else if (e.key === 'Escape') {
+          inp.value = '';
+          inp.blur();
+        }
+      });
+
+      grid.addEventListener('focusout', (e) => {
+        const inp = e.target.closest('.usage-inline-input');
+        if (inp) applyInlineUsageInput(inp);
       });
 
       let usageTimer = 0;
