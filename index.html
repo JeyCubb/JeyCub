@@ -3799,12 +3799,9 @@
     .usage-group { background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 9px; padding: 0.45rem 0.58rem; display: flex; flex-direction: column; gap: 0.32rem; }
     .usage-group-title { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
     .usage-row { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; font-size: 0.78rem; }
-    .usage-countdown { font-weight: 700; color: #f59e0b; font-size: 0.82rem; }
+    .usage-countdown { font-weight: 700; color: #f59e0b; font-size: 0.82rem; cursor: pointer; user-select: none; -webkit-user-select: none; }
     .usage-countdown.is-ready { color: #10b981; }
     .usage-countdown.is-empty { color: #ef4444; }
-    .usage-empty-btn { width: 22px; height: 22px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-input); color: #f59e0b; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex-shrink: 0; transition: border-color 0.15s, color 0.15s, background 0.15s; }
-    .usage-empty-btn:hover { border-color: #f59e0b; }
-    .usage-empty-btn.is-empty { color: #ef4444; border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.14); }
     .usage-btns { display: inline-flex; gap: 0.25rem; }
     .usage-mini-btn { border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); border-radius: 6px; font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.44rem; cursor: pointer; }
     .usage-mini-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
@@ -9377,15 +9374,7 @@
                   <div class="usage-email">${escapeHtml(acc.email)}</div>
                   <div class="usage-sub">${escapeHtml(acc.label)}</div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0;">
-                  ${acc.badge ? `<span class="usage-badge">${acc.badge}</span>` : ''}
-                  <button type="button" class="usage-empty-btn${isEmpty ? ' is-empty' : ''}" data-u-empty="${acc.email}" title="${isEmpty ? 'Totally empty (red) — click for not empty (yellow)' : 'Not yet empty (yellow) — click for totally empty (red)'}" aria-label="Toggle empty usage status">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                      <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-opacity="0.28" stroke-width="2.2"/>
-                      <path d="M8 2 A6 6 0 1 1 2.8 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                    </svg>
-                  </button>
-                </div>
+                ${acc.badge ? `<span class="usage-badge">${acc.badge}</span>` : ''}
               </div>
               ${slots.map(g => `
                 <div class="usage-group">
@@ -9394,10 +9383,11 @@
                     const ts = rec[it.key] || 0;
                     const txt = fmtLeft(ts);
                     const ready = txt === 'Ready';
+                    const slotEmpty = Boolean(rec[it.key + '_empty']);
                     return `
                       <div class="usage-row">
                         <span>${it.label}</span>
-                        <span class="usage-countdown mono ${ready ? 'is-ready' : (isEmpty ? 'is-empty' : '')}" data-usage-ts="${ts}">${txt}</span>
+                        <span class="usage-countdown mono ${ready ? 'is-ready' : (slotEmpty ? 'is-empty' : '')}" data-usage-ts="${ts}" data-u-email="${acc.email}" data-u-key="${it.key}" title="Click to toggle yellow (not empty) / red (totally empty)">${txt}</span>
                         <div class="usage-btns">
                           <input type="text" class="usage-inline-input mono" data-u-email="${acc.email}" data-u-key="${it.key}" placeholder="e.g. 6d 1h" aria-label="Set reset time" autocomplete="off" />
                         </div>
@@ -9412,11 +9402,13 @@
       };
 
       grid.addEventListener('click', (e) => {
-        const emptyBtn = e.target.closest('[data-u-empty]');
-        if (!emptyBtn) return;
-        const email = emptyBtn.dataset.uEmpty;
+        const cd = e.target.closest('.usage-countdown[data-u-email][data-u-key]');
+        if (!cd) return;
+        const email = cd.dataset.uEmail;
+        const key = cd.dataset.uKey;
         if (!resets[email]) resets[email] = {};
-        resets[email]._empty = !resets[email]._empty;
+        const emptyKey = `${key}_empty`;
+        resets[email][emptyKey] = !resets[email][emptyKey];
         saveResets();
         renderUsage();
       });
