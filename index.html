@@ -1530,6 +1530,17 @@
     body.is-wide-mode.is-calendar-scrolled .calendar-weekdays {
       display: none !important;
     }
+    .bottom-panel-inner .hero-overview-card {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 0.25rem !important;
+      margin: 0 !important;
+      width: auto !important;
+      flex: 0 1 auto !important;
+      min-width: 0 !important;
+      gap: 0.5rem !important;
+    }
 
     /* Calendar View (Stardew-style 7-column Sunday-first grid) */
     .calendar-view-wrap {
@@ -3839,25 +3850,6 @@
        ========================================================================== -->
   <div class="bottom-panel">
 
-    <!-- Net: ₱ Bar (On Top of the Ribbon) -->
-    <div class="hero-overview-card" id="hero-overview-card">
-      <div class="hero-main-stat">
-        <span class="hero-label" id="hero-stat-label">
-          <i class="fa-solid fa-coins"></i> Net:
-        </span>
-        <div class="hero-value-wrap">
-          <span id="hero-total-liquid" class="hero-value mono">₱0</span>
-        </div>
-      </div>
-
-      <!-- Right: Projected Date of Completion (Active in Projected Mode) -->
-      <div class="hero-completion-stat" id="hero-completion-stat" style="display: none;">
-        <span class="hero-completion-icon" title="Projected Completion"><i class="fa-solid fa-bullseye"></i></span>
-        <span id="hero-completion-date" class="hero-completion-value mono">--</span>
-        <span id="hero-completion-subtext" class="hero-completion-subtext" style="display: none;"></span>
-      </div>
-    </div>
-
     <div class="bottom-panel-inner">
       <!-- Left: Cross-App Website Switcher Trigger & Pop-up -->
       <div class="brand-nav-wrapper">
@@ -3931,6 +3923,25 @@
              id="btn-header-sched" title="Schedule Creator" aria-label="Open Schedule Creator">
             <span class="brand-emoji">📅</span>
           </a>
+        </div>
+      </div>
+
+      <!-- Net: ₱ Stat (Inline next to app switcher) -->
+      <div class="hero-overview-card" id="hero-overview-card">
+        <div class="hero-main-stat">
+          <span class="hero-label" id="hero-stat-label">
+            <i class="fa-solid fa-coins"></i> Net:
+          </span>
+          <div class="hero-value-wrap">
+            <span id="hero-total-liquid" class="hero-value mono">₱0</span>
+          </div>
+        </div>
+
+        <!-- Right: Projected Date of Completion (Active in Projected Mode) -->
+        <div class="hero-completion-stat" id="hero-completion-stat" style="display: none;">
+          <span class="hero-completion-icon" title="Projected Completion"><i class="fa-solid fa-bullseye"></i></span>
+          <span id="hero-completion-date" class="hero-completion-value mono">--</span>
+          <span id="hero-completion-subtext" class="hero-completion-subtext" style="display: none;"></span>
         </div>
       </div>
 
