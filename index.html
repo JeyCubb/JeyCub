@@ -53,16 +53,6 @@
         return;
       }
 
-      // 4. Block edge overscroll bounce if at the top and pulling down, or at bottom and pulling up
-      const currentTouchY = e.touches[0].clientY;
-      const isDraggingDown = currentTouchY > startTouchY;
-      const isDraggingUp = currentTouchY < startTouchY;
-      const atTop = scrollable.scrollTop <= 0;
-      const atBottom = Math.ceil(scrollable.scrollTop + scrollable.clientHeight) >= scrollable.scrollHeight;
-
-      if ((atTop && isDraggingDown) || (atBottom && isDraggingUp)) {
-        e.preventDefault();
-      }
     }, { passive: false });
 
     // Block wheel bouncing on non-overflowing elements
