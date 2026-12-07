@@ -3801,6 +3801,10 @@
     .usage-row { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; font-size: 0.78rem; }
     .usage-countdown { font-weight: 700; color: #f59e0b; font-size: 0.82rem; }
     .usage-countdown.is-ready { color: #10b981; }
+    .usage-countdown.is-empty { color: #ef4444; }
+    .usage-empty-btn { width: 22px; height: 22px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-input); color: #f59e0b; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex-shrink: 0; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+    .usage-empty-btn:hover { border-color: #f59e0b; }
+    .usage-empty-btn.is-empty { color: #ef4444; border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.14); }
     .usage-btns { display: inline-flex; gap: 0.25rem; }
     .usage-mini-btn { border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); border-radius: 6px; font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.44rem; cursor: pointer; }
     .usage-mini-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
@@ -9356,6 +9360,7 @@
       const renderUsage = () => {
         grid.innerHTML = ACCOUNTS.map(acc => {
           const rec = resets[acc.email] || {};
+          const isEmpty = Boolean(rec._empty);
           const isPro = acc.badge === 'Pro';
           const slots = isPro
             ? [
@@ -9368,9 +9373,17 @@
           return `
             <div class="usage-card${isPro ? ' is-pro' : ''}">
               <div class="usage-card-head">
-                <div>
-                  <div class="usage-email">${escapeHtml(acc.email)}</div>
-                  <div class="usage-sub">${escapeHtml(acc.label)}</div>
+                <div style="display: flex; align-items: center; gap: 0.4rem; min-width: 0;">
+                  <button type="button" class="usage-empty-btn${isEmpty ? ' is-empty' : ''}" data-u-empty="${acc.email}" title="${isEmpty ? 'Totally empty (red) — click for not empty (yellow)' : 'Not yet empty (yellow) — click for totally empty (red)'}" aria-label="Toggle empty usage status">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                      <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-opacity="0.28" stroke-width="2.2"/>
+                      <path d="M8 2 A6 6 0 1 1 2.8 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                  <div style="min-width: 0;">
+                    <div class="usage-email">${escapeHtml(acc.email)}</div>
+                    <div class="usage-sub">${escapeHtml(acc.label)}</div>
+                  </div>
                 </div>
                 ${acc.badge ? `<span class="usage-badge">${acc.badge}</span>` : ''}
               </div>
@@ -9384,7 +9397,7 @@
                     return `
                       <div class="usage-row">
                         <span>${it.label}</span>
-                        <span class="usage-countdown mono ${ready ? 'is-ready' : ''}" data-usage-ts="${ts}">${txt}</span>
+                        <span class="usage-countdown mono ${ready ? 'is-ready' : (isEmpty ? 'is-empty' : '')}" data-usage-ts="${ts}">${txt}</span>
                         <div class="usage-btns">
                           <input type="text" class="usage-inline-input mono" data-u-email="${acc.email}" data-u-key="${it.key}" placeholder="e.g. 6d 1h" aria-label="Set reset time" autocomplete="off" />
                         </div>
@@ -9397,6 +9410,16 @@
           `;
         }).join('');
       };
+
+      grid.addEventListener('click', (e) => {
+        const emptyBtn = e.target.closest('[data-u-empty]');
+        if (!emptyBtn) return;
+        const email = emptyBtn.dataset.uEmpty;
+        if (!resets[email]) resets[email] = {};
+        resets[email]._empty = !resets[email]._empty;
+        saveResets();
+        renderUsage();
+      });
 
       const customModal = document.getElementById('modal-usage-custom');
       const customInput = document.getElementById('usage-custom-input');
