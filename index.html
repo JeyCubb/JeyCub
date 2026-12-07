@@ -8429,21 +8429,71 @@
       drawLayer.height = DRAW_H;
       const dctx = drawLayer.getContext('2d');
 
-      const persist = (saveDrawing = false) => {
-        if (saveDrawing) {
-          try { state.drawing = drawLayer.toDataURL('image/png'); } catch (_) {}
-        }
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
-      };
+      const LED_CLOUD_PATH = 'tip_grade_calculator/jeycub_led_hd_v2';
+      let ledCloudBound = false;
+      let ledCloudDebounce = 0;
 
-      if (state.drawing) {
+      const loadDrawingFromDataUrl = (dataUrl) => {
+        if (!dataUrl) {
+          dctx.clearRect(0, 0, DRAW_W, DRAW_H);
+          return;
+        }
         const img = new Image();
         img.onload = () => {
           dctx.clearRect(0, 0, DRAW_W, DRAW_H);
           dctx.drawImage(img, 0, 0, DRAW_W, DRAW_H);
         };
-        img.src = state.drawing;
-      }
+        img.src = dataUrl;
+      };
+
+      const persist = (saveDrawing = false, pushCloud = true) => {
+        if (saveDrawing) {
+          try { state.drawing = drawLayer.toDataURL('image/png'); } catch (_) {}
+        }
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+        if (pushCloud && firebaseDb) {
+          clearTimeout(ledCloudDebounce);
+          ledCloudDebounce = setTimeout(() => {
+            try {
+              firebaseDb.ref(LED_CLOUD_PATH).set({
+                mode: state.mode,
+                text: state.text,
+                color: state.color,
+                speed: state.speed,
+                drawing: state.drawing || '',
+                updatedAt: Date.now(),
+                clientId
+              });
+            } catch (_) {}
+          }, 250);
+        }
+      };
+
+      window.bindLedFirebaseSync = function() {
+        if (!firebaseDb || ledCloudBound) return;
+        ledCloudBound = true;
+        firebaseDb.ref(LED_CLOUD_PATH).on('value', (snapshot) => {
+          const remote = snapshot.val();
+          if (remote && typeof remote === 'object') {
+            if (remote.clientId === clientId) return;
+            if (remote.mode === 'text' || remote.mode === 'draw') state.mode = remote.mode;
+            if (typeof remote.text === 'string') state.text = remote.text;
+            if (isValidHex(remote.color)) state.color = remote.color;
+            if (Number.isInteger(remote.speed) && remote.speed >= 0 && remote.speed < SPEEDS.length) state.speed = remote.speed;
+            if (typeof remote.drawing === 'string' && remote.drawing !== state.drawing) {
+              state.drawing = remote.drawing || null;
+              loadDrawingFromDataUrl(state.drawing);
+            }
+            syncToolbar();
+            persist(false, false);
+          } else if (state.drawing || state.text) {
+            persist(false, true);
+          }
+        });
+      };
+      if (firebaseDb) window.bindLedFirebaseSync();
+
+      if (state.drawing) loadDrawingFromDataUrl(state.drawing);
 
       let layout = { w: 1, h: 1, dpr: 1 };
       let undoStack = [];
@@ -9621,6 +9671,7 @@
         }
         firebaseDb = firebase.database();
         if (typeof window.bindUsageFirebaseSync === 'function') window.bindUsageFirebaseSync();
+        if (typeof window.bindLedFirebaseSync === 'function') window.bindLedFirebaseSync();
 
         // Listen for profiles list in cloud
         firebaseDb.ref('tip_grade_calculator/jeycub_finance_profiles_list').on('value', snapshot => {
