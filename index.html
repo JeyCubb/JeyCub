@@ -1526,6 +1526,10 @@
     body.is-wide-mode .bottom-panel {
       max-width: 100% !important;
     }
+    body.is-wide-mode.is-calendar-scrolled .wallets-section,
+    body.is-wide-mode.is-calendar-scrolled .calendar-weekdays {
+      display: none !important;
+    }
 
     /* Calendar View (Stardew-style 7-column Sunday-first grid) */
     .calendar-view-wrap {
@@ -5655,6 +5659,7 @@
         }
       }
       calendarCenterWeekOffset = Math.max(minAllowedOffset, Math.min(maxAllowedOffset, calendarCenterWeekOffset));
+      document.body.classList.toggle('is-calendar-scrolled', calendarCenterWeekOffset !== 0);
 
       const centerWeekSunday = new Date(
         currentWeekSunday.getFullYear(),
@@ -10654,6 +10659,7 @@
       const btnToggleWide = document.getElementById('btn-toggle-wide-mode');
       const applyWideMode = (enabled) => {
         document.body.classList.toggle('is-wide-mode', enabled);
+        if (!enabled) document.body.classList.remove('is-calendar-scrolled');
         if (btnToggleWide) {
           btnToggleWide.classList.toggle('is-active', enabled);
           btnToggleWide.setAttribute('aria-pressed', enabled ? 'true' : 'false');
