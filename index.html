@@ -9373,19 +9373,19 @@
           return `
             <div class="usage-card${isPro ? ' is-pro' : ''}">
               <div class="usage-card-head">
-                <div style="display: flex; align-items: center; gap: 0.4rem; min-width: 0;">
+                <div style="min-width: 0;">
+                  <div class="usage-email">${escapeHtml(acc.email)}</div>
+                  <div class="usage-sub">${escapeHtml(acc.label)}</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0;">
+                  ${acc.badge ? `<span class="usage-badge">${acc.badge}</span>` : ''}
                   <button type="button" class="usage-empty-btn${isEmpty ? ' is-empty' : ''}" data-u-empty="${acc.email}" title="${isEmpty ? 'Totally empty (red) — click for not empty (yellow)' : 'Not yet empty (yellow) — click for totally empty (red)'}" aria-label="Toggle empty usage status">
                     <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
                       <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-opacity="0.28" stroke-width="2.2"/>
                       <path d="M8 2 A6 6 0 1 1 2.8 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
                     </svg>
                   </button>
-                  <div style="min-width: 0;">
-                    <div class="usage-email">${escapeHtml(acc.email)}</div>
-                    <div class="usage-sub">${escapeHtml(acc.label)}</div>
-                  </div>
                 </div>
-                ${acc.badge ? `<span class="usage-badge">${acc.badge}</span>` : ''}
               </div>
               ${slots.map(g => `
                 <div class="usage-group">
