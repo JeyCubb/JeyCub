@@ -40,7 +40,7 @@
       }
 
       // 2. Identify scrollable container (e.g. timeline, time picker column, dropdown menu, or modal body)
-      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-grid-scroll');
+      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-grid-scroll, .usage-app');
       if (!scrollable) {
         // Any drag on headers, cards, buttons, or page background is blocked
         e.preventDefault();
@@ -58,7 +58,7 @@
     // Block wheel bouncing on non-overflowing elements
     document.addEventListener('wheel', function(e) {
       if (e.target.closest('.calendar-grid-scroll')) return;
-      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items');
+      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .usage-app');
       if (!scrollable || scrollable.scrollHeight <= scrollable.clientHeight) {
         e.preventDefault();
       }
@@ -3779,8 +3779,18 @@
     .usage-title { font-size: 0.9rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 0.45rem; }
     .usage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; align-content: start; }
     @media (max-width: 1024px) { .usage-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 720px) { .usage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 460px) { .usage-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 720px), (orientation: portrait) {
+      .usage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+      .usage-card { padding: 0.42rem 0.5rem; gap: 0.3rem; }
+      .usage-card.is-pro { grid-column: 1 / -1; }
+      .usage-email { font-size: 0.72rem; }
+      .usage-sub { font-size: 0.6rem; }
+      .usage-group { padding: 0.3rem 0.4rem; gap: 0.22rem; }
+      .usage-group-title { font-size: 0.58rem; }
+      .usage-row { font-size: 0.68rem; gap: 0.25rem; }
+      .usage-countdown { font-size: 0.7rem; }
+      .usage-inline-input { width: 56px; font-size: 0.64rem; padding: 0.14rem 0.26rem; }
+    }
     .usage-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.65rem 0.75rem; display: flex; flex-direction: column; justify-content: flex-start; gap: 0.45rem; min-width: 0; }
     .usage-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
     .usage-email { font-size: 0.88rem; font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -9271,7 +9281,7 @@
                 { group: 'Gemini Models', items: [{ key: 'g_wk', label: 'Weekly' }] }
               ];
           return `
-            <div class="usage-card">
+            <div class="usage-card${isPro ? ' is-pro' : ''}">
               <div class="usage-card-head">
                 <div>
                   <div class="usage-email">${escapeHtml(acc.email)}</div>
