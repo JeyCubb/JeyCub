@@ -4332,6 +4332,51 @@
   </div>
 
   <!-- ==========================================================================
+       MODAL 5B: ADD NEW WALLET
+       ========================================================================== -->
+  <div id="modal-add-wallet" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-add-wallet-title">
+    <div class="modal-dialog" style="max-width: 390px;">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-avatar-icon">
+            <i class="fa-solid fa-wallet"></i>
+          </div>
+          <h3 id="modal-add-wallet-title" class="modal-title">Add Wallet</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-add-wallet" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" style="gap: 0.75rem;">
+        <div class="form-group">
+          <label class="form-label" for="add-wallet-name">Wallet Name</label>
+          <input type="text" id="add-wallet-name" class="form-input" placeholder="e.g. Maya, GoTyme" maxlength="24" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-wallet-balance">Starting Balance (₱)</label>
+          <div class="currency-input-wrap">
+            <span class="currency-prefix">₱</span>
+            <input type="text" inputmode="decimal" id="add-wallet-balance" class="form-input mono" style="padding-left: 2.2rem;" placeholder="0" autocomplete="off" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Icon</label>
+          <div id="add-wallet-icons" style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <button type="button" class="led-tool-btn is-active" data-w-icon="💳" style="width:34px;height:34px;font-size:1rem;">💳</button>
+            <button type="button" class="led-tool-btn" data-w-icon="🏦" style="width:34px;height:34px;font-size:1rem;">🏦</button>
+            <button type="button" class="led-tool-btn" data-w-icon="📱" style="width:34px;height:34px;font-size:1rem;">📱</button>
+            <button type="button" class="led-tool-btn" data-w-icon="💵" style="width:34px;height:34px;font-size:1rem;">💵</button>
+            <button type="button" class="led-tool-btn" data-w-icon="🪙" style="width:34px;height:34px;font-size:1rem;">🪙</button>
+            <button type="button" class="led-tool-btn" data-w-icon="💰" style="width:34px;height:34px;font-size:1rem;">💰</button>
+          </div>
+        </div>
+        <div class="modal-actions" style="margin-top: 0.25rem;">
+          <button type="button" class="btn-modal-cancel" id="btn-cancel-add-wallet">Cancel</button>
+          <button type="button" class="btn-primary" id="btn-save-add-wallet">Add Wallet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
        MODAL 6: APP CONFIRMATION & ALERT DIALOG
        ========================================================================== -->
   <div id="modal-app-confirm" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
@@ -5264,22 +5309,66 @@
     }
 
     function render() {
+      if (typeof syncCustomWalletsUI === 'function') syncCustomWalletsUI();
       updateOverviewStats();
       renderExpensesTimeline();
     }
 
+    function syncCustomWalletsUI() {
+      const list = Array.isArray(settings.customWallets) ? settings.customWallets : [];
+      const grid = document.querySelector('.wallets-grid');
+      if (grid) {
+        grid.querySelectorAll('.wallet-card[data-custom-wallet="true"]').forEach(el => el.remove());
+        const utangCard = grid.querySelector('.wallet-card[data-wallet="utang"]');
+        list.forEach(cw => {
+          if (wallets[cw.key] === undefined) wallets[cw.key] = 0;
+          const card = document.createElement('div');
+          card.className = 'wallet-card';
+          card.dataset.wallet = cw.key;
+          card.dataset.customWallet = 'true';
+          card.title = `Click to update ${cw.name} balance`;
+          card.onclick = () => editWalletBalance(cw.key);
+          card.innerHTML = `
+            <div class="wallet-top">
+              <span class="wallet-brand">${cw.icon || '💳'} ${escapeHtml(cw.name)}</span>
+            </div>
+            <div class="wallet-amount mono" id="wallet-val-${cw.key}">₱0</div>
+          `;
+          if (utangCard) grid.insertBefore(card, utangCard);
+          else grid.appendChild(card);
+        });
+      }
+      ['expense-input-wallet', 'expense-input-utang-wallet', 'utang-paid-wallet-select', 'wallet-transfer-to'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        sel.querySelectorAll('option[data-custom-wallet="true"]').forEach(o => o.remove());
+        const anchor = sel.querySelector('option[value="utang"], option[value="none"]');
+        list.forEach(cw => {
+          const opt = document.createElement('option');
+          opt.value = cw.key;
+          opt.textContent = `${cw.icon || '💳'} ${cw.name}`;
+          opt.dataset.customWallet = 'true';
+          if (anchor) sel.insertBefore(opt, anchor);
+          else sel.appendChild(opt);
+        });
+      });
+    }
+
     function updateOverviewStats() {
       // 1. Wallets & Overall Liquid
+      const customList = Array.isArray(settings.customWallets) ? settings.customWallets : [];
       const cash = Number(wallets.cash) || 0;
       const maribank = Number(wallets.maribank) || 0;
       const bdo = Number(wallets.bdo) || 0;
       const gcash = Number(wallets.gcash) || 0;
       const utang = Number(wallets.utang) || 0;
-      const totalLiquid = cash + maribank + bdo + gcash + utang;
+      const customSum = customList.reduce((acc, cw) => acc + (Number(wallets[cw.key]) || 0), 0);
+      const totalLiquid = cash + maribank + bdo + gcash + utang + customSum;
 
       // 2. Projected Calculations derived from main data + projected items
       const projWallets = getProjectedWallets();
-      const projTotal = projWallets.cash + projWallets.maribank + projWallets.bdo + projWallets.gcash + projWallets.utang;
+      const projCustomSum = customList.reduce((acc, cw) => acc + (Number(projWallets[cw.key] !== undefined ? projWallets[cw.key] : wallets[cw.key]) || 0), 0);
+      const projTotal = projWallets.cash + projWallets.maribank + projWallets.bdo + projWallets.gcash + projWallets.utang + projCustomSum;
       const netDiff = projTotal - totalLiquid;
 
       const activeWallets = isProjectedMode ? projWallets : wallets;
@@ -5305,6 +5394,10 @@
       if (elBdo) elBdo.textContent = formatCurrency(activeWallets.bdo);
       if (elGcash) elGcash.textContent = formatCurrency(activeWallets.gcash);
       if (elUtang) elUtang.textContent = formatCurrency(activeWallets.utang);
+      customList.forEach(cw => {
+        const elCustom = document.getElementById(`wallet-val-${cw.key}`);
+        if (elCustom) elCustom.textContent = formatCurrency(activeWallets[cw.key] !== undefined ? activeWallets[cw.key] : (wallets[cw.key] || 0));
+      });
       if (elTotal) elTotal.textContent = formatCurrency(displayTotal);
       if (elHeroLiquid) elHeroLiquid.textContent = formatCurrency(displayTotal);
 
@@ -6310,7 +6403,8 @@
         utang: { name: 'Utang', icon: 'fa-hand-holding-dollar' }
       };
 
-      const cfg = walletConfig[walletKey] || { name: walletKey, icon: 'fa-wallet' };
+      const customMatch = (Array.isArray(settings.customWallets) ? settings.customWallets : []).find(c => c.key === walletKey);
+      const cfg = walletConfig[walletKey] || (customMatch ? { name: customMatch.name, icon: 'fa-wallet' } : { name: walletKey, icon: 'fa-wallet' });
       const current = roundMoney(wallets[walletKey]);
 
       document.getElementById('modal-edit-wallet-title').textContent = `Update ${cfg.name} Balance`;
@@ -10429,6 +10523,92 @@
       if (btnCloseWalletModal) btnCloseWalletModal.addEventListener('click', closeWalletModal);
       const btnCancelWalletModal = document.getElementById('btn-cancel-wallet-modal');
       if (btnCancelWalletModal) btnCancelWalletModal.addEventListener('click', closeWalletModal);
+
+      // Hold anywhere in .wallets-section (not on a .wallet-card) -> Add Wallet modal
+      const addWalletModal = document.getElementById('modal-add-wallet');
+      const addWalletName = document.getElementById('add-wallet-name');
+      const addWalletBal = document.getElementById('add-wallet-balance');
+      const addWalletIcons = document.getElementById('add-wallet-icons');
+      let selectedAddWalletIcon = '💳';
+
+      const openAddWalletModal = () => {
+        if (!addWalletModal) return;
+        if (addWalletName) addWalletName.value = '';
+        if (addWalletBal) addWalletBal.value = '';
+        addWalletModal.classList.add('is-active');
+        setTimeout(() => { addWalletName?.focus(); }, 40);
+      };
+      const closeAddWalletModal = () => {
+        addWalletModal?.classList.remove('is-active');
+      };
+
+      if (addWalletIcons) {
+        addWalletIcons.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-w-icon]');
+          if (!btn) return;
+          selectedAddWalletIcon = btn.dataset.wIcon;
+          addWalletIcons.querySelectorAll('[data-w-icon]').forEach(b => b.classList.toggle('is-active', b === btn));
+        });
+      }
+      document.getElementById('btn-close-add-wallet')?.addEventListener('click', closeAddWalletModal);
+      document.getElementById('btn-cancel-add-wallet')?.addEventListener('click', closeAddWalletModal);
+
+      const saveNewWallet = () => {
+        const name = (addWalletName?.value || '').trim();
+        if (!name) {
+          showToast('Please enter a wallet name.', 'error');
+          addWalletName?.focus();
+          return;
+        }
+        const baseKey = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'wallet';
+        let key = baseKey;
+        let idx = 2;
+        while (wallets[key] !== undefined) {
+          key = `${baseKey}_${idx++}`;
+        }
+        const bal = roundMoney(parseFloat(addWalletBal?.value) || 0);
+        if (!Array.isArray(settings.customWallets)) settings.customWallets = [];
+        settings.customWallets.push({ key, name, icon: selectedAddWalletIcon });
+        wallets[key] = bal;
+        saveStorage();
+        render();
+        closeAddWalletModal();
+        showToast(`${name} wallet added!`, 'success');
+      };
+      document.getElementById('btn-save-add-wallet')?.addEventListener('click', saveNewWallet);
+      [addWalletName, addWalletBal].forEach(el => {
+        el?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); saveNewWallet(); }
+          else if (e.key === 'Escape') { closeAddWalletModal(); }
+        });
+      });
+
+      const walletsSection = document.querySelector('.wallets-section');
+      if (walletsSection) {
+        let holdTimer = 0;
+        let holdStartX = 0;
+        let holdStartY = 0;
+        const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } };
+        walletsSection.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.wallet-card')) return;
+          if (e.button && e.button !== 0) return;
+          holdStartX = e.clientX;
+          holdStartY = e.clientY;
+          cancelHold();
+          holdTimer = setTimeout(() => {
+            holdTimer = 0;
+            try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+            openAddWalletModal();
+          }, 480);
+        });
+        walletsSection.addEventListener('pointermove', (e) => {
+          if (!holdTimer) return;
+          if (Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY) > 10) cancelHold();
+        });
+        walletsSection.addEventListener('pointerup', cancelHold);
+        walletsSection.addEventListener('pointercancel', cancelHold);
+        walletsSection.addEventListener('pointerleave', cancelHold);
+      }
 
       // Mobile Zen Mode via 2-finger pinch (pinch out to enter, pinch in to exit)
       let pinchStartDist = 0;
