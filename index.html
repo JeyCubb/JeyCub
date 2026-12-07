@@ -1596,9 +1596,16 @@
       display: flex;
       flex-direction: column;
       overflow: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
       border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
       background: var(--bg-card);
+    }
+    .calendar-grid-scroll::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
     }
     .calendar-grid-inner {
       display: flex;
