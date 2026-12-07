@@ -9259,10 +9259,15 @@
       const renderUsage = () => {
         grid.innerHTML = ACCOUNTS.map(acc => {
           const rec = resets[acc.email] || {};
-          const slots = [
-            { group: 'Gemini Models', items: [{ key: 'g_5h', label: '5h limit' }, { key: 'g_wk', label: 'Weekly' }] },
-            { group: 'Claude & GPT', items: [{ key: 'c_5h', label: '5h limit' }, { key: 'c_wk', label: 'Weekly' }] }
-          ];
+          const isPro = acc.badge === 'Pro';
+          const slots = isPro
+            ? [
+                { group: 'Gemini Models', items: [{ key: 'g_5h', label: '5h limit' }, { key: 'g_wk', label: 'Weekly' }] },
+                { group: 'Claude & GPT', items: [{ key: 'c_5h', label: '5h limit' }, { key: 'c_wk', label: 'Weekly' }] }
+              ]
+            : [
+                { group: 'Gemini Models', items: [{ key: 'g_wk', label: 'Weekly' }] }
+              ];
           return `
             <div class="usage-card">
               <div class="usage-card-head">
