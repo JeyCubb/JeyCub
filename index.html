@@ -3766,6 +3766,31 @@
       .led-toolbar { gap: 0.25rem; }
     }
 
+    /* ===== USAGE RESET COUNTDOWN VIEW ===== */
+    .usage-app { display: none; flex: 1 1 0; min-height: 0; flex-direction: column; gap: 0.5rem; width: 100%; max-width: 980px; margin: 0 auto; box-sizing: border-box; overflow-y: auto; padding: 0.25rem 0; scrollbar-width: none; -ms-overflow-style: none; }
+    .usage-app::-webkit-scrollbar { display: none; }
+    body.is-usage-mode .usage-app { display: flex; }
+    body.is-usage-mode main.app-layout,
+    body.is-usage-mode .hero-overview-card,
+    body.is-usage-mode .hero-completion-stat,
+    body.is-usage-mode .dock-right-controls { display: none !important; }
+    .usage-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.6rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); flex-shrink: 0; }
+    .usage-title { font-size: 0.9rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 0.45rem; }
+    .usage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0.5rem; padding-bottom: 0.35rem; }
+    .usage-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.65rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .usage-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+    .usage-email { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); word-break: break-all; }
+    .usage-sub { font-size: 0.68rem; color: var(--text-muted); font-weight: 600; }
+    .usage-badge { font-size: 0.62rem; font-weight: 800; padding: 0.12rem 0.45rem; border-radius: 999px; background: rgba(249, 115, 22, 0.16); color: var(--accent-primary); border: 1px solid rgba(249, 115, 22, 0.35); flex-shrink: 0; }
+    .usage-group { background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 9px; padding: 0.42rem 0.55rem; display: flex; flex-direction: column; gap: 0.32rem; }
+    .usage-group-title { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+    .usage-row { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; font-size: 0.76rem; }
+    .usage-countdown { font-weight: 700; color: #f59e0b; }
+    .usage-countdown.is-ready { color: #10b981; }
+    .usage-btns { display: inline-flex; gap: 0.25rem; }
+    .usage-mini-btn { border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); border-radius: 6px; font-size: 0.66rem; font-weight: 700; padding: 0.16rem 0.42rem; cursor: pointer; }
+    .usage-mini-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+
   </style>
 </head>
 <body>
@@ -3854,6 +3879,17 @@
   </section>
 
   <!-- ==========================================================================
+       USAGE RESET COUNTDOWN VIEW
+       ========================================================================== -->
+  <section id="usage-app" class="usage-app" aria-label="Usage Reset Countdown">
+    <div class="usage-header">
+      <div class="usage-title"><i class="fa-solid fa-hourglass-half" style="color: var(--accent-primary);"></i><span>Usage Reset Countdown</span></div>
+      <span class="usage-sub">Tap 5h / 7d to start or Set for custom</span>
+    </div>
+    <div class="usage-grid" id="usage-grid"></div>
+  </section>
+
+  <!-- ==========================================================================
        FIXED BOTTOM PANEL DOCK (Cross-App Website Switcher & Actions)
        ========================================================================== -->
   <div class="bottom-panel">
@@ -3876,6 +3912,10 @@
           <!-- 0b. LED Board (visible only in Finance mode) -->
           <button type="button" class="brand-nav-btn" id="btn-header-led" title="LED Board (Text Scroller & Pixel Drawing)" aria-label="Open LED Board">
             <span class="brand-emoji">🔆</span>
+          </button>
+          <!-- 0c. Usage Reset Countdown -->
+          <button type="button" class="brand-nav-btn" id="btn-header-usage" title="Usage Reset Countdown" aria-label="Open Usage Reset Countdown">
+            <span class="brand-emoji">⏱️</span>
           </button>
           <!-- 1. TIP Grade Calculator -->
           <a href="https://jeycubb.github.io/TIP-Grade-Calculator/#calc" target="_self" class="brand-nav-btn"
@@ -9117,6 +9157,7 @@
 
       function setLedMode(on) {
         on = Boolean(on);
+        if (on && typeof window.setUsageMode === 'function') window.setUsageMode(false);
         if (!on && playing) setPlaying(false);
         document.body.classList.remove('is-mobile-zen');
         document.body.classList.toggle('is-led-mode', on);
@@ -9141,6 +9182,145 @@
 
       syncToolbar();
       if (location.hash === '#led') setLedMode(true);
+    }
+
+    // ==========================================================================
+    // USAGE RESET COUNTDOWN — ⏱️ view
+    // ==========================================================================
+    function initUsageTracker() {
+      const grid = document.getElementById('usage-grid');
+      const btnUsage = document.getElementById('btn-header-usage');
+      const btnFinance = document.getElementById('btn-header-finance');
+      const btnLed = document.getElementById('btn-header-led');
+      const triggerEmoji = document.querySelector('#brand-nav-trigger .brand-emoji');
+      if (!grid) return;
+
+      const USAGE_KEY = 'jeycub_usage_resets_v1';
+      const ACCOUNTS = [
+        { email: 'jacobiain123@gmail.com', label: 'Jacob Iain Brazal', badge: 'Pro' },
+        { email: 'qjigbrazal@tip.edu.ph', label: 'JACOB IAIN BRAZAL', badge: '' },
+        { email: 'jacobiaineleven@gmail.com', label: '#11 Eleventh Email', badge: '' },
+        { email: 'jacobiain456@gmail.com', label: '#2 Second Email', badge: '' },
+        { email: 'jacobiainnine@gmail.com', label: '#9 Ninth Email', badge: '' },
+        { email: 'jacobiain789@gmail.com', label: '#3 Third Email', badge: '' },
+        { email: 'jacobiainfive@gmail.com', label: '#5 Fifth Email', badge: '' },
+        { email: 'jacobiainsix@gmail.com', label: '#6 Sixth Email', badge: '' }
+      ];
+
+      let resets = {};
+      try { resets = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}') || {}; } catch (_) { resets = {}; }
+      const saveResets = () => { try { localStorage.setItem(USAGE_KEY, JSON.stringify(resets)); } catch (_) {} };
+
+      const fmtLeft = (targetMs) => {
+        if (!targetMs || targetMs <= Date.now()) return 'Ready';
+        let s = Math.floor((targetMs - Date.now()) / 1000);
+        const d = Math.floor(s / 86400); s %= 86400;
+        const h = Math.floor(s / 3600); s %= 3600;
+        const m = Math.floor(s / 60); s %= 60;
+        if (d > 0) return `${d}d ${h}h ${m}m`;
+        if (h > 0) return `${h}h ${m}m ${s}s`;
+        return `${m}m ${s}s`;
+      };
+
+      const renderUsage = () => {
+        grid.innerHTML = ACCOUNTS.map(acc => {
+          const rec = resets[acc.email] || {};
+          const slots = [
+            { group: 'Gemini Models', items: [{ key: 'g_5h', label: '5h limit' }, { key: 'g_wk', label: 'Weekly' }] },
+            { group: 'Claude & GPT', items: [{ key: 'c_5h', label: '5h limit' }, { key: 'c_wk', label: 'Weekly' }] }
+          ];
+          return `
+            <div class="usage-card">
+              <div class="usage-card-head">
+                <div>
+                  <div class="usage-email">${escapeHtml(acc.email)}</div>
+                  <div class="usage-sub">${escapeHtml(acc.label)}</div>
+                </div>
+                ${acc.badge ? `<span class="usage-badge">${acc.badge}</span>` : ''}
+              </div>
+              ${slots.map(g => `
+                <div class="usage-group">
+                  <div class="usage-group-title">${g.group}</div>
+                  ${g.items.map(it => {
+                    const ts = rec[it.key] || 0;
+                    const txt = fmtLeft(ts);
+                    const ready = txt === 'Ready';
+                    return `
+                      <div class="usage-row">
+                        <span>${it.label}</span>
+                        <span class="usage-countdown mono ${ready ? 'is-ready' : ''}" data-usage-ts="${ts}">${txt}</span>
+                        <div class="usage-btns">
+                          <button type="button" class="usage-mini-btn" data-u-email="${acc.email}" data-u-key="${it.key}" data-u-dur="5h">5h</button>
+                          <button type="button" class="usage-mini-btn" data-u-email="${acc.email}" data-u-key="${it.key}" data-u-dur="7d">7d</button>
+                          <button type="button" class="usage-mini-btn" data-u-email="${acc.email}" data-u-key="${it.key}" data-u-dur="custom">Set</button>
+                          <button type="button" class="usage-mini-btn" data-u-email="${acc.email}" data-u-key="${it.key}" data-u-dur="clear" title="Clear">×</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }).join('');
+      };
+
+      grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-u-dur]');
+        if (!btn) return;
+        const email = btn.dataset.uEmail;
+        const key = btn.dataset.uKey;
+        const dur = btn.dataset.uDur;
+        if (!resets[email]) resets[email] = {};
+        if (dur === '5h') resets[email][key] = Date.now() + 5 * 3600 * 1000;
+        else if (dur === '7d') resets[email][key] = Date.now() + 7 * 86400 * 1000;
+        else if (dur === 'clear') delete resets[email][key];
+        else if (dur === 'custom') {
+          const input = prompt('Enter time until reset (e.g. "6d 1h" or "1h 34m"):', '1h 30m');
+          if (!input) return;
+          const dMatch = input.match(/(\d+)\s*d/i);
+          const hMatch = input.match(/(\d+)\s*h/i);
+          const mMatch = input.match(/(\d+)\s*m/i);
+          const ms = ((dMatch ? parseInt(dMatch[1], 10) * 86400 : 0) + (hMatch ? parseInt(hMatch[1], 10) * 3600 : 0) + (mMatch ? parseInt(mMatch[1], 10) * 60 : 0)) * 1000;
+          if (ms > 0) resets[email][key] = Date.now() + ms;
+        }
+        saveResets();
+        renderUsage();
+      });
+
+      let usageTimer = 0;
+      function setUsageMode(on) {
+        on = Boolean(on);
+        if (on && typeof window.setLedMode === 'function' && document.body.classList.contains('is-led-mode')) {
+          window.setLedMode(false);
+        }
+        document.body.classList.toggle('is-usage-mode', on);
+        if (btnUsage) btnUsage.hidden = on;
+        if (btnFinance) btnFinance.hidden = !on && !document.body.classList.contains('is-led-mode');
+        if (btnLed) btnLed.hidden = document.body.classList.contains('is-led-mode');
+        if (triggerEmoji && !document.body.classList.contains('is-led-mode')) {
+          triggerEmoji.textContent = on ? '⏱️' : '💵';
+        }
+        try { history.replaceState(null, '', on ? '#usage' : (document.body.classList.contains('is-led-mode') ? '#led' : location.pathname + location.search)); } catch (_) {}
+        if (typeof window.closeBrandNavPopup === 'function') window.closeBrandNavPopup();
+        clearInterval(usageTimer);
+        if (on) {
+          renderUsage();
+          usageTimer = setInterval(() => {
+            grid.querySelectorAll('[data-usage-ts]').forEach(el => {
+              const ts = Number(el.dataset.usageTs) || 0;
+              const txt = fmtLeft(ts);
+              el.textContent = txt;
+              el.classList.toggle('is-ready', txt === 'Ready');
+            });
+          }, 1000);
+        }
+      }
+      window.setUsageMode = setUsageMode;
+      if (btnUsage) btnUsage.addEventListener('click', (e) => { e.stopPropagation(); setUsageMode(true); });
+      if (btnFinance) btnFinance.addEventListener('click', () => { if (document.body.classList.contains('is-usage-mode')) setUsageMode(false); });
+
+      if (location.hash === '#usage') setUsageMode(true);
     }
 
     // ==========================================================================
@@ -10366,6 +10546,7 @@
       checkFirstRun();
       initBrandNavPopup();
       initLedBoard();
+      initUsageTracker();
       initProfileModalHandlers();
 
       const btnToggleProjected = document.getElementById('btn-toggle-projected-mode');
