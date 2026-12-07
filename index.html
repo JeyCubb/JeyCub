@@ -4442,6 +4442,44 @@
   </div>
 
   <!-- ==========================================================================
+       MODAL 5C: USAGE RESET CUSTOM TIMER
+       ========================================================================== -->
+  <div id="modal-usage-custom" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-usage-custom-title">
+    <div class="modal-dialog" style="max-width: 380px;">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-avatar-icon">
+            <i class="fa-solid fa-hourglass-half"></i>
+          </div>
+          <div>
+            <h3 id="modal-usage-custom-title" class="modal-title">Set Reset Timer</h3>
+            <div id="usage-custom-sub" style="font-size: 0.72rem; color: var(--text-muted);"></div>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-usage-custom" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" style="gap: 0.75rem;">
+        <div class="form-group">
+          <label class="form-label" for="usage-custom-input">Time Until Reset</label>
+          <input type="text" id="usage-custom-input" class="form-input mono" placeholder="e.g. 6d 1h or 1h 34m" autocomplete="off" />
+        </div>
+        <div id="usage-custom-presets" style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+          <button type="button" class="usage-mini-btn" data-u-preset="1h 30m">1h 30m</button>
+          <button type="button" class="usage-mini-btn" data-u-preset="3h">3h</button>
+          <button type="button" class="usage-mini-btn" data-u-preset="5h">5h</button>
+          <button type="button" class="usage-mini-btn" data-u-preset="3d">3d</button>
+          <button type="button" class="usage-mini-btn" data-u-preset="6d 1h">6d 1h</button>
+          <button type="button" class="usage-mini-btn" data-u-preset="7d">7d</button>
+        </div>
+        <div class="modal-actions" style="margin-top: 0.25rem;">
+          <button type="button" class="btn-modal-cancel" id="btn-cancel-usage-custom">Cancel</button>
+          <button type="button" class="btn-primary" id="btn-save-usage-custom">Set Timer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
        MODAL 6: APP CONFIRMATION & ALERT DIALOG
        ========================================================================== -->
   <div id="modal-app-confirm" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
@@ -9265,25 +9303,68 @@
         }).join('');
       };
 
+      const customModal = document.getElementById('modal-usage-custom');
+      const customInput = document.getElementById('usage-custom-input');
+      const customSub = document.getElementById('usage-custom-sub');
+      let pendingCustom = null;
+
+      const openCustomModal = (email, key) => {
+        if (!customModal) return;
+        pendingCustom = { email, key };
+        const keyNames = { g_5h: 'Gemini · 5h limit', g_wk: 'Gemini · Weekly', c_5h: 'Claude & GPT · 5h limit', c_wk: 'Claude & GPT · Weekly' };
+        if (customSub) customSub.textContent = `${email} (${keyNames[key] || key})`;
+        if (customInput) customInput.value = '1h 30m';
+        customModal.classList.add('is-active');
+        setTimeout(() => { customInput?.focus(); customInput?.select(); }, 40);
+      };
+      const closeCustomModal = () => {
+        pendingCustom = null;
+        customModal?.classList.remove('is-active');
+      };
+      const applyCustomDuration = (raw) => {
+        if (!pendingCustom) return;
+        const dMatch = raw.match(/(\d+)\s*d/i);
+        const hMatch = raw.match(/(\d+)\s*h/i);
+        const mMatch = raw.match(/(\d+)\s*m/i);
+        const ms = ((dMatch ? parseInt(dMatch[1], 10) * 86400 : 0) + (hMatch ? parseInt(hMatch[1], 10) * 3600 : 0) + (mMatch ? parseInt(mMatch[1], 10) * 60 : 0)) * 1000;
+        if (ms > 0) {
+          if (!resets[pendingCustom.email]) resets[pendingCustom.email] = {};
+          resets[pendingCustom.email][pendingCustom.key] = Date.now() + ms;
+          saveResets();
+          renderUsage();
+          closeCustomModal();
+        } else {
+          showToast('Enter a valid duration like "6d 1h" or "1h 34m".', 'error');
+          customInput?.focus();
+        }
+      };
+
+      document.getElementById('btn-close-usage-custom')?.addEventListener('click', closeCustomModal);
+      document.getElementById('btn-cancel-usage-custom')?.addEventListener('click', closeCustomModal);
+      document.getElementById('btn-save-usage-custom')?.addEventListener('click', () => applyCustomDuration(customInput?.value || ''));
+      document.getElementById('usage-custom-presets')?.addEventListener('click', (e) => {
+        const p = e.target.closest('[data-u-preset]');
+        if (p && customInput) { customInput.value = p.dataset.uPreset; customInput.focus(); }
+      });
+      customInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); applyCustomDuration(customInput.value); }
+        else if (e.key === 'Escape') { closeCustomModal(); }
+      });
+
       grid.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-u-dur]');
         if (!btn) return;
         const email = btn.dataset.uEmail;
         const key = btn.dataset.uKey;
         const dur = btn.dataset.uDur;
+        if (dur === 'custom') {
+          openCustomModal(email, key);
+          return;
+        }
         if (!resets[email]) resets[email] = {};
         if (dur === '5h') resets[email][key] = Date.now() + 5 * 3600 * 1000;
         else if (dur === '7d') resets[email][key] = Date.now() + 7 * 86400 * 1000;
         else if (dur === 'clear') delete resets[email][key];
-        else if (dur === 'custom') {
-          const input = prompt('Enter time until reset (e.g. "6d 1h" or "1h 34m"):', '1h 30m');
-          if (!input) return;
-          const dMatch = input.match(/(\d+)\s*d/i);
-          const hMatch = input.match(/(\d+)\s*h/i);
-          const mMatch = input.match(/(\d+)\s*m/i);
-          const ms = ((dMatch ? parseInt(dMatch[1], 10) * 86400 : 0) + (hMatch ? parseInt(hMatch[1], 10) * 3600 : 0) + (mMatch ? parseInt(mMatch[1], 10) * 60 : 0)) * 1000;
-          if (ms > 0) resets[email][key] = Date.now() + ms;
-        }
         saveResets();
         renderUsage();
       });
