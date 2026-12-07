@@ -1531,6 +1531,11 @@
     body.is-wide-mode.is-calendar-scrolled .bottom-panel {
       display: none !important;
     }
+    .bottom-panel-inner .hero-completion-stat {
+      margin-left: auto;
+      margin-right: 0.35rem;
+      flex-shrink: 0;
+    }
     .bottom-panel-inner .hero-overview-card {
       background: transparent !important;
       border: none !important;
@@ -3937,13 +3942,6 @@
             <span id="hero-total-liquid" class="hero-value mono">₱0</span>
           </div>
         </div>
-
-        <!-- Right: Projected Date of Completion (Active in Projected Mode) -->
-        <div class="hero-completion-stat" id="hero-completion-stat" style="display: none;">
-          <span class="hero-completion-icon" title="Projected Completion"><i class="fa-solid fa-bullseye"></i></span>
-          <span id="hero-completion-date" class="hero-completion-value mono">--</span>
-          <span id="hero-completion-subtext" class="hero-completion-subtext" style="display: none;"></span>
-        </div>
       </div>
 
       <!-- LED Board Toolbar (Inline in single bottom ribbon when LED mode is active) -->
@@ -3966,6 +3964,13 @@
         </button>
         <button type="button" class="led-tool-btn led-speed-btn mono" id="led-btn-speed" title="Scroll speed">1×</button>
         <button type="button" class="btn-primary led-play-btn" id="led-btn-play" title="Play (or pinch out)"><i class="fa-solid fa-play"></i><span>Play</span></button>
+      </div>
+
+      <!-- Projected Date of Completion (Active in Projected Mode, right-aligned before dock controls) -->
+      <div class="hero-completion-stat" id="hero-completion-stat" style="display: none;">
+        <span class="hero-completion-icon" title="Projected Completion"><i class="fa-solid fa-bullseye"></i></span>
+        <span id="hero-completion-date" class="hero-completion-value mono">--</span>
+        <span id="hero-completion-subtext" class="hero-completion-subtext" style="display: none;"></span>
       </div>
 
       <!-- Right: Add, Projected Mode, Calendar View & Theme Toggle -->
