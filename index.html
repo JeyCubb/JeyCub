@@ -9255,7 +9255,42 @@
 
       let resets = {};
       try { resets = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}') || {}; } catch (_) { resets = {}; }
-      const saveResets = () => { try { localStorage.setItem(USAGE_KEY, JSON.stringify(resets)); } catch (_) {} };
+      const USAGE_CLOUD_PATH = 'tip_grade_calculator/jeycub_usage_resets_v1';
+      let usageCloudBound = false;
+      const saveResets = (pushCloud = true) => {
+        try { localStorage.setItem(USAGE_KEY, JSON.stringify(resets)); } catch (_) {}
+        if (pushCloud && firebaseDb) {
+          try {
+            firebaseDb.ref(USAGE_CLOUD_PATH).set({
+              data: JSON.stringify(resets),
+              updatedAt: Date.now(),
+              clientId
+            });
+          } catch (_) {}
+        }
+      };
+
+      window.bindUsageFirebaseSync = function() {
+        if (!firebaseDb || usageCloudBound) return;
+        usageCloudBound = true;
+        firebaseDb.ref(USAGE_CLOUD_PATH).on('value', (snapshot) => {
+          const remote = snapshot.val();
+          if (remote && typeof remote.data === 'string') {
+            if (remote.clientId === clientId) return;
+            try {
+              const parsed = JSON.parse(remote.data);
+              if (parsed && typeof parsed === 'object') {
+                resets = parsed;
+                saveResets(false);
+                renderUsage();
+              }
+            } catch (_) {}
+          } else if (Object.keys(resets).length > 0) {
+            saveResets(true);
+          }
+        });
+      };
+      if (firebaseDb) window.bindUsageFirebaseSync();
 
       const fmtLeft = (targetMs) => {
         if (!targetMs || targetMs <= Date.now()) return 'Ready';
@@ -9585,6 +9620,7 @@
           firebase.initializeApp(config);
         }
         firebaseDb = firebase.database();
+        if (typeof window.bindUsageFirebaseSync === 'function') window.bindUsageFirebaseSync();
 
         // Listen for profiles list in cloud
         firebaseDb.ref('tip_grade_calculator/jeycub_finance_profiles_list').on('value', snapshot => {
