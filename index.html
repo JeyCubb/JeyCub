@@ -9408,7 +9408,10 @@
         const key = cd.dataset.uKey;
         if (!resets[email]) resets[email] = {};
         const emptyKey = `${key}_empty`;
-        resets[email][emptyKey] = !resets[email][emptyKey];
+        const nextVal = !resets[email][emptyKey];
+        resets[email][emptyKey] = nextVal;
+        if (nextVal && key === 'g_wk') resets[email]['g_5h_empty'] = true;
+        if (nextVal && key === 'c_wk') resets[email]['c_5h_empty'] = true;
         saveResets();
         renderUsage();
       });
