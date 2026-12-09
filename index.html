@@ -1543,7 +1543,7 @@
       border: none !important;
       box-shadow: none !important;
       padding: 0 0.25rem !important;
-      margin: 0 !important;
+      margin: 0 auto 0 0 !important;
       width: auto !important;
       flex: 0 1 auto !important;
       min-width: 0 !important;
@@ -4782,6 +4782,7 @@
     let currentExpenseSearch = '';
 
     // Firebase Cloud Sync State
+    const SYNC_VERSION = 3;
     let firebaseDb = null;
     let isCloudUpdating = false;
     let cloudSyncTimeout = null;
@@ -4789,6 +4790,12 @@
     let firebaseInitAttempts = 0;
     let currentFirebaseRef = null;
     let lastLocalSaveAt = 0;
+    let lastKnownCloudUpdatedAt = 0;
+    let cloudHasSeenV3 = false;
+    let hasPendingLocalSave = false;
+    let pendingLocalSaveBeforeCloudInit = false;
+    let lastLegacyBlockToastAt = 0;
+    let lastLegacyHealBackAt = 0;
     const clientId = 'client_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
 
     // Profile Storage Key Helpers
@@ -5235,7 +5242,7 @@
       }
     }
 
-    function saveStorage(syncToCloud = true) {
+    function saveStorage(syncToCloud = true, immediateCloud = false) {
       try {
         const expensesKey = getExpensesKey(activeUser);
         const walletsKey = getWalletsKey(activeUser);
@@ -5254,31 +5261,70 @@
         console.error('Failed to save to localStorage:', e);
       }
 
-      if (syncToCloud && firebaseDb && !isCloudUpdating) {
-        saveToCloud();
+      if (syncToCloud && !isCloudUpdating) {
+        if (immediateCloud) {
+          lastLocalSaveAt = Date.now();
+          cloudHasSeenV3 = true;
+          if (!firebaseDb || !hasReceivedInitialCloudData) {
+            pendingLocalSaveBeforeCloudInit = true;
+            return;
+          }
+        }
+        if (firebaseDb) {
+          saveToCloud(immediateCloud);
+        }
       }
     }
 
-    function saveToCloud() {
-      if (!firebaseDb || !hasReceivedInitialCloudData) return;
+    function saveToCloud(immediate = false) {
+      if (!firebaseDb || !hasReceivedInitialCloudData) {
+        if (immediate) pendingLocalSaveBeforeCloudInit = true;
+        return;
+      }
       clearTimeout(cloudSyncTimeout);
-      cloudSyncTimeout = setTimeout(() => {
-        if (!firebaseDb) return;
+      hasPendingLocalSave = true;
+      lastLocalSaveAt = Date.now();
+      cloudHasSeenV3 = true;
+
+      const flush = () => {
+        if (!firebaseDb) {
+          hasPendingLocalSave = false;
+          return;
+        }
         try {
+          const saveTs = Math.max(Date.now(), lastKnownCloudUpdatedAt + 1);
+          lastKnownCloudUpdatedAt = saveTs;
+          lastLocalSaveAt = Date.now();
           const payload = JSON.parse(JSON.stringify({
             expenses: expenses || [],
             wallets: wallets || {},
             settings: settings || {},
-            lastSender: clientId
+            lastSender: clientId,
+            syncVersion: SYNC_VERSION,
+            updatedAt: saveTs
           }));
           const path = getFirebaseProfilePath(activeUser);
-          firebaseDb.ref(path).set(payload).catch(err => {
+          firebaseDb.ref(path).set(payload).then(() => {
+            hasPendingLocalSave = false;
+            pendingLocalSaveBeforeCloudInit = false;
+          }).catch(err => {
+            hasPendingLocalSave = false;
             console.warn('Firebase set error:', err);
+            if (typeof showToast === 'function') {
+              showToast('Cloud sync failed — kept locally. Check connection.', 'error');
+            }
           });
         } catch (e) {
+          hasPendingLocalSave = false;
           console.warn('Firebase save error:', e);
         }
-      }, 300);
+      };
+
+      if (immediate) {
+        flush();
+      } else {
+        cloudSyncTimeout = setTimeout(flush, 250);
+      }
     }
 
     function getManilaDateCode(dateObj, index = 1) {
@@ -6867,7 +6913,10 @@
           : (isIncome ? 'Edit Value / Saving' : 'Edit Expense');
       }
       document.getElementById('expense-input-title').value = item.title || '';
-      document.getElementById('expense-input-amount').value = (isIncome ? '+' : '-') + (item.amountExpr ? item.amountExpr : (Number(item.amount) || ''));
+      const displayEditAmount = (item.originalAmount !== undefined && item.originalAmount !== null)
+        ? Number(item.originalAmount)
+        : Number(item.amount);
+      document.getElementById('expense-input-amount').value = (isIncome ? '+' : '-') + (item.amountExpr ? item.amountExpr : (displayEditAmount || ''));
       document.getElementById('expense-input-wallet').value = (item.wallet && item.wallet !== 'none') ? item.wallet : 'cash';
       const elUtangWallet = document.getElementById('expense-input-utang-wallet');
       if (elUtangWallet) {
@@ -7022,8 +7071,8 @@
 
       expenses = expenses.filter(e => e.id !== item.id);
       syncUtangWalletBalance();
-      saveStorage(true);
       syncProjectedBaonToTarget();
+      saveStorage(true, true);
       render();
       closeExpenseModal();
       showToast(`${labelProj}${labelType.charAt(0).toUpperCase() + labelType.slice(1)} deleted. Wallet balance updated.`, 'info');
@@ -7339,8 +7388,8 @@
       if (utangWallet) settings.lastUsedUtangWallet = utangWallet;
 
       syncUtangWalletBalance();
-      saveStorage();
       syncProjectedBaonToTarget();
+      saveStorage(true, true);
       render();
       closeExpenseModal();
       if (offsetResult) {
@@ -7415,8 +7464,8 @@
 
       // 4. Synchronize balances, target plan, and storage
       syncUtangWalletBalance();
-      saveStorage(true);
       syncProjectedBaonToTarget();
+      saveStorage(true, true);
       render();
       closeExpenseModal();
 
@@ -7505,7 +7554,7 @@
         item.paidWallet = willBePaid ? secWallet : null;
 
         syncUtangWalletBalance();
-        saveStorage();
+        saveStorage(true, true);
         render();
         closeExpenseModal();
 
@@ -9643,6 +9692,7 @@
       // Reset cloud-sync state for the new profile before binding
       hasReceivedInitialCloudData = false;
       isCloudUpdating = false;
+      lastKnownCloudUpdatedAt = 0;
 
       if (currentFirebaseRef) {
         try { currentFirebaseRef.off(); } catch (_) {}
@@ -9652,7 +9702,14 @@
       currentFirebaseRef = firebaseDb.ref(path);
       currentFirebaseRef.on('value', snapshot => {
         const remote = snapshot.val();
+        const wasInitial = !hasReceivedInitialCloudData;
         hasReceivedInitialCloudData = true;
+
+        if (pendingLocalSaveBeforeCloudInit) {
+          pendingLocalSaveBeforeCloudInit = false;
+          saveToCloud(true);
+          return;
+        }
 
         if (!remote) {
           // Seed cloud if local already has data
@@ -9662,9 +9719,47 @@
           return;
         }
 
+        const remoteVersion = Number(remote.syncVersion) || 0;
+        const remoteUpdatedAt = Number(remote.updatedAt) || 0;
+        if (remoteVersion >= SYNC_VERSION) {
+          cloudHasSeenV3 = true;
+        }
+
         // Ignore echoes from own client
-        if (remote.lastSender === clientId || (Date.now() - lastLocalSaveAt < 2500)) {
+        if (remote.lastSender === clientId) {
+          if (remoteUpdatedAt > lastKnownCloudUpdatedAt) {
+            lastKnownCloudUpdatedAt = remoteUpdatedAt;
+          }
           return;
+        }
+
+        // Block outdated cached tabs/devices (pre-v3) from reverting v3 cloud state (e.g. legacy Benedict heals)
+        if (!wasInitial && cloudHasSeenV3 && remoteVersion < SYNC_VERSION) {
+          console.warn('[JeyCub Sync] Blocked legacy overwrite from outdated client:', remote.lastSender);
+          const nowTs = Date.now();
+          if (!hasPendingLocalSave && nowTs - lastLegacyHealBackAt > 1500) {
+            lastLegacyHealBackAt = nowTs;
+            saveToCloud(true);
+          }
+          if (nowTs - lastLegacyBlockToastAt > 15000 && typeof showToast === 'function') {
+            lastLegacyBlockToastAt = nowTs;
+            showToast('Blocked an outdated tab/device from reverting changes — please refresh your other open tabs.', 'info');
+          }
+          return;
+        }
+
+        // Never let a delayed remote snapshot clobber an in-flight or just-completed local save
+        if (hasPendingLocalSave || (Date.now() - lastLocalSaveAt < 3000)) {
+          return;
+        }
+
+        // Reject out-of-order older v3 snapshots
+        if (!wasInitial && remoteVersion >= SYNC_VERSION && remoteUpdatedAt > 0 && remoteUpdatedAt < lastKnownCloudUpdatedAt) {
+          return;
+        }
+
+        if (remoteUpdatedAt > lastKnownCloudUpdatedAt) {
+          lastKnownCloudUpdatedAt = remoteUpdatedAt;
         }
 
         isCloudUpdating = true;
@@ -10030,6 +10125,8 @@
       recordProfileAccess(activeUser);
       updateProfileUrl();
 
+      pendingLocalSaveBeforeCloudInit = false;
+      cloudHasSeenV3 = false;
       loadStorage(activeUser);
       syncProjectedBaonToTarget();
       render();
@@ -10214,6 +10311,8 @@
         activeUser = userProfiles[0] || 'JeyCub';
         localStorage.setItem(STORAGE_KEY_ACTIVE_USER, activeUser);
         updateProfileUrl();
+        pendingLocalSaveBeforeCloudInit = false;
+        cloudHasSeenV3 = false;
         loadStorage(activeUser);
         syncProjectedBaonToTarget();
         render();
@@ -11017,8 +11116,8 @@
               wallets[targetKey] = roundMoney((Number(wallets[targetKey]) || 0) + transferAmt);
             }
 
-            saveStorage();
             syncProjectedBaonToTarget();
+            saveStorage(true, true);
             render();
             closeWalletModal();
             if (transferAmt > 0 && targetKey && targetKey !== key) {
