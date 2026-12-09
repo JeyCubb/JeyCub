@@ -4191,6 +4191,13 @@
           <button type="button" id="btn-mark-paid-utang" class="btn-modal-paid" style="display: none;">
             <i class="fa-solid fa-check-double"></i> <span id="btn-mark-paid-utang-text">Mark as Paid</span>
           </button>
+          <div id="utang-partial-pay-row" style="display: none; width: 100%; gap: 0.4rem; align-items: center; margin-top: 0.1rem;">
+            <div class="currency-input-wrap" style="flex: 1;">
+              <span class="currency-prefix" style="left: 0.65rem;">₱</span>
+              <input type="text" inputmode="decimal" id="utang-partial-amount" class="form-input mono" style="padding-left: 1.75rem; font-size: 0.8rem;" placeholder="Lessen utang by..." autocomplete="off" />
+            </div>
+            <button type="button" id="btn-utang-partial-pay" class="btn-primary" style="padding: 0.45rem 0.75rem; font-size: 0.78rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);">Lessen</button>
+          </div>
           <div class="modal-actions-right">
             <button type="button" class="btn-modal-cancel" id="btn-cancel-expense">Cancel</button>
             <button type="submit" id="btn-submit-expense" class="btn-primary">Save Expense</button>
@@ -6671,6 +6678,8 @@
       }
 
       const btnMarkPaid = document.getElementById('btn-mark-paid-utang');
+      const partialRow = document.getElementById('utang-partial-pay-row');
+      const partialInp = document.getElementById('utang-partial-amount');
       if (btnMarkPaid) {
         if (currentEditExpenseId && isUtang) {
           btnMarkPaid.style.display = 'inline-flex';
@@ -6678,12 +6687,16 @@
           if (curItem && curItem.isPaid) {
             btnMarkPaid.classList.add('is-paid-btn');
             btnMarkPaid.innerHTML = '<i class="fa-solid fa-rotate-left"></i> <span>Mark as Unpaid</span>';
+            if (partialRow) partialRow.style.display = 'none';
           } else {
             btnMarkPaid.classList.remove('is-paid-btn');
             btnMarkPaid.innerHTML = '<i class="fa-solid fa-check-double"></i> <span>Mark as Paid</span>';
+            if (partialRow) partialRow.style.display = (curItem && !curItem.isProjected) ? 'flex' : 'none';
+            if (partialInp) partialInp.value = '';
           }
         } else {
           btnMarkPaid.style.display = 'none';
+          if (partialRow) partialRow.style.display = 'none';
         }
       }
     }
@@ -7377,6 +7390,47 @@
         }
       });
     }
+
+      const applyUtangPartialPay = () => {
+        if (!currentEditExpenseId) return;
+        const item = expenses.find(e => e.id === currentEditExpenseId);
+        if (!item || item.wallet !== 'utang' || item.isPaid) return;
+        const inp = document.getElementById('utang-partial-amount');
+        const payAmt = roundMoney(parseFloat(inp?.value || ''));
+        if (!payAmt || payAmt <= 0) {
+          showToast('Enter a valid amount to lessen.', 'error');
+          inp?.focus();
+          return;
+        }
+        const curAmt = roundMoney(Number(item.amount) || 0);
+        const applied = Math.min(payAmt, curAmt);
+        const remaining = roundMoney(curAmt - applied);
+        const targetWallet = (document.getElementById('expense-input-utang-wallet')?.value || item.utangWallet || 'cash').toLowerCase();
+        const isBorrowing = item.type === 'income';
+        lastLocalSaveAt = Date.now();
+        if (targetWallet && targetWallet !== 'none') {
+          adjustWallet(targetWallet, isBorrowing ? -applied : applied);
+        }
+        item.amount = remaining;
+        item.amountExpr = null;
+        if (remaining <= 0) {
+          item.amount = 0;
+          item.isPaid = true;
+          item.paidApplied = true;
+          item.paidWallet = targetWallet;
+        }
+        syncUtangWalletBalance();
+        saveStorage(true);
+        syncProjectedBaonToTarget();
+        render();
+        closeExpenseModal();
+        showToast(remaining <= 0 ? 'Marked as Paid!' : `Lessened by ${formatCurrency(applied)}. Remaining: ${formatCurrency(remaining)}`, 'success');
+      };
+
+      document.getElementById('btn-utang-partial-pay')?.addEventListener('click', applyUtangPartialPay);
+      document.getElementById('utang-partial-amount')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); applyUtangPartialPay(); }
+      });
 
     const btnMarkPaidUtang = document.getElementById('btn-mark-paid-utang');
     if (btnMarkPaidUtang) {
