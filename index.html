@@ -4788,6 +4788,7 @@
     let hasReceivedInitialCloudData = false;
     let firebaseInitAttempts = 0;
     let currentFirebaseRef = null;
+    let lastLocalSaveAt = 0;
     const clientId = 'client_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
 
     // Profile Storage Key Helpers
@@ -7079,6 +7080,7 @@
 
     // Expense Form Submit & Actual Save Handler
     function handleSaveExpense(forceActual = false) {
+      lastLocalSaveAt = Date.now();
       const title = document.getElementById('expense-input-title').value.trim();
       const rawAmount = document.getElementById('expense-input-amount').value.trim();
       const chk = document.getElementById('checkbox-toggle-income');
@@ -9579,7 +9581,7 @@
         }
 
         // Ignore echoes from own client
-        if (remote.lastSender === clientId) {
+        if (remote.lastSender === clientId || (Date.now() - lastLocalSaveAt < 2500)) {
           return;
         }
 
