@@ -4191,13 +4191,6 @@
           <button type="button" id="btn-mark-paid-utang" class="btn-modal-paid" style="display: none;">
             <i class="fa-solid fa-check-double"></i> <span id="btn-mark-paid-utang-text">Mark as Paid</span>
           </button>
-          <div id="utang-partial-pay-row" style="display: none; width: 100%; gap: 0.4rem; align-items: center; margin-top: 0.1rem;">
-            <div class="currency-input-wrap" style="flex: 1;">
-              <span class="currency-prefix" style="left: 0.65rem;">₱</span>
-              <input type="text" inputmode="decimal" id="utang-partial-amount" class="form-input mono" style="padding-left: 1.75rem; font-size: 0.8rem;" placeholder="Lessen utang by..." autocomplete="off" />
-            </div>
-            <button type="button" id="btn-utang-partial-pay" class="btn-primary" style="padding: 0.45rem 0.75rem; font-size: 0.78rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);">Lessen</button>
-          </div>
           <div class="modal-actions-right">
             <button type="button" class="btn-modal-cancel" id="btn-cancel-expense">Cancel</button>
             <button type="submit" id="btn-submit-expense" class="btn-primary">Save Expense</button>
@@ -5171,7 +5164,7 @@
         if (item.isProjected) {
           item.wasProjected = true;
         }
-        if (item.wallet === 'utang' && item.isPaid && !item.paidApplied && !item.isProjected) {
+        if (item.wallet === 'utang' && item.isPaid && !item.paidApplied && !item.isOffsetSettlement && !item.isProjected) {
           const amt = Number(item.amount) || 0;
           const secWallet = item.paidWallet || item.utangWallet;
           if (item.type === 'income') {
@@ -5186,23 +5179,6 @@
 
       // Migrations and heals for JeyCub default profile
       if (user === 'JeyCub') {
-        const bagoongItem = expenses.find(e => e.wallet === 'utang' && (e.title || '').toLowerCase().includes('bagoong'));
-        if (bagoongItem && bagoongItem.type !== 'income') {
-          bagoongItem.type = 'income'; // Borrowed from Tita Jula
-          migrationApplied = true;
-        }
-
-        const psuItem = expenses.find(e => e.wallet === 'utang' && (e.title || '').toLowerCase() === 'psu');
-        if (psuItem) {
-          if (psuItem.type !== 'expense') {
-            psuItem.type = 'expense'; // Lent to Benedict
-            migrationApplied = true;
-          }
-          if ((Number(wallets.cash) || 0) < 0) {
-            wallets.cash = 0;
-            migrationApplied = true;
-          }
-        }
 
         expenses.forEach(e => {
           if (!e.isProjected && e.type === 'income' && ((e.title || '').trim().toLowerCase() === 'baon') && e.wallet === 'cash' && e.date && e.date.startsWith('2026-11-22')) {
@@ -5289,12 +5265,12 @@
       cloudSyncTimeout = setTimeout(() => {
         if (!firebaseDb) return;
         try {
-          const payload = {
+          const payload = JSON.parse(JSON.stringify({
             expenses: expenses || [],
             wallets: wallets || {},
             settings: settings || {},
             lastSender: clientId
-          };
+          }));
           const path = getFirebaseProfilePath(activeUser);
           firebaseDb.ref(path).set(payload).catch(err => {
             console.warn('Firebase set error:', err);
@@ -6678,8 +6654,6 @@
       }
 
       const btnMarkPaid = document.getElementById('btn-mark-paid-utang');
-      const partialRow = document.getElementById('utang-partial-pay-row');
-      const partialInp = document.getElementById('utang-partial-amount');
       if (btnMarkPaid) {
         if (currentEditExpenseId && isUtang) {
           btnMarkPaid.style.display = 'inline-flex';
@@ -6687,16 +6661,12 @@
           if (curItem && curItem.isPaid) {
             btnMarkPaid.classList.add('is-paid-btn');
             btnMarkPaid.innerHTML = '<i class="fa-solid fa-rotate-left"></i> <span>Mark as Unpaid</span>';
-            if (partialRow) partialRow.style.display = 'none';
           } else {
             btnMarkPaid.classList.remove('is-paid-btn');
             btnMarkPaid.innerHTML = '<i class="fa-solid fa-check-double"></i> <span>Mark as Paid</span>';
-            if (partialRow) partialRow.style.display = (curItem && !curItem.isProjected) ? 'flex' : 'none';
-            if (partialInp) partialInp.value = '';
           }
         } else {
           btnMarkPaid.style.display = 'none';
-          if (partialRow) partialRow.style.display = 'none';
         }
       }
     }
@@ -6936,18 +6906,101 @@
       }
     };
 
+    function revertUtangOffsets(item) {
+      if (!item || !Array.isArray(item.offsetTargets) || item.offsetTargets.length === 0) return;
+      item.offsetTargets.forEach((t) => {
+        const target = expenses.find(e => e.id === t.id);
+        if (!target) return;
+        if (t.markedPaid) {
+          target.isPaid = false;
+          target.isOffsetSettlement = false;
+        } else {
+          target.amount = roundMoney((Number(target.amount) || 0) + (Number(t.amount) || 0));
+          target.amountExpr = null;
+        }
+      });
+      item.offsetTargets = null;
+      item.isOffsetSettlement = false;
+      item.originalAmount = null;
+    }
+
+    /**
+     * When an actual Utang (Borrowing or Lending) is recorded for a person who
+     * already has unpaid opposite-direction Utang(s), automatically cancel/lessen
+     * the oldest opposite entries first so Borrowing cancels Lending and vice versa.
+     */
+    function settleOppositeUtang(savedItem) {
+      if (!savedItem || savedItem.wallet !== 'utang' || savedItem.isProjected || savedItem.isPaid) return null;
+      const personKey = String(savedItem.debtor || savedItem.title || '').trim().toLowerCase();
+      if (!personKey) return null;
+      const oppositeType = savedItem.type === 'income' ? 'expense' : 'income';
+      const candidates = expenses
+        .filter(e =>
+          e &&
+          e.id !== savedItem.id &&
+          e.wallet === 'utang' &&
+          !e.isProjected &&
+          !e.isPaid &&
+          e.type === oppositeType &&
+          String(e.debtor || e.title || '').trim().toLowerCase() === personKey
+        )
+        .sort((a, b) => new Date(a.date || a.createdAt || 0) - new Date(b.date || b.createdAt || 0));
+
+      if (candidates.length === 0) return null;
+
+      let remaining = roundMoney(Number(savedItem.amount) || 0);
+      const originalAmt = remaining;
+      let totalCancelled = 0;
+      const offsetTargets = [];
+
+      for (const target of candidates) {
+        if (remaining <= 0) break;
+        const tAmt = roundMoney(Number(target.amount) || 0);
+        if (tAmt <= 0) continue;
+        const cancelAmt = Math.min(remaining, tAmt);
+        if (cancelAmt >= tAmt) {
+          target.isPaid = true;
+          target.paidApplied = false;
+          target.isOffsetSettlement = true;
+          offsetTargets.push({ id: target.id, amount: tAmt, markedPaid: true });
+        } else {
+          target.amount = roundMoney(tAmt - cancelAmt);
+          target.amountExpr = null;
+          offsetTargets.push({ id: target.id, amount: cancelAmt, markedPaid: false });
+        }
+        remaining = roundMoney(remaining - cancelAmt);
+        totalCancelled = roundMoney(totalCancelled + cancelAmt);
+      }
+
+      if (totalCancelled <= 0) return null;
+
+      savedItem.offsetTargets = offsetTargets;
+      savedItem.originalAmount = originalAmt;
+      if (remaining <= 0) {
+        savedItem.isPaid = true;
+        savedItem.paidApplied = false;
+        savedItem.isOffsetSettlement = true;
+      } else {
+        savedItem.amount = remaining;
+        savedItem.amountExpr = null;
+      }
+      return { totalCancelled, remaining, person: savedItem.debtor || savedItem.title };
+    }
+
     function performDeleteExpense(item) {
       if (!item) return;
       const isIncome = item.type === 'income' || 
         (item.category && item.category.toLowerCase().includes('income')) || 
         ((item.title || '').trim().toLowerCase() === 'baon') ||
         (String(item.amount).startsWith('+'));
-      const amt = Math.abs(Number(item.amount)) || 0;
+      const amt = Math.abs(Number(item.originalAmount !== undefined && item.originalAmount !== null ? item.originalAmount : item.amount)) || 0;
       const wKey = (item.wallet || 'cash').toLowerCase();
       const utangKey = item.utangWallet ? item.utangWallet.toLowerCase() : 'cash';
       const isProj = Boolean(item.isProjected);
       const labelType = isIncome ? 'saving' : 'expense';
       const labelProj = isProj ? 'Projected ' : '';
+
+      revertUtangOffsets(item);
 
       if (!isProj) {
         // Actual item: adjust actual wallet
@@ -7126,17 +7179,25 @@
       }
 
       let wasProj = false;
+      let savedItemRef = null;
 
       if (currentEditExpenseId) {
         const item = expenses.find(e => e.id === currentEditExpenseId);
         if (item) {
+          savedItemRef = item;
           const oldWallet = item.wallet;
           const oldUtangWallet = item.utangWallet;
-          const oldAmount = Number(item.amount) || 0;
+          const oldAmount = Number(item.originalAmount !== undefined && item.originalAmount !== null ? item.originalAmount : item.amount) || 0;
           const oldIsIncome = item.type === 'income';
           const oldIsProjected = Boolean(item.isProjected);
           const wasPaid = Boolean(item.isPaid) && Boolean(item.paidApplied);
+          const wasOffset = Boolean(item.isOffsetSettlement);
           wasProj = oldIsProjected;
+
+          if (Array.isArray(item.offsetTargets) && item.offsetTargets.length > 0) {
+            revertUtangOffsets(item);
+            if (wasOffset) item.isPaid = false;
+          }
 
           // 1. Revert old transaction effect if it was NOT projected
           if (!oldIsProjected && oldWallet && oldWallet !== 'none' && oldWallet !== 'utang') {
@@ -7226,6 +7287,7 @@
 
         newExpense.isHidden = Boolean(currentExpenseHidden);
         expenses.unshift(newExpense);
+        savedItemRef = newExpense;
 
         const isUtang = wallet === 'utang';
         const displayWallet = (isUtang && utangWallet && utangWallet !== 'none')
@@ -7269,6 +7331,9 @@
         }
       }
 
+      // If this is an actual Utang, automatically cancel opposite-direction unpaid Utang for the same person
+      const offsetResult = savedItemRef ? settleOppositeUtang(savedItemRef) : null;
+
       // Retain used payment method for future records
       settings.lastUsedWallet = wallet;
       if (utangWallet) settings.lastUsedUtangWallet = utangWallet;
@@ -7278,7 +7343,11 @@
       syncProjectedBaonToTarget();
       render();
       closeExpenseModal();
-      showToast('Saved successfully!', 'success');
+      if (offsetResult) {
+        showToast(`Cancelled ${formatCurrency(offsetResult.totalCancelled)} against ${offsetResult.person}'s utang!`, 'success');
+      } else {
+        showToast('Saved successfully!', 'success');
+      }
     }
 
     document.getElementById('form-add-expense').addEventListener('submit', (e) => {
@@ -7390,47 +7459,6 @@
         }
       });
     }
-
-      const applyUtangPartialPay = () => {
-        if (!currentEditExpenseId) return;
-        const item = expenses.find(e => e.id === currentEditExpenseId);
-        if (!item || item.wallet !== 'utang' || item.isPaid) return;
-        const inp = document.getElementById('utang-partial-amount');
-        const payAmt = roundMoney(parseFloat(inp?.value || ''));
-        if (!payAmt || payAmt <= 0) {
-          showToast('Enter a valid amount to lessen.', 'error');
-          inp?.focus();
-          return;
-        }
-        const curAmt = roundMoney(Number(item.amount) || 0);
-        const applied = Math.min(payAmt, curAmt);
-        const remaining = roundMoney(curAmt - applied);
-        const targetWallet = (document.getElementById('expense-input-utang-wallet')?.value || item.utangWallet || 'cash').toLowerCase();
-        const isBorrowing = item.type === 'income';
-        lastLocalSaveAt = Date.now();
-        if (targetWallet && targetWallet !== 'none') {
-          adjustWallet(targetWallet, isBorrowing ? -applied : applied);
-        }
-        item.amount = remaining;
-        item.amountExpr = null;
-        if (remaining <= 0) {
-          item.amount = 0;
-          item.isPaid = true;
-          item.paidApplied = true;
-          item.paidWallet = targetWallet;
-        }
-        syncUtangWalletBalance();
-        saveStorage(true);
-        syncProjectedBaonToTarget();
-        render();
-        closeExpenseModal();
-        showToast(remaining <= 0 ? 'Marked as Paid!' : `Lessened by ${formatCurrency(applied)}. Remaining: ${formatCurrency(remaining)}`, 'success');
-      };
-
-      document.getElementById('btn-utang-partial-pay')?.addEventListener('click', applyUtangPartialPay);
-      document.getElementById('utang-partial-amount')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); applyUtangPartialPay(); }
-      });
 
     const btnMarkPaidUtang = document.getElementById('btn-mark-paid-utang');
     if (btnMarkPaidUtang) {
@@ -9659,22 +9687,6 @@
           // Heals for JeyCub default profile
           let needsCloudHeal = false;
           if (activeUser === 'JeyCub') {
-            const bagoongItem = expenses.find(e => e.wallet === 'utang' && (e.title || '').toLowerCase().includes('bagoong'));
-            if (bagoongItem && bagoongItem.type !== 'income') {
-              bagoongItem.type = 'income';
-              needsCloudHeal = true;
-            }
-            const psuItem = expenses.find(e => e.wallet === 'utang' && (e.title || '').toLowerCase() === 'psu');
-            if (psuItem) {
-              if (psuItem.type !== 'expense') {
-                psuItem.type = 'expense';
-                needsCloudHeal = true;
-              }
-              if ((Number(wallets.cash) || 0) < 0) {
-                wallets.cash = 0;
-                needsCloudHeal = true;
-              }
-            }
 
             expenses.forEach(e => {
               if (!e.isProjected && e.type === 'income' && ((e.title || '').trim().toLowerCase() === 'baon') && e.wallet === 'cash' && e.date && e.date.startsWith('2026-11-22')) {
