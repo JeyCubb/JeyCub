@@ -5184,7 +5184,7 @@
           migrationApplied = true;
         }
 
-        const psuItem = expenses.find(e => e.wallet === 'utang' && ((e.title || '').toLowerCase() === 'psu' || (e.debtor && e.debtor.toLowerCase().includes('benedict'))));
+        const psuItem = expenses.find(e => e.wallet === 'utang' && (e.title || '').toLowerCase() === 'psu');
         if (psuItem) {
           if (psuItem.type !== 'expense') {
             psuItem.type = 'expense'; // Lent to Benedict
@@ -9608,7 +9608,7 @@
               bagoongItem.type = 'income';
               needsCloudHeal = true;
             }
-            const psuItem = expenses.find(e => e.wallet === 'utang' && ((e.title || '').toLowerCase() === 'psu' || (e.debtor && e.debtor.toLowerCase().includes('benedict'))));
+            const psuItem = expenses.find(e => e.wallet === 'utang' && (e.title || '').toLowerCase() === 'psu');
             if (psuItem) {
               if (psuItem.type !== 'expense') {
                 psuItem.type = 'expense';
