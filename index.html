@@ -9520,7 +9520,7 @@
                     return `
                       <div class="usage-row">
                         <span>${it.label}</span>
-                        <span class="usage-countdown mono ${slotEmpty ? 'is-empty' : (ready ? 'is-ready' : '')}" data-usage-ts="${ts}" data-u-email="${acc.email}" data-u-key="${it.key}" title="Click to toggle yellow (not empty) / red (totally empty)">${txt}</span>
+                        <span class="usage-countdown mono ${ready ? 'is-ready' : (slotEmpty ? 'is-empty' : '')}" data-usage-ts="${ts}" data-u-email="${acc.email}" data-u-key="${it.key}" title="Click to toggle yellow (not empty) / red (totally empty)">${txt}</span>
                         <div class="usage-btns">
                           <input type="text" class="usage-inline-input mono" data-u-email="${acc.email}" data-u-key="${it.key}" placeholder="e.g. 6d 1h" aria-label="Set reset time" autocomplete="off" />
                         </div>
@@ -9663,7 +9663,9 @@
               const ts = Number(el.dataset.usageTs) || 0;
               const txt = fmtLeft(ts);
               el.textContent = txt;
-              el.classList.toggle('is-ready', txt === 'Ready');
+              const isNowReady = txt === 'Ready';
+              el.classList.toggle('is-ready', isNowReady);
+              if (isNowReady) el.classList.remove('is-empty');
             });
           }, 1000);
         }
