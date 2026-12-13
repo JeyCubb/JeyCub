@@ -7200,8 +7200,8 @@
       const rawAmount = document.getElementById('expense-input-amount').value.trim();
       const chk = document.getElementById('checkbox-toggle-income');
       const isIncome = chk ? chk.checked : rawAmount.startsWith('+');
-      const amount = evalAmountExpression(rawAmount);
       const cleanedAmountExpr = rawAmount.replace(/^[+-]\s*/, '').trim();
+      const amount = evalAmountExpression(cleanedAmountExpr || rawAmount);
       const savedAmountExpr = /[+\-*/()]/.test(cleanedAmountExpr) ? cleanedAmountExpr : null;
       const wallet = document.getElementById('expense-input-wallet').value;
       const utangWalletInput = document.getElementById('expense-input-utang-wallet');
@@ -8194,9 +8194,9 @@
     if (inputAmount) {
       inputAmount.addEventListener('input', (e) => {
         const val = e.target.value.trim();
-        const negPlusMatch = val.match(/^-(\d+(?:\.\d+)?)\+$/);
+        const negPlusMatch = val.match(/^-(\d+(?:\.\d+)?)\+(.*)$/);
         if (negPlusMatch) {
-          e.target.value = `-(${negPlusMatch[1]}+`;
+          e.target.value = `-(${negPlusMatch[1]}+${negPlusMatch[2]}`;
           return;
         }
         const chk = document.getElementById('checkbox-toggle-income');
