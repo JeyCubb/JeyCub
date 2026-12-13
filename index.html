@@ -9515,7 +9515,9 @@
                   const ts = rec[it.key] || 0;
                   const txt = fmtLeft(ts);
                   const ready = txt === 'Ready';
-                  const wkEmpty = (it.key === 'g_5h' && Boolean(rec['g_wk_empty'])) || (it.key === 'c_5h' && Boolean(rec['c_wk_empty']));
+                  const gWkActiveEmpty = Boolean(rec['g_wk_empty']) && (rec['g_wk'] || 0) > Date.now();
+                  const cWkActiveEmpty = Boolean(rec['c_wk_empty']) && (rec['c_wk'] || 0) > Date.now();
+                  const wkEmpty = (it.key === 'g_5h' && gWkActiveEmpty) || (it.key === 'c_5h' && cWkActiveEmpty);
                   const slotEmpty = Boolean(rec[it.key + '_empty']) || wkEmpty;
                   const stateClass = (wkEmpty || (!ready && slotEmpty)) ? 'is-empty' : (ready ? 'is-ready' : '');
                   return `
@@ -9615,6 +9617,7 @@
         const ms = ((dMatch ? parseInt(dMatch[1], 10) * 86400 : 0) + (hMatch ? parseInt(hMatch[1], 10) * 3600 : 0) + (mMatch ? parseInt(mMatch[1], 10) * 60 : 0)) * 1000;
         if (ms > 0) {
           resets[email][key] = Date.now() + ms;
+          resets[email][key + '_empty'] = false;
           saveResets();
           renderUsage();
         } else {
