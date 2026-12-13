@@ -9578,6 +9578,7 @@
         if (ms > 0) {
           if (!resets[pendingCustom.email]) resets[pendingCustom.email] = {};
           resets[pendingCustom.email][pendingCustom.key] = Date.now() + ms;
+          resets[pendingCustom.email][pendingCustom.key + '_empty'] = false;
           saveResets();
           renderUsage();
           closeCustomModal();
@@ -9607,6 +9608,7 @@
         if (!resets[email]) resets[email] = {};
         if (raw.toLowerCase() === 'x') {
           delete resets[email][key];
+          delete resets[email][key + '_empty'];
           saveResets();
           renderUsage();
           return;
@@ -9670,7 +9672,9 @@
               const email = el.dataset.uEmail;
               const key = el.dataset.uKey;
               const rec = resets[email] || {};
-              const wkEmpty = (key === 'g_5h' && Boolean(rec['g_wk_empty'])) || (key === 'c_5h' && Boolean(rec['c_wk_empty']));
+              const gWkActiveEmpty = Boolean(rec['g_wk_empty']) && (rec['g_wk'] || 0) > Date.now();
+              const cWkActiveEmpty = Boolean(rec['c_wk_empty']) && (rec['c_wk'] || 0) > Date.now();
+              const wkEmpty = (key === 'g_5h' && gWkActiveEmpty) || (key === 'c_5h' && cWkActiveEmpty);
               if (wkEmpty) {
                 el.classList.remove('is-ready');
                 el.classList.add('is-empty');
