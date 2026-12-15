@@ -1484,10 +1484,27 @@
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.2); }
     }
-    @media (max-width: 480px) {
+    @media (max-width: 640px) {
+      .bottom-panel-inner {
+        min-height: 84px !important;
+        padding: 0.5rem 0.75rem !important;
+        gap: 0.5rem !important;
+      }
+      .brand-nav-btn,
+      .dock-btn,
       .dock-mode-pill-btn {
-        padding: 0 0.55rem !important;
-        font-size: 0.72rem;
+        width: 56px !important;
+        height: 56px !important;
+        min-width: 56px !important;
+        min-height: 56px !important;
+        max-width: 56px !important;
+        max-height: 56px !important;
+        border-radius: 14px !important;
+        font-size: 1.55rem !important;
+        padding: 0 !important;
+      }
+      .brand-nav-btn {
+        font-size: 1.7rem !important;
       }
     }
     .dock-btn {
@@ -3559,7 +3576,12 @@
       .bottom-panel {
         transition: max-height 0.28s ease, opacity 0.22s ease, padding 0.28s ease, margin 0.28s ease, border-width 0.28s ease, transform 0.28s ease !important;
         max-height: 280px;
+      }
+      .wallets-section {
         overflow: hidden;
+      }
+      .bottom-panel {
+        overflow: visible;
       }
       body.is-mobile-zen .wallets-section {
         max-height: 0 !important;
@@ -3575,6 +3597,7 @@
       body.is-mobile-zen .bottom-panel {
         max-height: 0 !important;
         opacity: 0 !important;
+        overflow: hidden !important;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
         margin-top: 0 !important;
@@ -3657,18 +3680,19 @@
         gap: 0.15rem !important;
       }
       .bottom-panel-inner {
-        padding: 0.14rem 0.38rem !important;
-        min-height: 32px !important;
+        padding: 0.35rem 0.55rem !important;
+        min-height: 64px !important;
       }
       .dock-btn,
-      .brand-nav-btn {
-        width: 26px !important;
-        height: 26px !important;
-        min-width: 26px !important;
-        min-height: 26px !important;
-        max-width: 26px !important;
-        max-height: 26px !important;
-        font-size: 0.76rem !important;
+      .brand-nav-btn,
+      .dock-mode-pill-btn {
+        width: 52px !important;
+        height: 52px !important;
+        min-width: 52px !important;
+        min-height: 52px !important;
+        max-width: 52px !important;
+        max-height: 52px !important;
+        font-size: 1.45rem !important;
       }
       .calendar-grid-inner {
         min-width: 0;
