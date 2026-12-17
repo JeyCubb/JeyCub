@@ -6939,7 +6939,7 @@
       const displayEditAmount = (item.originalAmount !== undefined && item.originalAmount !== null)
         ? Number(item.originalAmount)
         : Number(item.amount);
-      document.getElementById('expense-input-amount').value = (isIncome ? '+' : '-') + (item.amountExpr ? item.amountExpr : (displayEditAmount || ''));
+      document.getElementById('expense-input-amount').value = (isIncome ? '+' : '-') + (item.amountExpr ? item.amountExpr : (!isNaN(displayEditAmount) ? displayEditAmount : ''));
       document.getElementById('expense-input-wallet').value = (item.wallet && item.wallet !== 'none') ? item.wallet : 'cash';
       const elUtangWallet = document.getElementById('expense-input-utang-wallet');
       if (elUtangWallet) {
@@ -7245,8 +7245,8 @@
         finalTitle = debtor;
       }
 
-      if (!finalTitle || isNaN(amount) || amount <= 0) {
-        showToast('Please enter a valid title/person and positive amount.', 'error');
+      if (!finalTitle || isNaN(amount) || amount < 0) {
+        showToast('Please enter a valid title/person and non-negative amount.', 'error');
         return;
       }
 
