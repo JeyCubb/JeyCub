@@ -8262,11 +8262,6 @@
     if (inpUtangPerson) {
       inpUtangPerson.addEventListener('input', (e) => {
         renderUtangPersonSuggestions(e.target.value);
-        const inpTitle = document.getElementById('expense-input-title');
-        const val = inpUtangPerson.value.trim();
-        if (val && inpTitle && (!inpTitle.value.trim() || inpTitle.value.trim().toLowerCase() === 'utang' || inpTitle.value.trim().toLowerCase() === 'psu')) {
-          inpTitle.value = val;
-        }
       });
       inpUtangPerson.addEventListener('focus', (e) => {
         renderUtangPersonSuggestions(e.target.value);
