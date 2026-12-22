@@ -6214,6 +6214,7 @@
     let calendarCenterWeekOffset = 0;
     let calendarSavedFractionalTopWeek = null;
     let calScrollIdleTimer = 0;
+    let calWalletsRevealTimer = 0;
     let calResizeObserver = null;
     let calLastRubberAt = 0;
 
@@ -6488,7 +6489,24 @@
         const todayScrollTop = todayTopIdx * currentRowH;
         const distFromToday = Math.abs(vp.scrollTop - todayScrollTop);
         const isOffToday = distFromToday > currentRowH * 0.45;
-        document.body.classList.toggle('is-calendar-scrolled', isOffToday);
+        if (isOffToday) {
+          clearTimeout(calWalletsRevealTimer);
+          calWalletsRevealTimer = 0;
+          document.body.classList.add('is-calendar-scrolled');
+        } else if (!markActiveScrolling || !document.body.classList.contains('is-calendar-scrolled')) {
+          clearTimeout(calWalletsRevealTimer);
+          calWalletsRevealTimer = 0;
+          document.body.classList.remove('is-calendar-scrolled');
+        } else {
+          clearTimeout(calWalletsRevealTimer);
+          calWalletsRevealTimer = setTimeout(() => {
+            calWalletsRevealTimer = 0;
+            const curDist = Math.abs(vp.scrollTop - todayTopIdx * currentRowH);
+            if (curDist <= currentRowH * 0.45) {
+              document.body.classList.remove('is-calendar-scrolled');
+            }
+          }, 1600);
+        }
 
         if (todayPillEl) {
           todayPillEl.classList.toggle('is-visible', distFromToday > currentRowH * 1.4);
