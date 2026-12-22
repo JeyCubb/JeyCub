@@ -4089,6 +4089,63 @@
     body.is-fuel-mode .hero-completion-stat,
     body.is-fuel-mode .dock-right-controls { display: none !important; }
     body.is-fuel-mode .bottom-panel { max-width: 980px !important; }
+    body.is-fuel-mode.is-wide-mode .fuel-app,
+    body.is-fuel-mode.is-wide-mode .bottom-panel { max-width: 100% !important; }
+    body.is-fuel-mode.is-wide-mode #btn-fuel-add { display: none !important; }
+    .fuel-calendar-container { display: none; flex: 1 1 0; min-width: 0; min-height: 0; flex-direction: column; }
+    body.is-fuel-mode.is-wide-mode .fuel-app { overflow: hidden; padding: 0; gap: 0.45rem; }
+    body.is-fuel-mode.is-wide-mode .fuel-cards-grid { display: none !important; }
+    body.is-fuel-mode.is-wide-mode .fuel-calendar-container { display: flex !important; }
+    @media (orientation: landscape) {
+      body.is-fuel-mode.is-wide-mode .fuel-app {
+        flex-direction: row !important;
+        align-items: stretch !important;
+        gap: 0.45rem !important;
+      }
+      body.is-fuel-mode.is-wide-mode .fuel-summary-bar {
+        width: 175px !important;
+        min-width: 175px !important;
+        max-width: 175px !important;
+        height: 100% !important;
+        grid-template-columns: 1fr !important;
+        align-content: start;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 0.45rem;
+        gap: 0.38rem !important;
+        overflow-y: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        box-sizing: border-box;
+        transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.22s ease,
+                    padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-width 0.28s ease;
+      }
+      body.is-fuel-mode.is-wide-mode .fuel-summary-bar::-webkit-scrollbar { display: none; }
+      body.is-fuel-mode.is-wide-mode .fuel-stat-box { background: var(--bg-input); padding: 0.48rem 0.55rem; }
+      body.is-fuel-mode.is-wide-mode.is-calendar-scrolled .fuel-summary-bar {
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        border-width: 0 !important;
+        opacity: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 540px) {
+      body.is-fuel-mode.is-wide-mode .fuel-summary-bar {
+        width: 132px !important;
+        min-width: 132px !important;
+        max-width: 132px !important;
+      }
+    }
     .fuel-dock-bar { display: none; flex: 1 1 auto; min-width: 0; align-items: center; justify-content: space-between; gap: 0.5rem; }
     body.is-fuel-mode .fuel-dock-bar { display: flex; }
     .fuel-dock-vehicle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 800; color: var(--text-primary); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4591,6 +4648,7 @@
       </div>
     </div>
     <div class="fuel-cards-grid" id="fuel-cards-grid"></div>
+    <div class="fuel-calendar-container" id="fuel-calendar-container"></div>
   </section>
 
   <!-- ==========================================================================
@@ -4734,6 +4792,9 @@
         <div class="fuel-dock-actions">
           <button type="button" id="btn-fuel-add" class="dock-btn" title="Add Refuelling" aria-label="Add Refuelling">
             <i class="fa-solid fa-plus"></i>
+          </button>
+          <button type="button" id="btn-fuel-wide-mode" class="dock-btn" title="Toggle Calendar View" aria-label="Toggle Calendar View" aria-pressed="false">
+            <i class="fa-solid fa-calendar-days" id="fuel-wide-mode-icon"></i>
           </button>
           <button type="button" id="btn-fuel-theme" class="dock-btn theme-toggle" title="Switch Theme (Hold to Switch / Add Vehicle)" aria-label="Switch Theme (Hold to Switch / Add Vehicle)">
             <i class="fa-solid fa-sun" id="fuel-theme-icon"></i>
@@ -10972,6 +11033,7 @@
 
     function initFuelLog() {
       const grid = document.getElementById('fuel-cards-grid');
+      const fuelCalContainer = document.getElementById('fuel-calendar-container');
       if (!grid) return;
 
       const FUEL_STORAGE_KEY = 'jeycub_fuel_log_v1';
@@ -11293,6 +11355,319 @@
         return { enriched, totalLiters, totalSpent, avgKml, lastKml };
       };
 
+      let fuelCalCenterWeekOffset = 0;
+      let fuelCalSavedFracTop = null;
+      let fuelCalResizeObserver = null;
+      let fuelCalIdleTimer = 0;
+      let fuelCalRevealTimer = 0;
+
+      const renderFuelCalendar = (enriched, vehBars) => {
+        if (!fuelCalContainer) return;
+        const prevVp = fuelCalContainer.querySelector('#fuel-cal-weeks-viewport');
+        if (prevVp && prevVp.dataset.firstWeekOffset !== undefined) {
+          const prevRowH = parseFloat(prevVp.style.getPropertyValue('--cal-row-h')) || (prevVp.clientHeight / 5) || 120;
+          if (prevRowH > 0) {
+            fuelCalSavedFracTop = Number(prevVp.dataset.firstWeekOffset) + (prevVp.scrollTop / prevRowH);
+          }
+        }
+        if (fuelCalResizeObserver) {
+          try { fuelCalResizeObserver.disconnect(); } catch (_) {}
+          fuelCalResizeObserver = null;
+        }
+
+        const itemsByYmd = new Map();
+        enriched.forEach(item => {
+          const ymd = item.date ? String(item.date).slice(0, 10) : '';
+          if (!ymd) return;
+          if (!itemsByYmd.has(ymd)) itemsByYmd.set(ymd, []);
+          itemsByYmd.get(ymd).push(item);
+        });
+
+        const now = new Date();
+        const todayYmd = getLocalYMD(now);
+        const currentWeekSunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+        let minAllowedOffset = 0;
+        if (enriched.length > 0) {
+          let minTime = Infinity;
+          enriched.forEach(item => {
+            const t = item.date ? new Date(item.date + 'T00:00:00').getTime() : NaN;
+            if (!isNaN(t) && t < minTime) minTime = t;
+          });
+          if (minTime !== Infinity) {
+            const minD = new Date(minTime);
+            const minSun = new Date(minD.getFullYear(), minD.getMonth(), minD.getDate() - minD.getDay());
+            minAllowedOffset = Math.min(0, Math.round((minSun - currentWeekSunday) / (7 * 86400000)) + 2);
+          }
+        }
+
+        minAllowedOffset = Math.max(-104, minAllowedOffset);
+        const maxAllowedOffset = 0;
+        fuelCalCenterWeekOffset = Math.max(minAllowedOffset, Math.min(maxAllowedOffset, fuelCalCenterWeekOffset));
+
+        const firstWeekOffset = minAllowedOffset - 2;
+        const lastWeekOffset = maxAllowedOffset + 2;
+        const totalWeeks = (lastWeekOffset - firstWeekOffset) + 1;
+        const todayTopIdx = Math.max(0, (-2) - firstWeekOffset);
+
+        const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        let weeksHtml = '';
+        let prevWeekLastMonthKey = null;
+        let initialMonthLabel = '';
+
+        for (let idx = 0; idx < totalWeeks; idx++) {
+          const weekOffset = firstWeekOffset + idx;
+          const weekSun = new Date(
+            currentWeekSunday.getFullYear(),
+            currentWeekSunday.getMonth(),
+            currentWeekSunday.getDate() + (weekOffset * 7)
+          );
+          const weekDates = [];
+          for (let d = 0; d < 7; d++) {
+            weekDates.push(new Date(weekSun.getFullYear(), weekSun.getMonth(), weekSun.getDate() + d));
+          }
+
+          const firstDayMatch = weekDates.find(dt => dt.getDate() === 1);
+          const sunMonthKey = `${weekDates[0].getFullYear()}-${weekDates[0].getMonth()}`;
+          const sunMonthLabel = weekDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          let monthHeaderText = '';
+          let monthStartCol = 1;
+          let isMidWeekSplit = false;
+          let isSunMonthStart = false;
+
+          if (firstDayMatch && firstDayMatch.getDay() > 0) {
+            monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            monthStartCol = firstDayMatch.getDay() + 1;
+            isMidWeekSplit = true;
+          } else if (firstDayMatch && firstDayMatch.getDay() === 0) {
+            monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            monthStartCol = 1;
+            isSunMonthStart = idx > 0;
+          } else if (prevWeekLastMonthKey && sunMonthKey !== prevWeekLastMonthKey) {
+            monthHeaderText = sunMonthLabel;
+            monthStartCol = 1;
+            isSunMonthStart = idx > 0;
+          }
+
+          if (idx === todayTopIdx) initialMonthLabel = sunMonthLabel;
+
+          const isCurrentWeek = weekDates.some(dt => getLocalYMD(dt) === todayYmd);
+          prevWeekLastMonthKey = `${weekDates[6].getFullYear()}-${weekDates[6].getMonth()}`;
+
+          let rowCellsHtml = '';
+          for (let d = 0; d < 7; d++) {
+            const cellDate = weekDates[d];
+            const ymd = getLocalYMD(cellDate);
+            const isToday = ymd === todayYmd;
+            const dayItems = itemsByYmd.get(ymd) || [];
+
+            const itemsHtml = dayItems.map(item => {
+              const lbl = item.grade || (item.isBaseline ? 'Baseline' : 'Refuel');
+              const rightVal = item.kml !== null ? `${item.kml.toFixed(1)} km/L` : formatCurrency(item.price);
+              const tip = `${lbl} · ${item.kml !== null ? item.kml.toFixed(2) + ' km/L' : (item.baselineReason || 'Baseline')} · ${item.lit.toFixed(2)} L · ${formatCurrency(item.price)}${(item.barsBefore !== undefined && item.barsBefore !== null) ? ` · ${item.barsBefore}/${vehBars} bars` : ''}`;
+              return `
+                <div class="calendar-day-item ${item.isBaseline ? 'is-projected' : ''}" data-fuel-id="${escapeHtml(item.id)}" title="${escapeHtml(tip)}">
+                  <div class="calendar-day-item-title">
+                    <span>⛽ ${escapeHtml(lbl)}</span>
+                  </div>
+                  <span class="calendar-day-item-amt ${item.kml !== null ? 'is-income' : ''}">${rightVal}</span>
+                </div>
+              `;
+            }).join('');
+
+            const isEmpty = dayItems.length === 0;
+            const cellHtml = `
+              <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}" data-ymd="${ymd}">
+                <div class="calendar-day-top">
+                  <span class="calendar-day-num">${cellDate.getDate()}</span>
+                </div>
+                <div class="calendar-day-items">${itemsHtml}</div>
+              </div>
+            `;
+
+            if (isMidWeekSplit) {
+              const colIndex = d + 1;
+              if (colIndex < monthStartCol) {
+                rowCellsHtml += `<div class="calendar-split-col is-old-month">${cellHtml}<div class="calendar-split-bar"></div></div>`;
+              } else {
+                const isStart = colIndex === monthStartCol;
+                rowCellsHtml += `<div class="calendar-split-col ${isStart ? 'is-new-month-first' : ''}"><div class="calendar-split-bar is-new-month ${isStart ? 'is-new-month-start' : ''}">${isStart ? monthHeaderText : ''}</div>${cellHtml}</div>`;
+              }
+            } else {
+              rowCellsHtml += cellHtml;
+            }
+          }
+
+          const dividerHtml = isSunMonthStart
+            ? `<div class="calendar-week-month-divider"><span class="calendar-week-month-label" style="grid-column: 1 / -1;">${monthHeaderText}</span></div>`
+            : '';
+
+          weeksHtml += `
+            <div class="calendar-week-row ${isSunMonthStart ? 'is-month-start-row' : ''}" data-week-offset="${weekOffset}" data-month-label="${escapeHtml(sunMonthLabel)}">
+              ${dividerHtml}
+              <div class="calendar-week-cells">${rowCellsHtml}</div>
+            </div>
+          `;
+        }
+
+        if (!initialMonthLabel) {
+          initialMonthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        }
+
+        fuelCalContainer.innerHTML = `
+          <div class="calendar-view-wrap">
+            <div class="calendar-grid-scroll">
+              <div class="calendar-grid-inner">
+                <div class="calendar-weekdays">
+                  ${weekdays.map(w => `<div class="calendar-weekday">${w}</div>`).join('')}
+                </div>
+                <div class="calendar-active-month-bar">
+                  <span class="calendar-active-month-text" id="fuel-cal-active-month">${escapeHtml(initialMonthLabel)}</span>
+                </div>
+                <div class="calendar-weeks-viewport" id="fuel-cal-weeks-viewport" data-first-week-offset="${firstWeekOffset}" data-today-top-idx="${todayTopIdx}">
+                  ${weeksHtml}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="calendar-return-today-pill" id="btn-fuel-cal-today" title="Scroll back to Today">
+              <i class="fa-solid fa-calendar-day"></i> Today
+            </button>
+          </div>
+        `;
+
+        const vp = fuelCalContainer.querySelector('#fuel-cal-weeks-viewport');
+        const monthTextEl = fuelCalContainer.querySelector('#fuel-cal-active-month');
+        const todayPillEl = fuelCalContainer.querySelector('#btn-fuel-cal-today');
+        if (!vp) return;
+
+        const weekRowEls = Array.from(vp.querySelectorAll('.calendar-week-row'));
+        let currentRowH = 120;
+
+        const syncRowHeight = (restorePos = false) => {
+          const vpH = vp.clientHeight;
+          if (!vpH) return;
+          const isCompact = window.innerHeight <= 540 || window.innerWidth <= 680;
+          const minH = isCompact ? 46 : 76;
+          const nextRowH = Math.max(minH, vpH / 5);
+          const prevRowH = currentRowH;
+          const fracTop = restorePos && prevRowH > 0 ? (vp.scrollTop / prevRowH) : null;
+          currentRowH = nextRowH;
+          vp.style.setProperty('--cal-row-h', `${nextRowH.toFixed(2)}px`);
+          if (fracTop !== null) vp.scrollTop = fracTop * nextRowH;
+        };
+
+        const syncScrollState = (markActiveScrolling = false) => {
+          if (!currentRowH) return;
+          const topIdxFloat = vp.scrollTop / currentRowH;
+          const topIdx = Math.max(0, Math.min(weekRowEls.length - 1, Math.round(topIdxFloat)));
+          fuelCalCenterWeekOffset = firstWeekOffset + topIdx + 2;
+          fuelCalSavedFracTop = firstWeekOffset + topIdxFloat;
+
+          const todayScrollTop = todayTopIdx * currentRowH;
+          const distFromToday = Math.abs(vp.scrollTop - todayScrollTop);
+          const isOffToday = distFromToday > currentRowH * 0.45;
+          if (isOffToday) {
+            clearTimeout(fuelCalRevealTimer);
+            fuelCalRevealTimer = 0;
+            document.body.classList.add('is-calendar-scrolled');
+          } else if (!markActiveScrolling || !document.body.classList.contains('is-calendar-scrolled')) {
+            clearTimeout(fuelCalRevealTimer);
+            fuelCalRevealTimer = 0;
+            document.body.classList.remove('is-calendar-scrolled');
+          } else {
+            clearTimeout(fuelCalRevealTimer);
+            fuelCalRevealTimer = setTimeout(() => {
+              fuelCalRevealTimer = 0;
+              if (Math.abs(vp.scrollTop - todayTopIdx * currentRowH) <= currentRowH * 0.45) {
+                document.body.classList.remove('is-calendar-scrolled');
+              }
+            }, 1600);
+          }
+
+          if (todayPillEl) todayPillEl.classList.toggle('is-visible', distFromToday > currentRowH * 1.4);
+          const activeRow = weekRowEls[topIdx];
+          if (activeRow && monthTextEl) {
+            const nextMonth = activeRow.getAttribute('data-month-label') || '';
+            if (nextMonth && monthTextEl.textContent !== nextMonth) monthTextEl.textContent = nextMonth;
+          }
+
+          if (markActiveScrolling) {
+            document.body.classList.add('is-calendar-scrolling');
+            clearTimeout(fuelCalIdleTimer);
+            fuelCalIdleTimer = setTimeout(() => document.body.classList.remove('is-calendar-scrolling'), 750);
+          }
+        };
+
+        todayPillEl?.addEventListener('click', () => {
+          fuelCalCenterWeekOffset = 0;
+          fuelCalSavedFracTop = null;
+          vp.scrollTo({ top: todayTopIdx * currentRowH, behavior: hcReducedMotion() ? 'auto' : 'smooth' });
+        });
+
+        // Click refuel chip to edit
+        vp.addEventListener('click', (e) => {
+          const itemEl = e.target.closest('.calendar-day-item[data-fuel-id]');
+          if (itemEl) {
+            e.stopPropagation();
+            openFuelModal(itemEl.dataset.fuelId);
+          }
+        });
+
+        // Double-click / double-tap empty cell to add refuel on that date
+        vp.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.calendar-day-item')) return;
+          const cell = e.target.closest('.calendar-day-cell[data-ymd]');
+          if (cell && cell.dataset.ymd) openFuelModal(null, cell.dataset.ymd);
+        });
+        let fLastTapAt = 0, fLastTapYmd = '', fTouchY = 0, fTouchMoved = false;
+        vp.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) { fTouchY = e.touches[0].clientY; fTouchMoved = false; }
+        }, { passive: true });
+        vp.addEventListener('touchmove', (e) => {
+          if (e.touches && e.touches.length === 1 && Math.abs(e.touches[0].clientY - fTouchY) > 8) fTouchMoved = true;
+        }, { passive: true });
+        vp.addEventListener('touchend', (e) => {
+          if (fTouchMoved || e.target.closest('.calendar-day-item')) return;
+          const cell = e.target.closest('.calendar-day-cell[data-ymd]');
+          if (!cell || !cell.dataset.ymd) return;
+          const nowTap = Date.now();
+          if (cell.dataset.ymd === fLastTapYmd && (nowTap - fLastTapAt) < 320) {
+            fLastTapAt = 0; fLastTapYmd = '';
+            e.preventDefault();
+            openFuelModal(null, cell.dataset.ymd);
+          } else {
+            fLastTapAt = nowTap; fLastTapYmd = cell.dataset.ymd;
+          }
+        }, { passive: false });
+
+        let fScrollRaf = 0;
+        vp.addEventListener('scroll', () => {
+          if (fScrollRaf) return;
+          fScrollRaf = requestAnimationFrame(() => { fScrollRaf = 0; syncScrollState(true); });
+        }, { passive: true });
+
+        syncRowHeight(false);
+        const targetTopIdxFloat = fuelCalSavedFracTop !== null
+          ? (fuelCalSavedFracTop - firstWeekOffset)
+          : (fuelCalCenterWeekOffset - 2 - firstWeekOffset);
+        const clampedIdxFloat = Math.max(0, Math.min(Math.max(0, totalWeeks - 5), targetTopIdxFloat));
+        vp.scrollTop = clampedIdxFloat * currentRowH;
+        syncScrollState(false);
+
+        requestAnimationFrame(() => {
+          syncRowHeight(false);
+          vp.scrollTop = clampedIdxFloat * currentRowH;
+          syncScrollState(false);
+        });
+
+        if (typeof ResizeObserver !== 'undefined') {
+          fuelCalResizeObserver = new ResizeObserver(() => {
+            syncRowHeight(true);
+            syncScrollState(false);
+          });
+          fuelCalResizeObserver.observe(vp);
+        }
+      };
+
       const renderFuel = () => {
         const veh = getActiveVehicle();
         const activeId = veh.id;
@@ -11317,6 +11692,10 @@
         if (elLast) elLast.textContent = lastStr;
         if (elLit) elLit.textContent = `${totalLiters.toFixed(2)} L`;
         if (elSpent) elSpent.textContent = formatCurrency(totalSpent);
+
+        if (document.body.classList.contains('is-wide-mode')) {
+          renderFuelCalendar(enriched, vehBars);
+        }
 
         if (enriched.length === 0) {
           grid.innerHTML = `
@@ -11398,7 +11777,7 @@
         }
       };
 
-      const openFuelModal = (id = null) => {
+      const openFuelModal = (id = null, presetDate = null) => {
         editFuelId = id;
         const entry = id ? (fuelData.entries || []).find(e => e.id === id) : null;
         if (titleEl) titleEl.textContent = entry ? 'Edit Refuelling' : 'Add Refuelling';
@@ -11419,7 +11798,7 @@
           renderGaugeBars(entry.barsBefore ?? 0);
         } else {
           form.reset();
-          inpDate.value = getLocalYMD(new Date());
+          inpDate.value = presetDate || getLocalYMD(new Date());
           inpFull.checked = true;
           if (inpReset) inpReset.checked = false;
           if (inpIgnoreAuto) inpIgnoreAuto.checked = false;
@@ -11748,6 +12127,7 @@
         if (on) renderFuel();
       }
       window.setFuelMode = setFuelMode;
+      window.renderFuelView = renderFuel;
       if (btnFuel) btnFuel.addEventListener('click', (e) => { e.stopPropagation(); setFuelMode(true); });
       if (btnFinance) btnFinance.addEventListener('click', () => { if (document.body.classList.contains('is-fuel-mode')) setFuelMode(false); });
 
@@ -13343,18 +13723,23 @@
       document.addEventListener('touchcancel', resetPinch, { passive: true });
 
       const btnToggleWide = document.getElementById('btn-toggle-wide-mode');
+      const btnFuelWide = document.getElementById('btn-fuel-wide-mode');
       const applyWideMode = (enabled) => {
         document.body.classList.toggle('is-wide-mode', enabled);
         if (!enabled) document.body.classList.remove('is-calendar-scrolled', 'is-calendar-scrolling');
-        if (btnToggleWide) {
-          btnToggleWide.classList.toggle('is-active', enabled);
-          btnToggleWide.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-          btnToggleWide.title = enabled ? 'Calendar View: On (Click for List)' : 'Calendar View: Off (Click for Calendar)';
-        }
+        [btnToggleWide, btnFuelWide].forEach(b => {
+          if (!b) return;
+          b.classList.toggle('is-active', enabled);
+          b.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+          b.title = enabled ? 'Calendar View: On (Click for List)' : 'Calendar View: Off (Click for Calendar)';
+        });
       };
 
       let lastIsLandscape = window.innerWidth > window.innerHeight;
       applyWideMode(lastIsLandscape);
+      if (document.body.classList.contains('is-fuel-mode') && typeof window.renderFuelView === 'function') {
+        window.renderFuelView();
+      }
 
       const syncCalendarOrientation = () => {
         if (window.innerWidth > 680) {
@@ -13365,6 +13750,9 @@
           lastIsLandscape = isLandscape;
           applyWideMode(isLandscape);
           renderExpensesTimeline();
+          if (document.body.classList.contains('is-fuel-mode') && typeof window.renderFuelView === 'function') {
+            window.renderFuelView();
+          }
         }
       };
       window.addEventListener('resize', syncCalendarOrientation);
@@ -13377,6 +13765,15 @@
           hcTriggerSquash(btnToggleWide);
           hcCrossfadeIcon(document.getElementById('wide-mode-icon'));
           renderExpensesTimeline();
+        });
+      }
+      if (btnFuelWide) {
+        btnFuelWide.addEventListener('click', () => {
+          const next = !document.body.classList.contains('is-wide-mode');
+          applyWideMode(next);
+          hcTriggerSquash(btnFuelWide);
+          hcCrossfadeIcon(document.getElementById('fuel-wide-mode-icon'));
+          if (typeof window.renderFuelView === 'function') window.renderFuelView();
         });
       }
 
