@@ -4308,6 +4308,76 @@
       display: none !important;
     }
 
+    /* Centered Brand Nav Popup + Full-Screen Blurred Backdrop */
+    .brand-nav-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(6, 5, 4, 0.52);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+    [data-theme="light"] .brand-nav-backdrop {
+      background: rgba(15, 23, 42, 0.28);
+    }
+    .brand-nav-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .brand-nav-popup {
+      position: fixed !important;
+      top: 50% !important;
+      left: 50% !important;
+      bottom: auto !important;
+      right: auto !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 14px !important;
+      padding: 18px 20px !important;
+      border-radius: 24px !important;
+      max-width: min(360px, calc(100vw - 2.5rem)) !important;
+      z-index: 10001 !important;
+      transform-origin: center center !important;
+      transform: translate(-50%, -50%) scale(0.9) !important;
+    }
+    .brand-nav-popup.is-open {
+      transform: translate(-50%, -50%) scale(1) !important;
+    }
+    .brand-nav-popup .brand-nav-btn {
+      width: 66px !important;
+      height: 66px !important;
+      min-width: 66px !important;
+      min-height: 66px !important;
+      max-width: 66px !important;
+      max-height: 66px !important;
+      border-radius: 18px !important;
+    }
+    .brand-nav-popup .brand-emoji {
+      font-size: 2.3rem !important;
+    }
+    @media (max-width: 640px) {
+      .brand-nav-popup {
+        gap: 12px !important;
+        padding: 16px !important;
+      }
+      .brand-nav-popup .brand-nav-btn {
+        width: 60px !important;
+        height: 60px !important;
+        min-width: 60px !important;
+        min-height: 60px !important;
+        max-width: 60px !important;
+        max-height: 60px !important;
+        border-radius: 16px !important;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
       .expense-row.hc-collapsing, .hc-squash, .hc-pulse-confirm, .hc-shake,
@@ -9276,6 +9346,17 @@
       const popup = document.getElementById('brand-nav-popup');
       if (!trigger || !popup) return;
 
+      let backdrop = document.getElementById('brand-nav-backdrop');
+      if (!backdrop) {
+        backdrop = document.createElement('div');
+        backdrop.id = 'brand-nav-backdrop';
+        backdrop.className = 'brand-nav-backdrop';
+        document.body.appendChild(backdrop);
+      }
+      if (popup.parentElement !== document.body) {
+        document.body.appendChild(popup);
+      }
+
       const HOLD_DELAY_MS = 450;
       let holdTimer = null;
       let longPressTriggered = false;
@@ -9298,6 +9379,7 @@
 
       function closePopup() {
         popup.classList.remove('is-open', 'show-games');
+        backdrop.classList.remove('is-open');
         trigger.setAttribute('aria-expanded', 'false');
         popup.setAttribute('aria-hidden', 'true');
         trigger.classList.remove('active');
@@ -9307,10 +9389,13 @@
       function openPopup(showGames = false) {
         popup.classList.toggle('show-games', !!showGames);
         popup.classList.add('is-open');
+        backdrop.classList.add('is-open');
         trigger.setAttribute('aria-expanded', 'true');
         popup.setAttribute('aria-hidden', 'false');
         trigger.classList.add('active');
       }
+
+      backdrop.addEventListener('click', () => closePopup());
 
       // Prevent native long-press text selection, magnifier, and callout
       trigger.addEventListener('touchstart', (e) => {
