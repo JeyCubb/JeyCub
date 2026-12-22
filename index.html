@@ -4190,14 +4190,17 @@
     .fuel-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
     .fuel-chip { border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-secondary); border-radius: 999px; font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.5rem; cursor: pointer; }
     .fuel-chip:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
-    .fuel-gauge-wrap { display: flex; align-items: center; gap: 0.35rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.42rem 0.55rem; }
-    .fuel-gauge-end { font-size: 0.72rem; font-weight: 800; color: var(--text-muted); user-select: none; }
-    .fuel-gauge-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; flex: 1; }
-    .fuel-gauge-bar { height: 22px; border-radius: 4px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.04); cursor: pointer; padding: 0; transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease; }
-    .fuel-gauge-bar:hover { transform: scaleY(1.08); border-color: var(--accent-primary); }
-    .fuel-gauge-bar.is-lit { background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%); border-color: #f97316; box-shadow: 0 0 6px rgba(249, 115, 22, 0.35); }
-    .fuel-gauge-bar.is-lit.is-low { background: linear-gradient(180deg, #f87171 0%, #dc2626 100%); border-color: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.4); }
-    .fuel-gauge-meta { font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+    .fuel-mid-layout { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 0.65rem; align-items: stretch; }
+    .fuel-mid-fields { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+    .fuel-gauge-col { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; }
+    .fuel-gauge-wrap { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.25rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.35rem 0.4rem; width: 100%; flex: 1; box-sizing: border-box; }
+    .fuel-gauge-end { font-size: 0.68rem; font-weight: 800; color: var(--text-muted); user-select: none; line-height: 1; }
+    .fuel-gauge-bars { display: flex; flex-direction: column-reverse; gap: 3px; width: 100%; flex: 1; justify-content: space-between; }
+    .fuel-gauge-bar { width: 100%; min-height: 10px; flex: 1; border-radius: 3px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.04); cursor: pointer; padding: 0; transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease; }
+    .fuel-gauge-bar:hover { transform: scaleX(1.06); border-color: var(--accent-primary); }
+    .fuel-gauge-bar.is-lit { background: linear-gradient(90deg, #ea580c 0%, #fb923c 100%); border-color: #f97316; box-shadow: 0 0 6px rgba(249, 115, 22, 0.35); }
+    .fuel-gauge-bar.is-lit.is-low { background: linear-gradient(90deg, #dc2626 0%, #f87171 100%); border-color: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.4); }
+    .fuel-gauge-meta { font-size: 0.62rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; text-align: center; }
     .fuel-bars-pill { font-size: 0.66rem; font-weight: 700; color: var(--text-secondary); background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 999px; padding: 0.1rem 0.45rem; }
     .fuel-baseline-pill { font-size: 0.64rem; font-weight: 800; color: #f59e0b; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 999px; padding: 0.12rem 0.48rem; }
     .fuel-card.is-baseline { border-style: dashed; }
@@ -4219,8 +4222,8 @@
     #modal-fuel-entry .form-row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
     #modal-fuel-entry .form-label { font-size: 0.66rem; }
     #modal-fuel-entry .form-input { padding: 0.4rem 0.62rem; font-size: 0.84rem; -webkit-appearance: none; appearance: none; }
-    #modal-fuel-entry .fuel-gauge-wrap { padding: 0.34rem 0.48rem; }
-    #modal-fuel-entry .fuel-gauge-bar { height: 18px; }
+    #modal-fuel-entry .fuel-gauge-wrap { padding: 0.3rem 0.38rem; }
+    #modal-fuel-entry .fuel-gauge-bar { min-height: 9px; height: auto; }
     #modal-fuel-entry .fuel-chips { gap: 0.24rem; margin-top: 0.15rem; }
     #modal-fuel-entry .fuel-chip { font-size: 0.64rem; padding: 0.14rem 0.44rem; }
 
@@ -5522,46 +5525,48 @@
           </div>
         </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label" for="fuel-input-ppl">Cost of Unleaded (₱/L)</label>
-            <input type="number" step="any" inputmode="decimal" id="fuel-input-ppl" class="form-input mono" placeholder="e.g. 65.50" required autocomplete="off" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="fuel-input-price">Amount Gassed Up (₱)</label>
-            <input type="number" step="any" inputmode="decimal" id="fuel-input-price" class="form-input mono" placeholder="e.g. 1500" required autocomplete="off" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <label class="form-label" style="margin: 0;">Current Fuel Gauge (Before Gas)</label>
-            <span class="fuel-gauge-meta mono" id="fuel-gauge-meta">0/8 bars (~0.0 / 45 L)</span>
-          </div>
-          <div class="fuel-gauge-wrap">
-            <span class="fuel-gauge-end mono">E</span>
-            <div class="fuel-gauge-bars" id="fuel-gauge-bars" role="group" aria-label="Fuel gauge bars out of 8">
-              <button type="button" class="fuel-gauge-bar" data-bar="1" aria-label="1 of 8 bars"></button>
-              <button type="button" class="fuel-gauge-bar" data-bar="2" aria-label="2 of 8 bars"></button>
-              <button type="button" class="fuel-gauge-bar" data-bar="3" aria-label="3 of 8 bars"></button>
-              <button type="button" class="fuel-gauge-bar" data-bar="4" aria-label="4 of 8 bars"></button>
-              <button type="button" class="fuel-gauge-bar" data-bar="5" aria-label="5 of 8 bars"></button>
-              <button type="button" class="fuel-gauge-bar" data-bar="6" aria-label="6 of 8 bars"></button>
-              <button type="button" class="fuel-gauge-bar" data-bar="7" aria-label="7 of 8 bars"></button>
-              <button type="button" class="fuel-gauge-bar" data-bar="8" aria-label="8 of 8 bars"></button>
+        <div class="fuel-mid-layout">
+          <div class="fuel-mid-fields">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="fuel-input-ppl">Cost of Unleaded (₱/L)</label>
+                <input type="number" step="any" inputmode="decimal" id="fuel-input-ppl" class="form-input mono" placeholder="e.g. 65.50" required autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fuel-input-price">Amount Gassed Up (₱)</label>
+                <input type="number" step="any" inputmode="decimal" id="fuel-input-price" class="form-input mono" placeholder="e.g. 1500" required autocomplete="off" />
+              </div>
             </div>
-            <span class="fuel-gauge-end mono">F</span>
-          </div>
-        </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label" for="fuel-input-liters">Liters (auto)</label>
-            <input type="number" step="any" inputmode="decimal" id="fuel-input-liters" class="form-input mono" placeholder="Auto-calculated" autocomplete="off" />
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="fuel-input-liters">Liters (auto)</label>
+                <input type="number" step="any" inputmode="decimal" id="fuel-input-liters" class="form-input mono" placeholder="Auto-calculated" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fuel-input-grade">Station &amp; Fuel Grade</label>
+                <input type="text" id="fuel-input-grade" class="form-input" placeholder="e.g. Shell V-Power" autocomplete="off" />
+              </div>
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="fuel-input-grade">Station &amp; Fuel Grade</label>
-            <input type="text" id="fuel-input-grade" class="form-input" placeholder="e.g. Shell V-Power" autocomplete="off" />
+
+          <div class="fuel-gauge-col">
+            <label class="form-label" style="margin: 0; text-align: center;">Gauge</label>
+            <div class="fuel-gauge-wrap">
+              <span class="fuel-gauge-end mono">F</span>
+              <div class="fuel-gauge-bars" id="fuel-gauge-bars" role="group" aria-label="Fuel gauge bars out of 8">
+                <button type="button" class="fuel-gauge-bar" data-bar="1" aria-label="1 of 8 bars"></button>
+                <button type="button" class="fuel-gauge-bar" data-bar="2" aria-label="2 of 8 bars"></button>
+                <button type="button" class="fuel-gauge-bar" data-bar="3" aria-label="3 of 8 bars"></button>
+                <button type="button" class="fuel-gauge-bar" data-bar="4" aria-label="4 of 8 bars"></button>
+                <button type="button" class="fuel-gauge-bar" data-bar="5" aria-label="5 of 8 bars"></button>
+                <button type="button" class="fuel-gauge-bar" data-bar="6" aria-label="6 of 8 bars"></button>
+                <button type="button" class="fuel-gauge-bar" data-bar="7" aria-label="7 of 8 bars"></button>
+                <button type="button" class="fuel-gauge-bar" data-bar="8" aria-label="8 of 8 bars"></button>
+              </div>
+              <span class="fuel-gauge-end mono">E</span>
+            </div>
+            <span class="fuel-gauge-meta mono" id="fuel-gauge-meta">0/8 · 0L</span>
           </div>
         </div>
 
@@ -11083,7 +11088,6 @@
         selectedBars = Math.max(0, Math.min(totalBars, Number(bars) || 0));
         if (gaugeBarsEl) {
           if (gaugeBarsEl.children.length !== totalBars) {
-            gaugeBarsEl.style.gridTemplateColumns = `repeat(${totalBars}, 1fr)`;
             gaugeBarsEl.innerHTML = Array.from({ length: totalBars }, (_, i) =>
               `<button type="button" class="fuel-gauge-bar" data-bar="${i + 1}" aria-label="${i + 1} of ${totalBars} bars"></button>`
             ).join('');
@@ -11097,7 +11101,7 @@
         }
         if (gaugeMetaEl) {
           const estL = (selectedBars / totalBars) * tankL;
-          gaugeMetaEl.textContent = `${selectedBars}/${totalBars} bars (~${estL.toFixed(1)} / ${tankL} L)`;
+          gaugeMetaEl.textContent = `${selectedBars}/${totalBars} · ~${estL.toFixed(0)}L`;
         }
       };
       gaugeBarsEl?.addEventListener('click', (e) => {
