@@ -4134,6 +4134,10 @@
     .fuel-gauge-bar.is-lit.is-low { background: linear-gradient(180deg, #f87171 0%, #dc2626 100%); border-color: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.4); }
     .fuel-gauge-meta { font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
     .fuel-bars-pill { font-size: 0.66rem; font-weight: 700; color: var(--text-secondary); background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 999px; padding: 0.1rem 0.45rem; }
+    .fuel-baseline-pill { font-size: 0.64rem; font-weight: 800; color: #f59e0b; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 999px; padding: 0.12rem 0.48rem; }
+    .fuel-card.is-baseline { border-style: dashed; }
+    .fuel-gap-alert { display: none; padding: 0.5rem 0.65rem; border-radius: var(--radius-sm); background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.38); color: #fbbf24; font-size: 0.74rem; font-weight: 600; line-height: 1.35; flex-direction: column; gap: 0.35rem; }
+    .fuel-gap-alert.is-visible { display: flex; }
     .fuel-empty { text-align: center; padding: 2.5rem 1rem; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: var(--radius-md); color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: 0.55rem; }
 
     /* ==========================================================================
@@ -5505,10 +5509,24 @@
           <input type="text" id="fuel-input-note" class="form-input" placeholder="City / Highway / AC..." autocomplete="off" />
         </div>
 
-        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
-          <input type="checkbox" id="fuel-input-full" checked />
-          <span>Full tank (used to compute km/L)</span>
-        </label>
+        <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+          <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
+            <input type="checkbox" id="fuel-input-full" checked />
+            <span>Full tank (used to compute km/L)</span>
+          </label>
+          <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
+            <input type="checkbox" id="fuel-input-reset" />
+            <span>Missed previous fill-up (Reset baseline)</span>
+          </label>
+        </div>
+
+        <div id="fuel-gap-alert" class="fuel-gap-alert" role="status">
+          <div id="fuel-gap-alert-text"></div>
+          <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--text-primary); cursor: pointer;">
+            <input type="checkbox" id="fuel-input-ignore-auto" />
+            <span>Count this fill-up in km/L anyway (override auto-guard)</span>
+          </label>
+        </div>
 
         <div class="modal-actions-expense" style="margin-top: 0.25rem;">
           <div class="modal-actions-left">
@@ -10912,6 +10930,10 @@
       const inpTrip = document.getElementById('fuel-input-trip');
       const inpNote = document.getElementById('fuel-input-note');
       const inpFull = document.getElementById('fuel-input-full');
+      const inpReset = document.getElementById('fuel-input-reset');
+      const inpIgnoreAuto = document.getElementById('fuel-input-ignore-auto');
+      const gapAlertEl = document.getElementById('fuel-gap-alert');
+      const gapAlertTextEl = document.getElementById('fuel-gap-alert-text');
       const btnDel = document.getElementById('btn-delete-fuel');
 
       let fuelData = { vehicles: [...DEFAULT_VEHICLES], activeVehicleId: 'avanza_2016', entries: [] };
@@ -10942,6 +10964,7 @@
         if (!btn) return;
         const b = Number(btn.dataset.bar) || 0;
         renderGaugeBars(b === selectedBars ? b - 1 : b);
+        if (typeof updateFuelGapPreview === 'function') updateFuelGapPreview();
       });
 
       try {
@@ -11000,14 +11023,13 @@
         return parts.length === 3 ? `${parts[1]}.${parts[2]}.${parts[0]}` : ymd;
       };
 
-      const renderFuel = () => {
-        const activeId = fuelData.activeVehicleId || 'avanza_2016';
-        const veh = (fuelData.vehicles || DEFAULT_VEHICLES).find(v => v.id === activeId) || DEFAULT_VEHICLES[0];
-        const vehNameEl = document.getElementById('fuel-vehicle-name');
-        if (vehNameEl) vehNameEl.textContent = veh.name;
+      const FUEL_MAX_SINGLE_TANK_KM = 720; // 2016 Avanza 45L tank max realistic single-tank range
+      const FUEL_MAX_KML = 21;             // Physical upper ceiling for 2016 Avanza (1.3/1.5)
+      const FUEL_MIN_KML = 3.5;            // Physical lower floor
+      const FUEL_MAX_GAP_DAYS = 45;        // >= 45 days since last fill -> auto baseline reset
 
-        const list = (fuelData.entries || [])
-          .filter(e => (e.vehicleId || 'avanza_2016') === activeId)
+      const evaluateFuelEntries = (rawEntries) => {
+        const list = (rawEntries || [])
           .slice()
           .sort((a, b) => (Number(a.odometer) || 0) - (Number(b.odometer) || 0) || String(a.date || '').localeCompare(String(b.date || '')));
 
@@ -11016,6 +11038,19 @@
         let effDistSum = 0;
         let effLitSum = 0;
         let lastKml = null;
+        const validKmls = [];
+
+        let chainStartOdo = null;
+        let chainStartDate = null;
+        let chainStartFull = false;
+        let chainLiters = 0;
+        let chainFills = 0;
+
+        const getMedian = (arr) => {
+          const s = arr.slice().sort((a, b) => a - b);
+          const m = Math.floor(s.length / 2);
+          return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+        };
 
         const enriched = list.map((e, idx) => {
           const prev = idx > 0 ? list[idx - 1] : null;
@@ -11023,22 +11058,147 @@
           const lit = Number(e.liters) || 0;
           const price = Number(e.totalPrice) || 0;
           const ppl = Number(e.pricePerLiter) || (lit > 0 ? price / lit : 0);
-          const trip = (e.tripKm !== undefined && e.tripKm !== null && e.tripKm !== '' && Number(e.tripKm) > 0)
-            ? Number(e.tripKm)
-            : (prev && odo > (Number(prev.odometer) || 0) ? (odo - (Number(prev.odometer) || 0)) : 0);
+          const hasManualTrip = e.tripKm !== undefined && e.tripKm !== null && e.tripKm !== '' && Number(e.tripKm) > 0;
           const isFull = e.fullTank !== false;
-          const kml = (isFull && trip > 0 && lit > 0) ? (trip / lit) : null;
+          const manualReset = Boolean(e.resetBaseline);
+          const ignoreAutoGap = Boolean(e.ignoreAutoGap);
+
+          const prevOdo = prev ? (Number(prev.odometer) || 0) : null;
+          const odoJump = prevOdo !== null ? (odo - prevOdo) : 0;
+          const daysDiff = (prev && prev.date && e.date)
+            ? Math.round((new Date(e.date + 'T00:00:00') - new Date(prev.date + 'T00:00:00')) / 86400000)
+            : 0;
+
+          const activeStartOdo = (chainStartOdo !== null) ? chainStartOdo : prevOdo;
+          const spanTrip = hasManualTrip
+            ? Number(e.tripKm)
+            : (activeStartOdo !== null && odo > activeStartOdo ? (odo - activeStartOdo) : 0);
+          const effectiveLiters = (chainStartOdo !== null && !hasManualTrip) ? (chainLiters + lit) : lit;
+          const fillsInChain = (chainStartOdo !== null && !hasManualTrip) ? (chainFills + 1) : 1;
+
+          let isBaseline = false;
+          let isAutoBaseline = false;
+          let baselineReason = '';
+
+          if (manualReset) {
+            isBaseline = true;
+            baselineReason = 'Baseline reset';
+          } else if (!prev && !hasManualTrip) {
+            isBaseline = true;
+            baselineReason = 'Initial baseline';
+          } else if (prev && chainStartOdo === null && !hasManualTrip) {
+            isBaseline = true;
+            baselineReason = 'Prior fill was partial';
+          } else if (!ignoreAutoGap) {
+            if (!hasManualTrip && prevOdo !== null && odoJump <= 0) {
+              isBaseline = true;
+              isAutoBaseline = true;
+              baselineReason = 'Odometer overlap';
+            } else if (!hasManualTrip && daysDiff >= FUEL_MAX_GAP_DAYS && odoJump > 0) {
+              isBaseline = true;
+              isAutoBaseline = true;
+              baselineReason = `Gap (${daysDiff}d)`;
+            } else if (spanTrip > FUEL_MAX_SINGLE_TANK_KM * fillsInChain) {
+              isBaseline = true;
+              isAutoBaseline = true;
+              baselineReason = `Over ${fillsInChain} tank${fillsInChain > 1 ? 's' : ''} (${Math.round(spanTrip).toLocaleString('en-US')} km)`;
+            } else if (!hasManualTrip && chainStartFull && fillsInChain === 1 && e.barsBefore !== undefined && e.barsBefore !== null && spanTrip > 0) {
+              const maxGaugeBurnL = Math.max(8, ((TOTAL_BARS - Number(e.barsBefore) + 1.5) / TOTAL_BARS) * TANK_CAPACITY_L);
+              if ((spanTrip / maxGaugeBurnL) > FUEL_MAX_KML) {
+                isBaseline = true;
+                isAutoBaseline = true;
+                baselineReason = `Gauge mismatch (${e.barsBefore}/${TOTAL_BARS} bars after ${Math.round(spanTrip)} km)`;
+              }
+            }
+
+            if (!isBaseline && isFull && spanTrip > 0 && effectiveLiters > 0) {
+              const rawKml = spanTrip / effectiveLiters;
+              if (rawKml > FUEL_MAX_KML) {
+                isBaseline = true;
+                isAutoBaseline = true;
+                baselineReason = `Missed fill (~${rawKml.toFixed(1)} km/L)`;
+              } else if (rawKml < FUEL_MIN_KML) {
+                isBaseline = true;
+                isAutoBaseline = true;
+                baselineReason = `Abnormal (~${rawKml.toFixed(1)} km/L)`;
+              } else if (validKmls.length >= 2) {
+                const med = getMedian(validKmls);
+                const hiCap = Math.max(17.5, med * 1.55);
+                const loCap = Math.min(5.0, med * 0.45);
+                if (rawKml > hiCap || rawKml < loCap) {
+                  isBaseline = true;
+                  isAutoBaseline = true;
+                  baselineReason = `Outlier (${rawKml.toFixed(1)} vs ${med.toFixed(1)} km/L)`;
+                }
+              }
+            }
+          }
+
+          let kml = null;
+          let displayTrip = 0;
+
+          if (isBaseline) {
+            displayTrip = hasManualTrip ? Number(e.tripKm) : 0;
+            if (isFull) {
+              chainStartOdo = odo;
+              chainStartDate = e.date;
+              chainStartFull = true;
+              chainLiters = 0;
+              chainFills = 0;
+            } else {
+              chainStartOdo = null;
+              chainStartDate = null;
+              chainStartFull = false;
+              chainLiters = 0;
+              chainFills = 0;
+            }
+          } else if (isFull) {
+            displayTrip = spanTrip;
+            if (spanTrip > 0 && effectiveLiters > 0) {
+              kml = spanTrip / effectiveLiters;
+              validKmls.push(kml);
+              effDistSum += spanTrip;
+              effLitSum += effectiveLiters;
+              lastKml = kml;
+            }
+            chainStartOdo = odo;
+            chainStartDate = e.date;
+            chainStartFull = true;
+            chainLiters = 0;
+            chainFills = 0;
+          } else {
+            displayTrip = hasManualTrip ? Number(e.tripKm) : (odoJump > 0 ? odoJump : 0);
+            if (chainStartOdo !== null) {
+              chainLiters += lit;
+              chainFills += 1;
+            }
+          }
+
           totalLiters += lit;
           totalSpent += price;
-          if (kml !== null) {
-            effDistSum += trip;
-            effLitSum += lit;
-            lastKml = kml;
-          }
-          return { ...e, odo, lit, price, ppl, trip, kml };
+          return {
+            ...e, odo, lit, price, ppl,
+            trip: displayTrip,
+            kml,
+            isFull,
+            isBaseline,
+            isAutoBaseline,
+            baselineReason
+          };
         });
 
         const avgKml = effLitSum > 0 ? (effDistSum / effLitSum) : null;
+        return { enriched, totalLiters, totalSpent, avgKml, lastKml };
+      };
+
+      const renderFuel = () => {
+        const activeId = fuelData.activeVehicleId || 'avanza_2016';
+        const veh = (fuelData.vehicles || DEFAULT_VEHICLES).find(v => v.id === activeId) || DEFAULT_VEHICLES[0];
+        const vehNameEl = document.getElementById('fuel-vehicle-name');
+        if (vehNameEl) vehNameEl.textContent = veh.name;
+
+        const vehEntries = (fuelData.entries || []).filter(e => (e.vehicleId || 'avanza_2016') === activeId);
+        const { enriched, totalLiters, totalSpent, avgKml, lastKml } = evaluateFuelEntries(vehEntries);
         const avgStr = avgKml !== null ? `${avgKml.toFixed(2)} km/L` : '-- km/L';
         const lastStr = lastKml !== null ? `${lastKml.toFixed(2)} km/L` : '-- km/L';
 
@@ -11066,12 +11226,13 @@
 
         const newestFirst = enriched.slice().reverse();
         grid.innerHTML = newestFirst.map(e => `
-          <div class="fuel-card" data-fuel-id="${escapeHtml(e.id)}">
+          <div class="fuel-card${e.isBaseline ? ' is-baseline' : ''}" data-fuel-id="${escapeHtml(e.id)}">
             <div class="fuel-card-head">
-              <span class="fuel-pill">Refuelling</span>
+              <span class="fuel-pill">${e.isBaseline ? (e.isAutoBaseline ? 'Auto-Baseline' : 'Baseline') : (e.isFull ? 'Refuelling' : 'Partial Fill')}</span>
               <span>at <span class="fuel-head-strong mono">${Math.round(e.odo).toLocaleString('en-US')} km</span></span>
               <span>on <span class="fuel-head-strong mono">${fmtDotDate(e.date)}</span></span>
               ${(e.barsBefore !== undefined && e.barsBefore !== null) ? `<span class="fuel-bars-pill mono">${e.barsBefore}/${TOTAL_BARS} bars</span>` : ''}
+              ${e.baselineReason ? `<span class="fuel-baseline-pill">${escapeHtml(e.baselineReason)}</span>` : ''}
             </div>
             <div class="fuel-card-body">
               <div class="fuel-kml-block">
@@ -11093,6 +11254,45 @@
         `).join('');
       };
 
+      const updateFuelGapPreview = () => {
+        if (!gapAlertEl || !gapAlertTextEl) return;
+        const odo = parseFloat(inpOdo.value);
+        if (isNaN(odo) || odo <= 0 || inpReset?.checked) {
+          gapAlertEl.classList.remove('is-visible');
+          return;
+        }
+        let lit = parseFloat(inpLiters.value);
+        let price = parseFloat(inpPrice.value);
+        let ppl = parseFloat(inpPpl.value);
+        if (isNaN(lit) && !isNaN(price) && !isNaN(ppl) && ppl > 0) lit = price / ppl;
+        const tripVal = parseFloat(inpTrip.value);
+        const activeId = fuelData.activeVehicleId || 'avanza_2016';
+        const tempId = editFuelId || '__fuel_preview__';
+        const draft = {
+          id: tempId,
+          vehicleId: activeId,
+          odometer: odo,
+          date: inpDate.value || getLocalYMD(new Date()),
+          liters: isNaN(lit) ? 0 : lit,
+          totalPrice: isNaN(price) ? 0 : price,
+          pricePerLiter: isNaN(ppl) ? 0 : ppl,
+          tripKm: (!isNaN(tripVal) && tripVal > 0) ? tripVal : null,
+          barsBefore: selectedBars,
+          fullTank: Boolean(inpFull?.checked),
+          resetBaseline: false,
+          ignoreAutoGap: false
+        };
+        const others = (fuelData.entries || []).filter(x => (x.vehicleId || 'avanza_2016') === activeId && x.id !== editFuelId);
+        const res = evaluateFuelEntries([...others, draft]).enriched.find(x => x.id === tempId);
+        if (res && res.isAutoBaseline) {
+          gapAlertTextEl.textContent = `Auto-guard flagged missed fill-up: ${res.baselineReason}. Will reset baseline so your Avg km/L stays accurate.`;
+          gapAlertEl.classList.add('is-visible');
+        } else {
+          gapAlertEl.classList.remove('is-visible');
+          if (inpIgnoreAuto) inpIgnoreAuto.checked = false;
+        }
+      };
+
       const openFuelModal = (id = null) => {
         editFuelId = id;
         const entry = id ? (fuelData.entries || []).find(e => e.id === id) : null;
@@ -11109,11 +11309,15 @@
           inpTrip.value = entry.tripKm ?? '';
           inpNote.value = entry.note || '';
           inpFull.checked = entry.fullTank !== false;
+          if (inpReset) inpReset.checked = Boolean(entry.resetBaseline);
+          if (inpIgnoreAuto) inpIgnoreAuto.checked = Boolean(entry.ignoreAutoGap);
           renderGaugeBars(entry.barsBefore ?? 0);
         } else {
           form.reset();
           inpDate.value = getLocalYMD(new Date());
           inpFull.checked = true;
+          if (inpReset) inpReset.checked = false;
+          if (inpIgnoreAuto) inpIgnoreAuto.checked = false;
           renderGaugeBars(2);
           const activeId = fuelData.activeVehicleId || 'avanza_2016';
           const last = (fuelData.entries || [])
@@ -11122,6 +11326,7 @@
           inpOdo.placeholder = last ? `Last: ${Math.round(Number(last.odometer) || 0)} km` : 'e.g. 45120';
           if (last && last.grade) inpGrade.value = last.grade;
         }
+        updateFuelGapPreview();
         modal?.classList.add('is-active');
         setTimeout(() => inpOdo?.focus(), 40);
       };
@@ -11148,9 +11353,13 @@
           inpLiters.value = (p / r).toFixed(2);
         }
       };
-      inpLiters?.addEventListener('input', () => markFuelField('liters'));
-      inpPrice?.addEventListener('input', () => markFuelField('price'));
-      inpPpl?.addEventListener('input', () => markFuelField('ppl'));
+      inpLiters?.addEventListener('input', () => { markFuelField('liters'); updateFuelGapPreview(); });
+      inpPrice?.addEventListener('input', () => { markFuelField('price'); updateFuelGapPreview(); });
+      inpPpl?.addEventListener('input', () => { markFuelField('ppl'); updateFuelGapPreview(); });
+      [inpOdo, inpDate, inpTrip, inpFull, inpReset].forEach(el => {
+        el?.addEventListener('input', updateFuelGapPreview);
+        el?.addEventListener('change', updateFuelGapPreview);
+      });
 
       document.getElementById('fuel-grade-chips')?.addEventListener('click', (e) => {
         const chip = e.target.closest('[data-grade]');
@@ -11194,6 +11403,8 @@
           barsBefore: selectedBars,
           note: (inpNote.value || '').trim(),
           fullTank: Boolean(inpFull.checked),
+          resetBaseline: Boolean(inpReset?.checked),
+          ignoreAutoGap: Boolean(inpIgnoreAuto?.checked),
           updatedAt: Date.now()
         };
         if (editFuelId) {
