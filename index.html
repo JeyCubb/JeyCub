@@ -7349,8 +7349,42 @@
       return { totalCancelled, remaining, person: savedItem.debtor || savedItem.title };
     }
 
+    const deletedUndoStack = [];
+    function undoLastDeletedExpense() {
+      if (deletedUndoStack.length === 0) return;
+      const snap = deletedUndoStack.pop();
+      expenses = snap.expenses;
+      wallets = snap.wallets;
+      settings.skippedBaonDates = snap.skippedBaonDates;
+      syncUtangWalletBalance();
+      syncProjectedBaonToTarget();
+      saveStorage(true, true);
+      render();
+      showToast(`Restored "${snap.title}"!`, 'success');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+      if (document.body.classList.contains('is-led-mode') || document.body.classList.contains('is-usage-mode')) return;
+      if (document.querySelector('.modal-overlay.is-active, .modal.is-active, .profile-modal-overlay.is-active')) return;
+      if (deletedUndoStack.length === 0) return;
+      e.preventDefault();
+      undoLastDeletedExpense();
+    });
+
     function performDeleteExpense(item) {
       if (!item) return;
+      try {
+        deletedUndoStack.push({
+          title: item.title || 'Item',
+          expenses: JSON.parse(JSON.stringify(expenses)),
+          wallets: JSON.parse(JSON.stringify(wallets)),
+          skippedBaonDates: JSON.parse(JSON.stringify(settings.skippedBaonDates || []))
+        });
+        if (deletedUndoStack.length > 20) deletedUndoStack.shift();
+      } catch (_) {}
       const isIncome = item.type === 'income' || 
         (item.category && item.category.toLowerCase().includes('income')) || 
         ((item.title || '').trim().toLowerCase() === 'baon') ||
@@ -7388,7 +7422,7 @@
         syncProjectedBaonToTarget();
         saveStorage(true, true);
         render();
-        showToast(`${labelProj}${labelType.charAt(0).toUpperCase() + labelType.slice(1)} deleted. Wallet balance updated.`, 'info');
+        showToast(`${labelProj}${labelType.charAt(0).toUpperCase() + labelType.slice(1)} deleted. (Ctrl+Z to undo)`, 'info');
       };
 
       closeExpenseModal();
