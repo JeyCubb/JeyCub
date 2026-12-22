@@ -5798,7 +5798,7 @@
       const bdo = Number(wallets.bdo) || 0;
       const gcash = Number(wallets.gcash) || 0;
       const utang = Number(wallets.utang) || 0;
-      const isTuitionWallet = (cw) => /tu?ition/i.test(`${cw?.key || ''} ${cw?.name || ''}`);
+      const isTuitionWallet = (cw) => /tui?tion/i.test(`${cw?.key || ''} ${cw?.name || ''}`);
       const customSum = customList.reduce((acc, cw) => acc + (isTuitionWallet(cw) ? 0 : (Number(wallets[cw.key]) || 0)), 0);
       const totalLiquid = cash + maribank + bdo + gcash + utang + customSum;
 
