@@ -11920,6 +11920,9 @@
             const lastIntStr = String(Math.round(Number(last.odometer)));
             inpOdo.value = lastIntStr.slice(0, -3);
           }
+          if (last && Number(last.pricePerLiter) >= 10) {
+            inpPpl.value = String(Math.floor(Number(last.pricePerLiter))).slice(0, 1);
+          }
           if (last && last.grade) inpGrade.value = last.grade;
           else if (fuelData.lastUsedGrade) inpGrade.value = fuelData.lastUsedGrade;
         }
