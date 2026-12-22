@@ -1555,6 +1555,9 @@
     body.is-wide-mode .bottom-panel {
       max-width: 100% !important;
     }
+    body.is-wide-mode #btn-open-expense-bottom {
+      display: none !important;
+    }
     @media (orientation: landscape) {
       body.is-wide-mode main.app-layout {
         flex-direction: row !important;
@@ -6455,7 +6458,7 @@
 
           const isEmpty = dayItems.length === 0;
           const cellHtml = `
-            <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}">
+            <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}" data-ymd="${ymd}">
               <div class="calendar-day-top">
                 <span class="calendar-day-num">${cellDate.getDate()}</span>
               </div>
@@ -6601,6 +6604,45 @@
           }, 750);
         }
       };
+
+      // Double-click / double-tap any calendar cell date to add an expense for that date
+      vp.addEventListener('dblclick', (e) => {
+        if (e.target.closest('.calendar-day-item')) return;
+        const cell = e.target.closest('.calendar-day-cell[data-ymd]');
+        if (cell && cell.dataset.ymd) {
+          openExpenseModalForDate(cell.dataset.ymd);
+        }
+      });
+      let lastCellTapAt = 0;
+      let lastCellTapYmd = '';
+      let cellTouchStartY = 0;
+      let cellTouchMoved = false;
+      vp.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) {
+          cellTouchStartY = e.touches[0].clientY;
+          cellTouchMoved = false;
+        }
+      }, { passive: true });
+      vp.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length === 1 && Math.abs(e.touches[0].clientY - cellTouchStartY) > 8) {
+          cellTouchMoved = true;
+        }
+      }, { passive: true });
+      vp.addEventListener('touchend', (e) => {
+        if (cellTouchMoved || e.target.closest('.calendar-day-item')) return;
+        const cell = e.target.closest('.calendar-day-cell[data-ymd]');
+        if (!cell || !cell.dataset.ymd) return;
+        const nowTap = Date.now();
+        if (cell.dataset.ymd === lastCellTapYmd && (nowTap - lastCellTapAt) < 320) {
+          lastCellTapAt = 0;
+          lastCellTapYmd = '';
+          e.preventDefault();
+          openExpenseModalForDate(cell.dataset.ymd);
+        } else {
+          lastCellTapAt = nowTap;
+          lastCellTapYmd = cell.dataset.ymd;
+        }
+      }, { passive: false });
 
       // Initial sizing & scroll positioning (instant, no flicker)
       syncRowHeight(false);
