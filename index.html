@@ -5518,7 +5518,7 @@
             <div class="form-row-2">
               <div class="form-group">
                 <label class="form-label" for="fuel-input-odo">Current Mileage (km)</label>
-                <input type="number" step="any" inputmode="decimal" id="fuel-input-odo" class="form-input mono" placeholder="e.g. 45120" required autocomplete="off" />
+                <input type="text" inputmode="decimal" id="fuel-input-odo" class="form-input mono" placeholder="e.g. 45120" required autocomplete="off" />
               </div>
               <div class="form-group">
                 <label class="form-label" for="fuel-datetime-trigger">Date &amp; Time</label>
@@ -11916,13 +11916,25 @@
             .filter(e => (e.vehicleId || 'avanza_2016') === activeId)
             .sort((a, b) => (Number(b.odometer) || 0) - (Number(a.odometer) || 0))[0];
           inpOdo.placeholder = last ? `Last: ${Math.round(Number(last.odometer) || 0)} km` : 'e.g. 45120';
+          if (last && Number(last.odometer) >= 1000) {
+            const lastIntStr = String(Math.round(Number(last.odometer)));
+            inpOdo.value = lastIntStr.slice(0, -3);
+          }
           if (last && last.grade) inpGrade.value = last.grade;
           else if (fuelData.lastUsedGrade) inpGrade.value = fuelData.lastUsedGrade;
         }
         syncFuelDatetimeDisplay();
         updateFuelGapPreview();
         modal?.classList.add('is-active');
-        setTimeout(() => inpOdo?.focus(), 40);
+        setTimeout(() => {
+          if (inpOdo) {
+            inpOdo.focus();
+            try {
+              const len = inpOdo.value.length;
+              inpOdo.setSelectionRange(len, len);
+            } catch (_) {}
+          }
+        }, 40);
       };
 
       const closeFuelModal = () => {
