@@ -45,7 +45,7 @@
       }
 
       // 2. Walk up ancestors to find an actually scrollable container
-      const scrollSelector = '.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-weeks-viewport, .calendar-grid-scroll, .usage-app';
+      const scrollSelector = '.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-weeks-viewport, .calendar-grid-scroll, .usage-app, .fuel-app';
       let canScroll = false;
       let node = e.target;
       while (node && node !== document.documentElement) {
@@ -67,7 +67,7 @@
 
     // Block wheel bouncing on non-overflowing elements
     document.addEventListener('wheel', function(e) {
-      if (e.target.closest('.calendar-weeks-viewport, .calendar-grid-scroll')) return;
+      if (e.target.closest('.calendar-weeks-viewport, .calendar-grid-scroll, .fuel-app')) return;
       const scrollSelector = '.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .usage-app';
       let canScroll = false;
       let node = e.target;
@@ -1375,7 +1375,7 @@
       color: #ffffff !important;
     }
 
-    /* Pop Up Navigation Menu (Vertical stack upward) */
+    /* Pop Up Navigation Menu (2-column grid upward) */
     .brand-nav-popup {
       position: absolute;
       bottom: calc(100% + 10px);
@@ -1384,8 +1384,8 @@
       border: 1.5px solid var(--border-color, rgba(249, 115, 22, 0.28));
       border-radius: 16px;
       padding: 8px;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: repeat(2, 58px);
       gap: 8px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 16px var(--accent-glow, rgba(249, 115, 22, 0.2));
       backdrop-filter: blur(14px);
@@ -4077,6 +4077,56 @@
     .usage-inline-input { width: 72px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.4rem; outline: none; text-align: center; box-sizing: border-box; }
     .usage-inline-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 1.5px var(--accent-glow); }
 
+    /* ===== FUEL LOG VIEW (Toyota Avanza 2016) ===== */
+    .fuel-app { display: none; flex: 1 1 0; min-height: 0; flex-direction: column; gap: 0.65rem; width: 100%; max-width: 980px; margin: 0 auto; box-sizing: border-box; overflow-y: auto; padding: 0.25rem 0.1rem 0.5rem; scrollbar-width: none; -ms-overflow-style: none; }
+    .fuel-app::-webkit-scrollbar { display: none; }
+    body.is-fuel-mode .fuel-app { display: flex; }
+    body.is-fuel-mode main.app-layout,
+    body.is-fuel-mode .hero-overview-card,
+    body.is-fuel-mode .hero-completion-stat,
+    body.is-fuel-mode .dock-right-controls { display: none !important; }
+    body.is-fuel-mode .bottom-panel { max-width: 980px !important; }
+    .fuel-dock-bar { display: none; flex: 1 1 auto; min-width: 0; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    body.is-fuel-mode .fuel-dock-bar { display: flex; }
+    .fuel-dock-vehicle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 800; color: var(--text-primary); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fuel-dock-stats { display: inline-flex; align-items: center; gap: 0.55rem; font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
+    .fuel-dock-avg { color: var(--accent-primary); font-weight: 800; }
+    .fuel-dock-actions { display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
+    .fuel-summary-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; flex-shrink: 0; }
+    .fuel-stat-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.15rem; }
+    .fuel-stat-lbl { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .fuel-stat-val { font-size: 1.02rem; font-weight: 800; color: var(--text-primary); }
+    .fuel-stat-val.is-accent { color: var(--accent-primary); }
+    .fuel-cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-content: start; }
+    @media (max-width: 720px) {
+      .fuel-cards-grid { grid-template-columns: 1fr; }
+      .fuel-summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fuel-dock-stats { display: none; }
+    }
+    .fuel-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.55rem; cursor: pointer; transition: border-color 0.18s ease, transform 0.15s ease; }
+    .fuel-card:hover { border-color: var(--accent-primary); transform: translateY(-1px); }
+    .fuel-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--text-secondary); }
+    .fuel-pill { background: rgba(249, 115, 22, 0.16); color: var(--accent-primary); border: 1px solid rgba(249, 115, 22, 0.35); font-size: 0.7rem; font-weight: 800; padding: 0.14rem 0.52rem; border-radius: 999px; }
+    .fuel-head-strong { color: var(--text-primary); font-weight: 800; }
+    .fuel-card-body { display: grid; grid-template-columns: 1fr auto; gap: 0.65rem; align-items: center; }
+    .fuel-kml-block { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; }
+    .fuel-kml-row { display: flex; align-items: baseline; gap: 0.32rem; }
+    .fuel-kml-num { font-size: 1.95rem; font-weight: 800; line-height: 1; color: var(--accent-primary); letter-spacing: -0.02em; }
+    .fuel-kml-unit { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+    .fuel-grade-ribbon { display: inline-flex; align-items: center; background: #0f3d36; color: #f8fafc; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 0.74rem; font-weight: 800; font-style: italic; padding: 0.18rem 0.65rem; border-radius: 6px; letter-spacing: 0.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fuel-metrics { display: flex; flex-direction: column; gap: 0.28rem; font-size: 0.78rem; font-weight: 700; color: var(--text-primary); min-width: 118px; }
+    .fuel-metric-row { display: flex; align-items: center; gap: 0.42rem; }
+    .fuel-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+    .fuel-dot.is-km { background: #f97316; }
+    .fuel-dot.is-vol { background: #facc15; }
+    .fuel-dot.is-php { background: #22c55e; }
+    .fuel-dot.is-rate { background: #71717a; }
+    .fuel-card-note { font-size: 0.72rem; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 0.35rem; }
+    .fuel-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
+    .fuel-chip { border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-secondary); border-radius: 999px; font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.5rem; cursor: pointer; }
+    .fuel-chip:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .fuel-empty { text-align: center; padding: 2.5rem 1rem; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: var(--radius-md); color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: 0.55rem; }
+
     /* ==========================================================================
        HIGH-CRAFT MICRO-INTERACTIONS & TRANSITIONS SUITE
        ========================================================================== */
@@ -4364,6 +4414,7 @@
     }
     @media (max-width: 640px) {
       .brand-nav-popup {
+        grid-template-columns: repeat(2, 60px);
         gap: 12px !important;
         padding: 16px !important;
       }
@@ -4493,6 +4544,31 @@
   </section>
 
   <!-- ==========================================================================
+       FUEL LOG VIEW (Toyota Avanza 2016)
+       ========================================================================== -->
+  <section id="fuel-app" class="fuel-app" aria-label="Fuel Log">
+    <div class="fuel-summary-bar" id="fuel-summary-bar">
+      <div class="fuel-stat-box">
+        <span class="fuel-stat-lbl">Avg Efficiency</span>
+        <span class="fuel-stat-val is-accent mono" id="fuel-stat-avg">-- km/L</span>
+      </div>
+      <div class="fuel-stat-box">
+        <span class="fuel-stat-lbl">Last Fill</span>
+        <span class="fuel-stat-val mono" id="fuel-stat-last">-- km/L</span>
+      </div>
+      <div class="fuel-stat-box">
+        <span class="fuel-stat-lbl">Total Fuel</span>
+        <span class="fuel-stat-val mono" id="fuel-stat-liters">0 L</span>
+      </div>
+      <div class="fuel-stat-box">
+        <span class="fuel-stat-lbl">Total Spent</span>
+        <span class="fuel-stat-val mono" id="fuel-stat-spent">₱0</span>
+      </div>
+    </div>
+    <div class="fuel-cards-grid" id="fuel-cards-grid"></div>
+  </section>
+
+  <!-- ==========================================================================
        FIXED BOTTOM PANEL DOCK (Cross-App Website Switcher & Actions)
        ========================================================================== -->
   <div class="bottom-panel">
@@ -4519,6 +4595,10 @@
           <!-- 0c. Usage Reset Countdown -->
           <button type="button" class="brand-nav-btn" id="btn-header-usage" title="Usage Reset Countdown" aria-label="Open Usage Reset Countdown">
             <span class="brand-emoji">⏱️</span>
+          </button>
+          <!-- 0d. Fuel Log (Toyota Avanza 2016) -->
+          <button type="button" class="brand-nav-btn" id="btn-header-fuel" title="Fuel Log (Toyota Avanza 2016)" aria-label="Open Fuel Log">
+            <span class="brand-emoji">⛽</span>
           </button>
           <!-- 1. TIP Grade Calculator -->
           <a href="https://jeycubb.github.io/TIP-Grade-Calculator/#calc" target="_self" class="brand-nav-btn"
@@ -4615,6 +4695,28 @@
         </button>
         <button type="button" class="led-tool-btn led-speed-btn mono" id="led-btn-speed" title="Scroll speed">1×</button>
         <button type="button" class="btn-primary led-play-btn" id="led-btn-play" title="Play (or pinch out)"><i class="fa-solid fa-play"></i><span>Play</span></button>
+      </div>
+
+      <!-- Fuel Log Bottom Bar (Single ribbon when Fuel Log mode is active) -->
+      <div class="fuel-dock-bar" id="fuel-dock-bar">
+        <div class="fuel-dock-vehicle" id="fuel-vehicle-badge" title="Toyota Avanza 2016">
+          <span>🚗</span>
+          <span id="fuel-vehicle-name">Toyota Avanza 2016</span>
+        </div>
+        <div class="fuel-dock-stats">
+          <span>Avg: <span class="fuel-dock-avg mono" id="fuel-dock-avg">-- km/L</span></span>
+        </div>
+        <div class="fuel-dock-actions">
+          <button type="button" id="btn-fuel-add-vehicle" class="dock-btn" title="Add Vehicle" aria-label="Add Vehicle" hidden>
+            <i class="fa-solid fa-car-side"></i>
+          </button>
+          <button type="button" id="btn-fuel-export" class="dock-btn" title="Export Fuel Log CSV" aria-label="Export Fuel Log CSV">
+            <i class="fa-solid fa-download"></i>
+          </button>
+          <button type="button" id="btn-fuel-add" class="dock-btn" title="Add Refuelling" aria-label="Add Refuelling">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
       </div>
 
       <!-- Projected Date of Completion (Active in Projected Mode, right-aligned before dock controls) -->
@@ -5309,6 +5411,92 @@
 
   <!-- TOAST CONTAINER -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==========================================================================
+       MODAL: ADD / EDIT FUEL REFUELLING ENTRY
+       ========================================================================== -->
+  <div id="modal-fuel-entry" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-fuel-title">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-avatar-icon">
+            <i class="fa-solid fa-gas-pump"></i>
+          </div>
+          <h3 id="modal-fuel-title" class="modal-title">Add Refuelling</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-fuel-modal" aria-label="Close dialog">&times;</button>
+      </div>
+      <form id="form-fuel-entry" class="modal-body" style="gap: 0.7rem;">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="fuel-input-odo">Odometer (km)</label>
+            <input type="number" step="any" inputmode="decimal" id="fuel-input-odo" class="form-input mono" placeholder="e.g. 45120" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fuel-input-date">Date</label>
+            <input type="date" id="fuel-input-date" class="form-input mono" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fuel-input-grade">Station &amp; Fuel Grade</label>
+          <input type="text" id="fuel-input-grade" class="form-input" placeholder="e.g. Shell V-Power" autocomplete="off" />
+          <div class="fuel-chips" id="fuel-grade-chips">
+            <button type="button" class="fuel-chip" data-grade="Shell V-Power">Shell V-Power</button>
+            <button type="button" class="fuel-chip" data-grade="Shell FuelSave">Shell FuelSave</button>
+            <button type="button" class="fuel-chip" data-grade="Petron XCS">Petron XCS</button>
+            <button type="button" class="fuel-chip" data-grade="Petron Blaze">Petron Blaze</button>
+            <button type="button" class="fuel-chip" data-grade="Seaoil 97">Seaoil 97</button>
+            <button type="button" class="fuel-chip" data-grade="Caltex Silver">Caltex Silver</button>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="fuel-input-liters">Liters (L)</label>
+            <input type="number" step="any" inputmode="decimal" id="fuel-input-liters" class="form-input mono" placeholder="e.g. 25.4" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fuel-input-price">Total Price (₱)</label>
+            <input type="number" step="any" inputmode="decimal" id="fuel-input-price" class="form-input mono" placeholder="e.g. 1800" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="fuel-input-ppl">Price / L (₱/L)</label>
+            <input type="number" step="any" inputmode="decimal" id="fuel-input-ppl" class="form-input mono" placeholder="Auto or enter" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fuel-input-trip">Trip km (optional)</label>
+            <input type="number" step="any" inputmode="decimal" id="fuel-input-trip" class="form-input mono" placeholder="Auto from odo" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fuel-input-note">Notes (optional)</label>
+          <input type="text" id="fuel-input-note" class="form-input" placeholder="City / Highway / AC..." autocomplete="off" />
+        </div>
+
+        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
+          <input type="checkbox" id="fuel-input-full" checked />
+          <span>Full tank (used to compute km/L)</span>
+        </label>
+
+        <div class="modal-actions-expense" style="margin-top: 0.25rem;">
+          <div class="modal-actions-left">
+            <button type="button" id="btn-delete-fuel" class="btn-modal-delete" style="display: none;">
+              <i class="fa-solid fa-trash-can"></i> Delete
+            </button>
+          </div>
+          <div class="modal-actions-right">
+            <button type="button" class="btn-modal-cancel" id="btn-cancel-fuel">Cancel</button>
+            <button type="submit" class="btn-primary" id="btn-save-fuel">Save Refuel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ==========================================================================
        APPLICATION LOGIC & EVENT CONTROLLERS
@@ -10356,6 +10544,7 @@
       function setLedMode(on) {
         on = Boolean(on);
         if (on && typeof window.setUsageMode === 'function') window.setUsageMode(false);
+        if (on && typeof window.setFuelMode === 'function' && document.body.classList.contains('is-fuel-mode')) window.setFuelMode(false);
         if (!on && playing) setPlaying(false);
         document.body.classList.remove('is-mobile-zen');
         document.body.classList.toggle('is-led-mode', on);
@@ -10623,6 +10812,9 @@
         if (on && typeof window.setLedMode === 'function' && document.body.classList.contains('is-led-mode')) {
           window.setLedMode(false);
         }
+        if (on && typeof window.setFuelMode === 'function' && document.body.classList.contains('is-fuel-mode')) {
+          window.setFuelMode(false);
+        }
         document.body.classList.toggle('is-usage-mode', on);
         if (btnUsage) btnUsage.hidden = on;
         if (btnFinance) btnFinance.hidden = !on && !document.body.classList.contains('is-led-mode');
@@ -10663,6 +10855,358 @@
       if (btnFinance) btnFinance.addEventListener('click', () => { if (document.body.classList.contains('is-usage-mode')) setUsageMode(false); });
 
       if (location.hash === '#usage') setUsageMode(true);
+    }
+
+    function initFuelLog() {
+      const grid = document.getElementById('fuel-cards-grid');
+      if (!grid) return;
+
+      const FUEL_STORAGE_KEY = 'jeycub_fuel_log_v1';
+      const FUEL_CLOUD_PATH = 'tip_grade_calculator/jeycub_fuel_log_v1';
+      const DEFAULT_VEHICLES = [{ id: 'avanza_2016', name: 'Toyota Avanza 2016', icon: '🚗' }];
+
+      const btnFuel = document.getElementById('btn-header-fuel');
+      const btnFinance = document.getElementById('btn-header-finance');
+      const btnLed = document.getElementById('btn-header-led');
+      const btnUsage = document.getElementById('btn-header-usage');
+      const triggerEmoji = document.querySelector('#brand-nav-trigger .brand-emoji');
+
+      const modal = document.getElementById('modal-fuel-entry');
+      const form = document.getElementById('form-fuel-entry');
+      const titleEl = document.getElementById('modal-fuel-title');
+      const inpOdo = document.getElementById('fuel-input-odo');
+      const inpDate = document.getElementById('fuel-input-date');
+      const inpGrade = document.getElementById('fuel-input-grade');
+      const inpLiters = document.getElementById('fuel-input-liters');
+      const inpPrice = document.getElementById('fuel-input-price');
+      const inpPpl = document.getElementById('fuel-input-ppl');
+      const inpTrip = document.getElementById('fuel-input-trip');
+      const inpNote = document.getElementById('fuel-input-note');
+      const inpFull = document.getElementById('fuel-input-full');
+      const btnDel = document.getElementById('btn-delete-fuel');
+
+      let fuelData = { vehicles: [...DEFAULT_VEHICLES], activeVehicleId: 'avanza_2016', entries: [] };
+      let editFuelId = null;
+      let fuelCloudBound = false;
+      let fuelCloudTimer = 0;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(FUEL_STORAGE_KEY) || 'null');
+        if (saved && Array.isArray(saved.entries)) {
+          fuelData = {
+            vehicles: (Array.isArray(saved.vehicles) && saved.vehicles.length) ? saved.vehicles : [...DEFAULT_VEHICLES],
+            activeVehicleId: saved.activeVehicleId || 'avanza_2016',
+            entries: saved.entries
+          };
+        }
+      } catch (_) {}
+
+      const saveFuel = (pushCloud = true) => {
+        try { localStorage.setItem(FUEL_STORAGE_KEY, JSON.stringify(fuelData)); } catch (_) {}
+        if (pushCloud && firebaseDb) {
+          clearTimeout(fuelCloudTimer);
+          fuelCloudTimer = setTimeout(() => {
+            try {
+              firebaseDb.ref(FUEL_CLOUD_PATH).set({
+                vehicles: fuelData.vehicles,
+                activeVehicleId: fuelData.activeVehicleId,
+                entries: fuelData.entries,
+                updatedAt: Date.now(),
+                clientId
+              });
+            } catch (_) {}
+          }, 250);
+        }
+      };
+
+      window.bindFuelFirebaseSync = function() {
+        if (!firebaseDb || fuelCloudBound) return;
+        fuelCloudBound = true;
+        firebaseDb.ref(FUEL_CLOUD_PATH).on('value', (snapshot) => {
+          const remote = snapshot.val();
+          if (remote && typeof remote === 'object') {
+            if (remote.clientId === clientId) return;
+            fuelData = {
+              vehicles: (Array.isArray(remote.vehicles) && remote.vehicles.length) ? remote.vehicles : [...DEFAULT_VEHICLES],
+              activeVehicleId: remote.activeVehicleId || 'avanza_2016',
+              entries: Array.isArray(remote.entries) ? remote.entries : []
+            };
+            saveFuel(false);
+            if (document.body.classList.contains('is-fuel-mode')) renderFuel();
+          } else if (fuelData.entries.length > 0) {
+            saveFuel(true);
+          }
+        });
+      };
+      if (firebaseDb) window.bindFuelFirebaseSync();
+
+      const fmtDotDate = (ymd) => {
+        if (!ymd) return '--';
+        const parts = String(ymd).split('-');
+        return parts.length === 3 ? `${parts[1]}.${parts[2]}.${parts[0]}` : ymd;
+      };
+
+      const renderFuel = () => {
+        const activeId = fuelData.activeVehicleId || 'avanza_2016';
+        const veh = (fuelData.vehicles || DEFAULT_VEHICLES).find(v => v.id === activeId) || DEFAULT_VEHICLES[0];
+        const vehNameEl = document.getElementById('fuel-vehicle-name');
+        if (vehNameEl) vehNameEl.textContent = veh.name;
+
+        const list = (fuelData.entries || [])
+          .filter(e => (e.vehicleId || 'avanza_2016') === activeId)
+          .slice()
+          .sort((a, b) => (Number(a.odometer) || 0) - (Number(b.odometer) || 0) || String(a.date || '').localeCompare(String(b.date || '')));
+
+        let totalLiters = 0;
+        let totalSpent = 0;
+        let effDistSum = 0;
+        let effLitSum = 0;
+        let lastKml = null;
+
+        const enriched = list.map((e, idx) => {
+          const prev = idx > 0 ? list[idx - 1] : null;
+          const odo = Number(e.odometer) || 0;
+          const lit = Number(e.liters) || 0;
+          const price = Number(e.totalPrice) || 0;
+          const ppl = Number(e.pricePerLiter) || (lit > 0 ? price / lit : 0);
+          const trip = (e.tripKm !== undefined && e.tripKm !== null && e.tripKm !== '' && Number(e.tripKm) > 0)
+            ? Number(e.tripKm)
+            : (prev && odo > (Number(prev.odometer) || 0) ? (odo - (Number(prev.odometer) || 0)) : 0);
+          const isFull = e.fullTank !== false;
+          const kml = (isFull && trip > 0 && lit > 0) ? (trip / lit) : null;
+          totalLiters += lit;
+          totalSpent += price;
+          if (kml !== null) {
+            effDistSum += trip;
+            effLitSum += lit;
+            lastKml = kml;
+          }
+          return { ...e, odo, lit, price, ppl, trip, kml };
+        });
+
+        const avgKml = effLitSum > 0 ? (effDistSum / effLitSum) : null;
+        const avgStr = avgKml !== null ? `${avgKml.toFixed(2)} km/L` : '-- km/L';
+        const lastStr = lastKml !== null ? `${lastKml.toFixed(2)} km/L` : '-- km/L';
+
+        const elAvg = document.getElementById('fuel-stat-avg');
+        const elDockAvg = document.getElementById('fuel-dock-avg');
+        const elLast = document.getElementById('fuel-stat-last');
+        const elLit = document.getElementById('fuel-stat-liters');
+        const elSpent = document.getElementById('fuel-stat-spent');
+        if (elAvg) elAvg.textContent = avgStr;
+        if (elDockAvg) elDockAvg.textContent = avgStr;
+        if (elLast) elLast.textContent = lastStr;
+        if (elLit) elLit.textContent = `${totalLiters.toFixed(2)} L`;
+        if (elSpent) elSpent.textContent = formatCurrency(totalSpent);
+
+        if (enriched.length === 0) {
+          grid.innerHTML = `
+            <div class="fuel-empty" style="grid-column: 1 / -1;">
+              <div style="font-size: 1.8rem;">⛽</div>
+              <div style="font-weight: 800; color: var(--text-primary);">No refuellings logged for ${escapeHtml(veh.name)}</div>
+              <div style="font-size: 0.78rem;">Tap <strong>+</strong> below to log your first odometer reading &amp; fill-up.</div>
+            </div>
+          `;
+          return;
+        }
+
+        const newestFirst = enriched.slice().reverse();
+        grid.innerHTML = newestFirst.map(e => `
+          <div class="fuel-card" data-fuel-id="${escapeHtml(e.id)}">
+            <div class="fuel-card-head">
+              <span class="fuel-pill">Refuelling</span>
+              <span>at <span class="fuel-head-strong mono">${Math.round(e.odo).toLocaleString('en-US')} km</span></span>
+              <span>on <span class="fuel-head-strong mono">${fmtDotDate(e.date)}</span></span>
+            </div>
+            <div class="fuel-card-body">
+              <div class="fuel-kml-block">
+                <div class="fuel-kml-row">
+                  <span class="fuel-kml-num mono">${e.kml !== null ? e.kml.toFixed(2) : '--'}</span>
+                  <span class="fuel-kml-unit">km/L</span>
+                </div>
+                ${e.grade ? `<span class="fuel-grade-ribbon">${escapeHtml(e.grade)}</span>` : ''}
+              </div>
+              <div class="fuel-metrics mono">
+                <div class="fuel-metric-row"><span class="fuel-dot is-km"></span><span>${e.trip > 0 ? `${Math.round(e.trip).toLocaleString('en-US')} km` : '-- km'}</span></div>
+                <div class="fuel-metric-row"><span class="fuel-dot is-vol"></span><span>${e.lit.toFixed(2)} L</span></div>
+                <div class="fuel-metric-row"><span class="fuel-dot is-php"></span><span>${e.price.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} PHP</span></div>
+                <div class="fuel-metric-row"><span class="fuel-dot is-rate"></span><span>${e.ppl.toFixed(2)} PHP/L</span></div>
+              </div>
+            </div>
+            ${e.note ? `<div class="fuel-card-note">${escapeHtml(e.note)}</div>` : ''}
+          </div>
+        `).join('');
+      };
+
+      const openFuelModal = (id = null) => {
+        editFuelId = id;
+        const entry = id ? (fuelData.entries || []).find(e => e.id === id) : null;
+        if (titleEl) titleEl.textContent = entry ? 'Edit Refuelling' : 'Add Refuelling';
+        if (btnDel) btnDel.style.display = entry ? 'inline-flex' : 'none';
+
+        if (entry) {
+          inpOdo.value = entry.odometer ?? '';
+          inpDate.value = entry.date || getLocalYMD(new Date());
+          inpGrade.value = entry.grade || '';
+          inpLiters.value = entry.liters ?? '';
+          inpPrice.value = entry.totalPrice ?? '';
+          inpPpl.value = entry.pricePerLiter ? Number(entry.pricePerLiter).toFixed(2) : '';
+          inpTrip.value = entry.tripKm ?? '';
+          inpNote.value = entry.note || '';
+          inpFull.checked = entry.fullTank !== false;
+        } else {
+          form.reset();
+          inpDate.value = getLocalYMD(new Date());
+          inpFull.checked = true;
+          const activeId = fuelData.activeVehicleId || 'avanza_2016';
+          const last = (fuelData.entries || [])
+            .filter(e => (e.vehicleId || 'avanza_2016') === activeId)
+            .sort((a, b) => (Number(b.odometer) || 0) - (Number(a.odometer) || 0))[0];
+          inpOdo.placeholder = last ? `Last: ${Math.round(Number(last.odometer) || 0)} km` : 'e.g. 45120';
+          if (last && last.grade) inpGrade.value = last.grade;
+        }
+        modal?.classList.add('is-active');
+        setTimeout(() => inpOdo?.focus(), 40);
+      };
+
+      const closeFuelModal = () => {
+        editFuelId = null;
+        modal?.classList.remove('is-active');
+      };
+
+      // Smart 2-of-3 live calculator (Liters, Total Price, Price/L)
+      let lastEditedFuelFields = [];
+      const markFuelField = (name) => {
+        lastEditedFuelFields = [name, ...lastEditedFuelFields.filter(x => x !== name)].slice(0, 2);
+        const l = parseFloat(inpLiters.value);
+        const p = parseFloat(inpPrice.value);
+        const r = parseFloat(inpPpl.value);
+        const has = (x) => !isNaN(x) && x > 0;
+        const pair = new Set(lastEditedFuelFields);
+        if (pair.has('liters') && pair.has('price') && has(l) && has(p)) {
+          inpPpl.value = (p / l).toFixed(2);
+        } else if (pair.has('liters') && pair.has('ppl') && has(l) && has(r)) {
+          inpPrice.value = (l * r).toFixed(2);
+        } else if (pair.has('price') && pair.has('ppl') && has(p) && has(r)) {
+          inpLiters.value = (p / r).toFixed(2);
+        }
+      };
+      inpLiters?.addEventListener('input', () => markFuelField('liters'));
+      inpPrice?.addEventListener('input', () => markFuelField('price'));
+      inpPpl?.addEventListener('input', () => markFuelField('ppl'));
+
+      document.getElementById('fuel-grade-chips')?.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-grade]');
+        if (chip && inpGrade) inpGrade.value = chip.dataset.grade;
+      });
+
+      document.getElementById('btn-fuel-add')?.addEventListener('click', () => openFuelModal(null));
+      document.getElementById('btn-close-fuel-modal')?.addEventListener('click', closeFuelModal);
+      document.getElementById('btn-cancel-fuel')?.addEventListener('click', closeFuelModal);
+
+      grid.addEventListener('click', (e) => {
+        const card = e.target.closest('.fuel-card[data-fuel-id]');
+        if (card) openFuelModal(card.dataset.fuelId);
+      });
+
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const odo = parseFloat(inpOdo.value);
+        let lit = parseFloat(inpLiters.value);
+        let price = parseFloat(inpPrice.value);
+        let ppl = parseFloat(inpPpl.value);
+        if (isNaN(lit) && !isNaN(price) && !isNaN(ppl) && ppl > 0) lit = price / ppl;
+        if (isNaN(price) && !isNaN(lit) && !isNaN(ppl)) price = lit * ppl;
+        if (isNaN(ppl) && !isNaN(price) && !isNaN(lit) && lit > 0) ppl = price / lit;
+
+        if (isNaN(odo) || odo < 0 || isNaN(lit) || lit <= 0 || isNaN(price) || price < 0) {
+          showToast('Enter a valid odometer, liters, and price.', 'error');
+          return;
+        }
+        const tripVal = parseFloat(inpTrip.value);
+        const rec = {
+          id: editFuelId || ('fuel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          vehicleId: fuelData.activeVehicleId || 'avanza_2016',
+          odometer: Math.round(odo * 100) / 100,
+          date: inpDate.value || getLocalYMD(new Date()),
+          grade: (inpGrade.value || '').trim(),
+          liters: Math.round(lit * 100) / 100,
+          totalPrice: Math.round(price * 100) / 100,
+          pricePerLiter: Math.round((ppl || 0) * 100) / 100,
+          tripKm: (!isNaN(tripVal) && tripVal > 0) ? Math.round(tripVal * 100) / 100 : null,
+          note: (inpNote.value || '').trim(),
+          fullTank: Boolean(inpFull.checked),
+          updatedAt: Date.now()
+        };
+        if (editFuelId) {
+          const idx = fuelData.entries.findIndex(x => x.id === editFuelId);
+          if (idx >= 0) fuelData.entries[idx] = rec;
+          else fuelData.entries.push(rec);
+        } else {
+          fuelData.entries.push(rec);
+        }
+        saveFuel(true);
+        renderFuel();
+        closeFuelModal();
+        showToast(editFuelId ? 'Refuelling updated!' : 'Refuelling logged!', 'success');
+      });
+
+      btnDel?.addEventListener('click', async () => {
+        if (!editFuelId) return;
+        const ok = await showAppConfirm({
+          title: 'Delete Refuelling?',
+          message: 'Remove this fuel log entry?',
+          confirmText: 'Yes, Delete',
+          cancelText: 'Cancel',
+          isDanger: true,
+          icon: 'fa-trash-can'
+        });
+        if (!ok) return;
+        fuelData.entries = fuelData.entries.filter(x => x.id !== editFuelId);
+        saveFuel(true);
+        renderFuel();
+        closeFuelModal();
+        showToast('Refuelling deleted.', 'info');
+      });
+
+      document.getElementById('btn-fuel-export')?.addEventListener('click', () => {
+        const rows = [['Date', 'Odometer (km)', 'Trip (km)', 'Liters', 'Total PHP', 'PHP/L', 'Fuel Grade', 'Full Tank', 'Notes']];
+        (fuelData.entries || []).slice().sort((a, b) => (Number(a.odometer) || 0) - (Number(b.odometer) || 0)).forEach(e => {
+          rows.push([e.date || '', e.odometer ?? '', e.tripKm ?? '', e.liters ?? '', e.totalPrice ?? '', e.pricePerLiter ?? '', `"${String(e.grade || '').replace(/"/g, '""')}"`, e.fullTank !== false ? 'Yes' : 'No', `"${String(e.note || '').replace(/"/g, '""')}"`]);
+        });
+        const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `avanza_2016_fuel_log_${getLocalYMD(new Date())}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      function setFuelMode(on) {
+        on = Boolean(on);
+        if (on && typeof window.setLedMode === 'function' && document.body.classList.contains('is-led-mode')) window.setLedMode(false);
+        if (on && typeof window.setUsageMode === 'function' && document.body.classList.contains('is-usage-mode')) window.setUsageMode(false);
+        document.body.classList.toggle('is-fuel-mode', on);
+        if (btnFuel) btnFuel.hidden = on;
+        const otherActive = document.body.classList.contains('is-led-mode') || document.body.classList.contains('is-usage-mode');
+        if (btnFinance) btnFinance.hidden = !on && !otherActive;
+        if (btnLed) btnLed.hidden = document.body.classList.contains('is-led-mode');
+        if (btnUsage) btnUsage.hidden = document.body.classList.contains('is-usage-mode');
+        if (triggerEmoji && !otherActive) {
+          triggerEmoji.textContent = on ? '⛽' : '💵';
+        }
+        try {
+          const hash = on ? '#fuel' : (document.body.classList.contains('is-led-mode') ? '#led' : (document.body.classList.contains('is-usage-mode') ? '#usage' : location.pathname + location.search));
+          history.replaceState(null, '', hash);
+        } catch (_) {}
+        if (typeof window.closeBrandNavPopup === 'function') window.closeBrandNavPopup();
+        if (on) renderFuel();
+      }
+      window.setFuelMode = setFuelMode;
+      if (btnFuel) btnFuel.addEventListener('click', (e) => { e.stopPropagation(); setFuelMode(true); });
+      if (btnFinance) btnFinance.addEventListener('click', () => { if (document.body.classList.contains('is-fuel-mode')) setFuelMode(false); });
+
+      if (location.hash === '#fuel') setFuelMode(true);
     }
 
     // ==========================================================================
@@ -10843,6 +11387,7 @@
         firebaseDb = firebase.database();
         if (typeof window.bindUsageFirebaseSync === 'function') window.bindUsageFirebaseSync();
         if (typeof window.bindLedFirebaseSync === 'function') window.bindLedFirebaseSync();
+        if (typeof window.bindFuelFirebaseSync === 'function') window.bindFuelFirebaseSync();
 
         // Listen for profiles list in cloud
         firebaseDb.ref('tip_grade_calculator/jeycub_finance_profiles_list').on('value', snapshot => {
@@ -11925,6 +12470,7 @@
       initBrandNavPopup();
       initLedBoard();
       initUsageTracker();
+      initFuelLog();
       initProfileModalHandlers();
 
       const btnToggleProjected = document.getElementById('btn-toggle-projected-mode');
