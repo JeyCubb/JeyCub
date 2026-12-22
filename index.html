@@ -5575,27 +5575,9 @@
             <input type="number" step="any" inputmode="decimal" id="fuel-input-liters" class="form-input mono" placeholder="Auto-calculated" autocomplete="off" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="fuel-input-trip">Trip km (optional)</label>
-            <input type="number" step="any" inputmode="decimal" id="fuel-input-trip" class="form-input mono" placeholder="Auto from mileage" autocomplete="off" />
+            <label class="form-label" for="fuel-input-grade">Station &amp; Fuel Grade</label>
+            <input type="text" id="fuel-input-grade" class="form-input" placeholder="e.g. Shell V-Power" autocomplete="off" />
           </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="fuel-input-grade">Station &amp; Fuel Grade</label>
-          <input type="text" id="fuel-input-grade" class="form-input" placeholder="e.g. Shell V-Power" autocomplete="off" />
-          <div class="fuel-chips" id="fuel-grade-chips">
-            <button type="button" class="fuel-chip" data-grade="Shell V-Power">Shell V-Power</button>
-            <button type="button" class="fuel-chip" data-grade="Shell FuelSave">Shell FuelSave</button>
-            <button type="button" class="fuel-chip" data-grade="Petron XCS">Petron XCS</button>
-            <button type="button" class="fuel-chip" data-grade="Petron Blaze">Petron Blaze</button>
-            <button type="button" class="fuel-chip" data-grade="Seaoil 97">Seaoil 97</button>
-            <button type="button" class="fuel-chip" data-grade="Caltex Silver">Caltex Silver</button>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="fuel-input-note">Notes (optional)</label>
-          <input type="text" id="fuel-input-note" class="form-input" placeholder="City / Highway / AC..." autocomplete="off" />
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 0.4rem;">
@@ -11765,7 +11747,7 @@
         let price = parseFloat(inpPrice.value);
         let ppl = parseFloat(inpPpl.value);
         if (isNaN(lit) && !isNaN(price) && !isNaN(ppl) && ppl > 0) lit = price / ppl;
-        const tripVal = parseFloat(inpTrip.value);
+        const tripVal = inpTrip ? parseFloat(inpTrip.value) : NaN;
         const activeId = fuelData.activeVehicleId || 'avanza_2016';
         const tempId = editFuelId || '__fuel_preview__';
         const draft = {
@@ -11806,8 +11788,8 @@
           inpLiters.value = entry.liters ?? '';
           inpPrice.value = entry.totalPrice ?? '';
           inpPpl.value = entry.pricePerLiter ? Number(entry.pricePerLiter).toFixed(2) : '';
-          inpTrip.value = entry.tripKm ?? '';
-          inpNote.value = entry.note || '';
+          if (inpTrip) inpTrip.value = entry.tripKm ?? '';
+          if (inpNote) inpNote.value = entry.note || '';
           inpFull.checked = entry.fullTank !== false;
           if (inpReset) inpReset.checked = Boolean(entry.resetBaseline);
           if (inpIgnoreAuto) inpIgnoreAuto.checked = Boolean(entry.ignoreAutoGap);
@@ -11889,7 +11871,7 @@
           showToast('Enter a valid odometer, liters, and price.', 'error');
           return;
         }
-        const tripVal = parseFloat(inpTrip.value);
+        const tripVal = inpTrip ? parseFloat(inpTrip.value) : NaN;
         const rec = {
           id: editFuelId || ('fuel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
           vehicleId: fuelData.activeVehicleId || 'avanza_2016',
@@ -11901,7 +11883,7 @@
           pricePerLiter: Math.round((ppl || 0) * 100) / 100,
           tripKm: (!isNaN(tripVal) && tripVal > 0) ? Math.round(tripVal * 100) / 100 : null,
           barsBefore: selectedBars,
-          note: (inpNote.value || '').trim(),
+          note: (inpNote?.value || '').trim(),
           fullTank: Boolean(inpFull.checked),
           resetBaseline: Boolean(inpReset?.checked),
           ignoreAutoGap: Boolean(inpIgnoreAuto?.checked),
