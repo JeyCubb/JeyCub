@@ -5513,8 +5513,12 @@
             <input type="number" step="any" inputmode="decimal" id="fuel-input-odo" class="form-input mono" placeholder="e.g. 45120" required autocomplete="off" />
           </div>
           <div class="form-group">
-            <label class="form-label" for="fuel-input-date">Date</label>
-            <input type="date" id="fuel-input-date" class="form-input mono" required />
+            <label class="form-label" for="fuel-datetime-trigger">Date &amp; Time</label>
+            <input type="hidden" id="fuel-input-date" />
+            <button type="button" id="fuel-datetime-trigger" class="form-input dt-trigger-btn" aria-haspopup="dialog">
+              <span id="fuel-datetime-display" class="mono">--/--/---- --:-- --</span>
+              <i class="fa-regular fa-calendar dt-trigger-icon"></i>
+            </button>
           </div>
         </div>
 
@@ -8937,8 +8941,12 @@
         }
       };
 
+      let activeTargetInput = hiddenInput;
+      let activeOnApply = syncDatetimeTriggerDisplay;
+
       const openPicker = () => {
-        const parsed = hiddenInput.value ? new Date(hiddenInput.value) : new Date();
+        const val = activeTargetInput ? activeTargetInput.value : '';
+        const parsed = val ? new Date(val) : new Date();
         const d = isNaN(parsed.getTime()) ? new Date() : parsed;
         const h24 = d.getHours();
         state = {
@@ -9193,14 +9201,25 @@
         const dd = String(state.selDay).padStart(2, '0');
         const hh = String(h24).padStart(2, '0');
         const min = String(state.minute).padStart(2, '0');
-        hiddenInput.value = `${yyyy}-${mm}-${dd}T${hh}:${min}`;
-        syncDatetimeTriggerDisplay();
+        if (activeTargetInput) {
+          activeTargetInput.value = `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+        }
+        if (typeof activeOnApply === 'function') activeOnApply();
         closePicker();
       });
 
       btnCancel.addEventListener('click', closePicker);
       btnClose.addEventListener('click', closePicker);
-      triggerBtn.addEventListener('click', openPicker);
+      triggerBtn.addEventListener('click', () => {
+        activeTargetInput = hiddenInput;
+        activeOnApply = syncDatetimeTriggerDisplay;
+        openPicker();
+      });
+      window.openCustomDatetimePickerFor = function(targetInput, onApply) {
+        activeTargetInput = targetInput || hiddenInput;
+        activeOnApply = onApply || syncDatetimeTriggerDisplay;
+        openPicker();
+      };
 
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && modal.classList.contains('is-active')) {
@@ -11139,11 +11158,44 @@
       };
       if (firebaseDb) window.bindFuelFirebaseSync();
 
-      const fmtDotDate = (ymd) => {
-        if (!ymd) return '--';
-        const parts = String(ymd).split('-');
+      const fmtDotDate = (val) => {
+        if (!val) return '--';
+        const ymd = String(val).slice(0, 10);
+        const parts = ymd.split('-');
         return parts.length === 3 ? `${parts[1]}.${parts[2]}.${parts[0]}` : ymd;
       };
+
+      const getNowLocalDatetimeStr = (presetYmd = null) => {
+        const now = new Date();
+        const ymd = presetYmd ? String(presetYmd).slice(0, 10) : getLocalYMD(now);
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        return `${ymd}T${hh}:${mm}`;
+      };
+
+      const syncFuelDatetimeDisplay = () => {
+        const displayEl = document.getElementById('fuel-datetime-display');
+        if (!inpDate || !displayEl) return;
+        const raw = inpDate.value;
+        if (!raw) { displayEl.textContent = '--/--/---- --:-- --'; return; }
+        const parsed = new Date(raw.length === 10 ? `${raw}T00:00` : raw);
+        if (isNaN(parsed.getTime())) { displayEl.textContent = raw; return; }
+        const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        let h = parsed.getHours();
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        const min = String(parsed.getMinutes()).padStart(2, '0');
+        displayEl.textContent = `${SHORT_MONTHS[parsed.getMonth()]} ${parsed.getDate()}, ${parsed.getFullYear()} ${h}:${min} ${ampm}`;
+      };
+
+      document.getElementById('fuel-datetime-trigger')?.addEventListener('click', () => {
+        if (typeof window.openCustomDatetimePickerFor === 'function') {
+          window.openCustomDatetimePickerFor(inpDate, () => {
+            syncFuelDatetimeDisplay();
+            updateFuelGapPreview();
+          });
+        }
+      });
 
       const FUEL_MAX_SINGLE_TANK_KM = 720; // 2016 Avanza 45L tank max realistic single-tank range
       const FUEL_MAX_KML = 21;             // Physical upper ceiling for 2016 Avanza (1.3/1.5)
@@ -11188,7 +11240,7 @@
           const prevOdo = prev ? (Number(prev.odometer) || 0) : null;
           const odoJump = prevOdo !== null ? (odo - prevOdo) : 0;
           const daysDiff = (prev && prev.date && e.date)
-            ? Math.round((new Date(e.date + 'T00:00:00') - new Date(prev.date + 'T00:00:00')) / 86400000)
+            ? Math.round((new Date(String(e.date).slice(0, 10) + 'T00:00:00') - new Date(String(prev.date).slice(0, 10) + 'T00:00:00')) / 86400000)
             : 0;
 
           const activeStartOdo = (chainStartOdo !== null) ? chainStartOdo : prevOdo;
@@ -11764,7 +11816,8 @@
 
         if (entry) {
           inpOdo.value = entry.odometer ?? '';
-          inpDate.value = entry.date || getLocalYMD(new Date());
+          const rawD = entry.date || '';
+          inpDate.value = rawD.includes('T') ? rawD.slice(0, 16) : getNowLocalDatetimeStr(rawD || null);
           inpGrade.value = entry.grade || '';
           inpLiters.value = entry.liters ?? '';
           inpPrice.value = entry.totalPrice ?? '';
@@ -11777,7 +11830,7 @@
           renderGaugeBars(entry.barsBefore ?? 0);
         } else {
           form.reset();
-          inpDate.value = presetDate || getLocalYMD(new Date());
+          inpDate.value = getNowLocalDatetimeStr(presetDate);
           inpFull.checked = true;
           if (inpReset) inpReset.checked = false;
           if (inpIgnoreAuto) inpIgnoreAuto.checked = false;
@@ -11789,6 +11842,7 @@
           inpOdo.placeholder = last ? `Last: ${Math.round(Number(last.odometer) || 0)} km` : 'e.g. 45120';
           if (last && last.grade) inpGrade.value = last.grade;
         }
+        syncFuelDatetimeDisplay();
         updateFuelGapPreview();
         modal?.classList.add('is-active');
         setTimeout(() => inpOdo?.focus(), 40);
