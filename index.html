@@ -4154,6 +4154,17 @@
           <div class="wallet-amount mono" id="wallet-val-utang">₱0</div>
           <div class="wallet-label-hint">Utang Balance Left</div>
         </div>
+
+        <!-- Projected (visible only in Projected Mode) -->
+        <div class="wallet-card" id="wallet-card-projected" data-wallet="projected" onclick="editProjectedOverallMoney()" title="Click to adjust Projected Target" style="display: none;">
+          <div class="wallet-top">
+            <span class="wallet-brand">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Projected
+            </span>
+          </div>
+          <div class="wallet-amount mono" id="wallet-val-projected">₱0</div>
+          <div class="wallet-label-hint">Projected Net Change</div>
+        </div>
       </div>
     </section>
 
@@ -5796,7 +5807,6 @@
       const projTotal = projWallets.cash + projWallets.maribank + projWallets.bdo + projWallets.gcash + projWallets.utang + projCustomSum;
       const netDiff = projTotal - totalLiquid;
 
-      const activeWallets = isProjectedMode ? projWallets : wallets;
       const displayTotal = isProjectedMode ? projTotal : totalLiquid;
 
       const elCash = document.getElementById('wallet-val-cash');
@@ -5804,6 +5814,8 @@
       const elBdo = document.getElementById('wallet-val-bdo');
       const elGcash = document.getElementById('wallet-val-gcash');
       const elUtang = document.getElementById('wallet-val-utang');
+      const elProjectedCard = document.getElementById('wallet-card-projected');
+      const elProjectedVal = document.getElementById('wallet-val-projected');
       const elTotal = document.getElementById('wallet-total-sum');
       const elHeroLiquid = document.getElementById('hero-total-liquid');
       const elHeroCard = document.getElementById('hero-overview-card');
@@ -5814,15 +5826,20 @@
       const btnToggleProjected = document.getElementById('btn-toggle-projected-mode');
       const btnOpenExpText = document.getElementById('btn-open-expense-text');
 
-      if (elCash) hcSetOdometer(elCash, formatCurrency(activeWallets.cash));
-      if (elMari) hcSetOdometer(elMari, formatCurrency(activeWallets.maribank));
-      if (elBdo) hcSetOdometer(elBdo, formatCurrency(activeWallets.bdo));
-      if (elGcash) hcSetOdometer(elGcash, formatCurrency(activeWallets.gcash));
-      if (elUtang) hcSetOdometer(elUtang, formatCurrency(activeWallets.utang));
+      if (elCash) hcSetOdometer(elCash, formatCurrency(wallets.cash));
+      if (elMari) hcSetOdometer(elMari, formatCurrency(wallets.maribank));
+      if (elBdo) hcSetOdometer(elBdo, formatCurrency(wallets.bdo));
+      if (elGcash) hcSetOdometer(elGcash, formatCurrency(wallets.gcash));
+      if (elUtang) hcSetOdometer(elUtang, formatCurrency(wallets.utang));
       customList.forEach(cw => {
         const elCustom = document.getElementById(`wallet-val-${cw.key}`);
-        if (elCustom) hcSetOdometer(elCustom, formatCurrency(activeWallets[cw.key] !== undefined ? activeWallets[cw.key] : (wallets[cw.key] || 0)));
+        if (elCustom) hcSetOdometer(elCustom, formatCurrency(wallets[cw.key] || 0));
       });
+      if (elProjectedCard) elProjectedCard.style.display = isProjectedMode ? '' : 'none';
+      if (elProjectedVal) {
+        const projText = (netDiff > 0 ? '+' : '') + formatCurrency(netDiff);
+        hcSetOdometer(elProjectedVal, projText);
+      }
       if (elTotal) hcSetOdometer(elTotal, formatCurrency(displayTotal));
       if (elHeroLiquid) hcSetOdometer(elHeroLiquid, formatCurrency(displayTotal));
 
