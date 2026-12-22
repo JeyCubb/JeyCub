@@ -39,16 +39,21 @@
         return;
       }
 
-      // 2. Identify scrollable container (e.g. timeline, time picker column, dropdown menu, or modal body)
-      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-grid-scroll, .usage-app');
-      if (!scrollable) {
-        // Any drag on headers, cards, buttons, or page background is blocked
-        e.preventDefault();
-        return;
+      // 2. Walk up ancestors to find an actually scrollable container
+      const scrollSelector = '.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-weeks-viewport, .calendar-grid-scroll, .usage-app';
+      let canScroll = false;
+      let node = e.target;
+      while (node && node !== document.documentElement) {
+        if (node.matches && node.matches(scrollSelector)) {
+          if (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1) {
+            canScroll = true;
+            break;
+          }
+        }
+        node = node.parentElement;
       }
-
-      // 3. If the container does not have overflowing content, block drag bounce
-      if (scrollable.scrollHeight <= scrollable.clientHeight) {
+      if (!canScroll) {
+        // Any drag on headers, cards, buttons, or non-overflowing areas is blocked
         e.preventDefault();
         return;
       }
@@ -57,9 +62,20 @@
 
     // Block wheel bouncing on non-overflowing elements
     document.addEventListener('wheel', function(e) {
-      if (e.target.closest('.calendar-grid-scroll')) return;
-      const scrollable = e.target.closest('.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .usage-app');
-      if (!scrollable || scrollable.scrollHeight <= scrollable.clientHeight) {
+      if (e.target.closest('.calendar-weeks-viewport, .calendar-grid-scroll')) return;
+      const scrollSelector = '.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .usage-app';
+      let canScroll = false;
+      let node = e.target;
+      while (node && node !== document.documentElement) {
+        if (node.matches && node.matches(scrollSelector)) {
+          if (node.scrollHeight > node.clientHeight + 1) {
+            canScroll = true;
+            break;
+          }
+        }
+        node = node.parentElement;
+      }
+      if (!canScroll) {
         e.preventDefault();
       }
     }, { passive: false });
@@ -1572,12 +1588,34 @@
         max-width: 132px !important;
       }
     }
-    body.is-wide-mode.is-calendar-scrolled .wallets-section,
-    body.is-wide-mode.is-calendar-scrolled .calendar-weekdays {
-      display: none !important;
+    @media (orientation: landscape) {
+      body.is-wide-mode .wallets-section {
+        transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.22s ease,
+                    padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-width 0.28s ease;
+      }
+      body.is-wide-mode.is-calendar-scrolled .wallets-section {
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        border-width: 0 !important;
+        opacity: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+      }
+    }
+    body.is-wide-mode .bottom-panel {
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
     body.is-wide-mode.is-calendar-scrolled.is-calendar-scrolling .bottom-panel {
-      display: none !important;
+      opacity: 0.14;
+      transform: translateY(6px);
+      pointer-events: none;
     }
     .bottom-panel-inner .hero-completion-stat {
       margin-left: auto;
@@ -1596,8 +1634,9 @@
       gap: 0.5rem !important;
     }
 
-    /* Calendar View (Stardew-style 7-column Sunday-first grid) */
+    /* Calendar View (Continuous native-scroll 7-column Sunday-first grid) */
     .calendar-view-wrap {
+      position: relative;
       display: flex;
       flex-direction: column;
       flex: 1 1 0;
@@ -1664,7 +1703,8 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      overflow: auto;
+      overflow-x: auto;
+      overflow-y: hidden;
       scrollbar-width: none;
       -ms-overflow-style: none;
       border: 1px solid var(--border-color);
@@ -1681,6 +1721,7 @@
       flex-direction: column;
       flex: 1 1 0;
       min-height: 0;
+      height: 100%;
       min-width: 680px;
     }
     .calendar-weekdays {
@@ -1689,6 +1730,7 @@
       background: var(--bg-card);
       border-bottom: 1px solid var(--border-color);
       flex-shrink: 0;
+      z-index: 6;
     }
     .calendar-weekday {
       text-align: center;
@@ -1697,6 +1739,145 @@
       letter-spacing: 0.06em;
       color: var(--text-muted);
       padding: 0.28rem 0.25rem;
+    }
+    .calendar-active-month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-input);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.16rem 0.48rem;
+      flex-shrink: 0;
+      z-index: 5;
+    }
+    .calendar-active-month-text {
+      color: var(--accent-primary);
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: opacity 0.18s ease, filter 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes hcMonthCrossfade {
+      0% { opacity: 0; filter: blur(3px); transform: translateY(3px); }
+      100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+    }
+    .calendar-active-month-text.is-updating {
+      animation: hcMonthCrossfade 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .calendar-weeks-viewport {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      scroll-snap-type: y proximity;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      background: var(--border-color);
+      will-change: scroll-position;
+    }
+    .calendar-weeks-viewport::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    .calendar-week-row {
+      flex: 0 0 var(--cal-row-h, 20%);
+      height: var(--cal-row-h, 20%);
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      scroll-snap-align: start;
+      border-bottom: 1px solid var(--border-color);
+      box-sizing: border-box;
+      background: var(--border-color);
+    }
+    .calendar-week-row.is-month-start-row > .calendar-week-month-divider {
+      border-top: 2px solid var(--accent-primary);
+    }
+    .calendar-week-cells {
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-color);
+    }
+    .calendar-return-today-pill {
+      position: absolute;
+      right: 0.7rem;
+      bottom: 0.7rem;
+      z-index: 15;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.36rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid rgba(249, 115, 22, 0.48);
+      background: rgba(24, 19, 16, 0.86);
+      color: var(--accent-primary);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      transform: translateY(10px) scale(0.88);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, color 0.16s ease;
+    }
+    [data-theme="light"] .calendar-return-today-pill {
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+    }
+    .calendar-return-today-pill.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .calendar-return-today-pill:hover {
+      background: var(--accent-primary);
+      color: #ffffff;
+    }
+    .calendar-return-today-pill:active {
+      transform: scale(0.95);
+    }
+    @keyframes hcCalRubberTop {
+      0% { transform: translate3d(0, 0, 0); }
+      35% { transform: translate3d(0, 14px, 0); }
+      72% { transform: translate3d(0, -3px, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+    @keyframes hcCalRubberBottom {
+      0% { transform: translate3d(0, 0, 0); }
+      35% { transform: translate3d(0, -14px, 0); }
+      72% { transform: translate3d(0, 3px, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+    .calendar-weeks-viewport.hc-rubber-top {
+      animation: hcCalRubberTop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .calendar-weeks-viewport.hc-rubber-bottom {
+      animation: hcCalRubberBottom 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (max-width: 680px), (max-height: 540px) {
+      .calendar-week-row {
+        min-height: 46px;
+      }
+      .calendar-active-month-bar {
+        padding: 0.1rem 0.28rem;
+      }
+      .calendar-active-month-text {
+        font-size: 0.54rem;
+      }
     }
     .calendar-days-grid {
       display: grid;
@@ -6031,23 +6212,35 @@
     }
 
     let calendarCenterWeekOffset = 0;
+    let calendarSavedFractionalTopWeek = null;
     let calScrollIdleTimer = 0;
-    let calTouchLastX = 0;
-    let calTouchLastY = 0;
-    let calTouchAcc = 0;
+    let calResizeObserver = null;
+    let calLastRubberAt = 0;
 
     window.changeCalendarMonth = function(delta) {
+      const vp = document.getElementById('calendar-weeks-viewport');
+      if (vp) {
+        const rowH = parseFloat(vp.style.getPropertyValue('--cal-row-h')) || (vp.clientHeight / 5) || 120;
+        const targetTop = Math.max(0, Math.min(vp.scrollHeight - vp.clientHeight, vp.scrollTop + delta * rowH));
+        vp.scrollTo({ top: targetTop, behavior: hcReducedMotion() ? 'auto' : 'smooth' });
+        return;
+      }
       calendarCenterWeekOffset += delta;
-      document.body.classList.add('is-calendar-scrolling');
-      clearTimeout(calScrollIdleTimer);
-      calScrollIdleTimer = setTimeout(() => {
-        document.body.classList.remove('is-calendar-scrolling');
-      }, 1000);
       renderExpensesTimeline();
     };
 
     window.resetCalendarToToday = function() {
       calendarCenterWeekOffset = 0;
+      calendarSavedFractionalTopWeek = null;
+      const vp = document.getElementById('calendar-weeks-viewport');
+      if (vp && vp.dataset.todayTopIdx !== undefined) {
+        const rowH = parseFloat(vp.style.getPropertyValue('--cal-row-h')) || (vp.clientHeight / 5) || 120;
+        const targetTop = Number(vp.dataset.todayTopIdx) * rowH;
+        vp.scrollTo({ top: targetTop, behavior: hcReducedMotion() ? 'auto' : 'smooth' });
+        const todayPill = document.getElementById('btn-cal-return-today');
+        if (todayPill) hcTriggerSquash(todayPill);
+        return;
+      }
       renderExpensesTimeline();
     };
 
@@ -6064,6 +6257,19 @@
     };
 
     function renderCalendarView(container, items) {
+      // Preserve current scroll position as a fractional week index across re-renders
+      const prevVp = container.querySelector('#calendar-weeks-viewport');
+      if (prevVp && prevVp.dataset.firstWeekOffset !== undefined) {
+        const prevRowH = parseFloat(prevVp.style.getPropertyValue('--cal-row-h')) || (prevVp.clientHeight / 5) || 120;
+        if (prevRowH > 0) {
+          calendarSavedFractionalTopWeek = Number(prevVp.dataset.firstWeekOffset) + (prevVp.scrollTop / prevRowH);
+        }
+      }
+      if (calResizeObserver) {
+        try { calResizeObserver.disconnect(); } catch (_) {}
+        calResizeObserver = null;
+      }
+
       const itemsByYmd = new Map();
       items.forEach(item => {
         const ymd = getLocalYMD(item.date) || (item.date ? String(item.date).slice(0, 10) : '');
@@ -6096,78 +6302,65 @@
           maxAllowedOffset = Math.max(0, Math.round((maxSun - currentWeekSunday) / (7 * 86400000)));
         }
       }
-      calendarCenterWeekOffset = Math.max(minAllowedOffset, Math.min(maxAllowedOffset, calendarCenterWeekOffset));
-      document.body.classList.toggle('is-calendar-scrolled', calendarCenterWeekOffset !== 0);
 
-      const centerWeekSunday = new Date(
-        currentWeekSunday.getFullYear(),
-        currentWeekSunday.getMonth(),
-        currentWeekSunday.getDate() + (calendarCenterWeekOffset * 7)
-      );
-      // 5 rows total, with centerWeekSunday in the middle (row index 2: 2 weeks before, 2 weeks after)
-      const startDate = new Date(
-        centerWeekSunday.getFullYear(),
-        centerWeekSunday.getMonth(),
-        centerWeekSunday.getDate() - 14
-      );
-      const endDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 34);
-      const startRangeStr = startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      const endRangeStr = endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-      const monthLabel = `${startRangeStr} – ${endRangeStr}`;
+      // Clamp total span sensibly (up to ±104 weeks) so DOM always stays silky 120fps
+      minAllowedOffset = Math.max(-104, minAllowedOffset);
+      maxAllowedOffset = Math.min(104, maxAllowedOffset);
+      calendarCenterWeekOffset = Math.max(minAllowedOffset, Math.min(maxAllowedOffset, calendarCenterWeekOffset));
+
+      // Continuous range: 2 weeks before earliest center -> 2 weeks after latest center
+      const firstWeekOffset = minAllowedOffset - 2;
+      const lastWeekOffset = maxAllowedOffset + 2;
+      const totalWeeks = (lastWeekOffset - firstWeekOffset) + 1;
+      const todayTopIdx = Math.max(0, (-2) - firstWeekOffset);
 
       const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-      let cellsHtml = '';
-      const rowTemplates = [];
+      let weeksHtml = '';
       let prevWeekLastMonthKey = null;
+      let initialMonthLabel = '';
 
-      for (let w = 0; w < 5; w++) {
+      for (let idx = 0; idx < totalWeeks; idx++) {
+        const weekOffset = firstWeekOffset + idx;
+        const weekSun = new Date(
+          currentWeekSunday.getFullYear(),
+          currentWeekSunday.getMonth(),
+          currentWeekSunday.getDate() + (weekOffset * 7)
+        );
         const weekDates = [];
         for (let d = 0; d < 7; d++) {
-          weekDates.push(new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + (w * 7) + d));
+          weekDates.push(new Date(weekSun.getFullYear(), weekSun.getMonth(), weekSun.getDate() + d));
         }
 
         const firstDayMatch = weekDates.find(dt => dt.getDate() === 1);
         const sunMonthKey = `${weekDates[0].getFullYear()}-${weekDates[0].getMonth()}`;
+        const sunMonthLabel = weekDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         let monthHeaderText = '';
         let monthStartCol = 1;
         let isMidWeekSplit = false;
+        let isSunMonthStart = false;
 
-        if (w === 0) {
-          if (firstDayMatch && firstDayMatch.getMonth() !== weekDates[0].getMonth()) {
-            monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-            monthStartCol = firstDayMatch.getDay() + 1;
-            isMidWeekSplit = true;
-          } else {
-            monthHeaderText = weekDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-            monthStartCol = 1;
-          }
-        } else if (firstDayMatch && firstDayMatch.getDay() > 0) {
+        if (firstDayMatch && firstDayMatch.getDay() > 0) {
           monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
           monthStartCol = firstDayMatch.getDay() + 1;
           isMidWeekSplit = true;
         } else if (firstDayMatch && firstDayMatch.getDay() === 0) {
           monthHeaderText = firstDayMatch.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
           monthStartCol = 1;
+          isSunMonthStart = idx > 0;
         } else if (prevWeekLastMonthKey && sunMonthKey !== prevWeekLastMonthKey) {
-          monthHeaderText = weekDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          monthHeaderText = sunMonthLabel;
           monthStartCol = 1;
+          isSunMonthStart = idx > 0;
         }
 
-        if (monthHeaderText && !isMidWeekSplit) {
-          cellsHtml += `
-            <div class="calendar-week-month-divider">
-              <span class="calendar-week-month-label" style="grid-column: 1 / -1;">${monthHeaderText}</span>
-            </div>
-          `;
-          rowTemplates.push('auto');
+        if (idx === todayTopIdx) {
+          initialMonthLabel = sunMonthLabel;
         }
-        const isCompactPhone = window.innerHeight <= 540 || window.innerWidth <= 680;
-        const rowMin = isCompactPhone ? (isMidWeekSplit ? 'minmax(48px, 1fr)' : 'minmax(38px, 1fr)') : (isMidWeekSplit ? 'minmax(92px, 1fr)' : 'minmax(72px, 1fr)');
-        rowTemplates.push(rowMin);
 
         const isCurrentWeek = weekDates.some(dt => getLocalYMD(dt) === todayYmd);
         prevWeekLastMonthKey = `${weekDates[6].getFullYear()}-${weekDates[6].getMonth()}`;
 
+        let rowCellsHtml = '';
         for (let d = 0; d < 7; d++) {
           const cellDate = weekDates[d];
           const ymd = getLocalYMD(cellDate);
@@ -6204,17 +6397,15 @@
           if (isMidWeekSplit) {
             const colIndex = d + 1;
             if (colIndex < monthStartCol) {
-              // Old month: cell flush on top, dark separator bar on bottom with orange boundary
-              cellsHtml += `
+              rowCellsHtml += `
                 <div class="calendar-split-col is-old-month">
                   ${cellHtml}
                   <div class="calendar-split-bar"></div>
                 </div>
               `;
             } else {
-              // New month: month header bar on top with orange boundary, cell flush on bottom
               const isStart = colIndex === monthStartCol;
-              cellsHtml += `
+              rowCellsHtml += `
                 <div class="calendar-split-col ${isStart ? 'is-new-month-first' : ''}">
                   <div class="calendar-split-bar is-new-month ${isStart ? 'is-new-month-start' : ''}">${isStart ? monthHeaderText : ''}</div>
                   ${cellHtml}
@@ -6222,9 +6413,24 @@
               `;
             }
           } else {
-            cellsHtml += cellHtml;
+            rowCellsHtml += cellHtml;
           }
         }
+
+        const dividerHtml = isSunMonthStart
+          ? `<div class="calendar-week-month-divider"><span class="calendar-week-month-label" style="grid-column: 1 / -1;">${monthHeaderText}</span></div>`
+          : '';
+
+        weeksHtml += `
+          <div class="calendar-week-row ${isSunMonthStart ? 'is-month-start-row' : ''}" data-week-offset="${weekOffset}" data-month-label="${escapeHtml(sunMonthLabel)}">
+            ${dividerHtml}
+            <div class="calendar-week-cells">${rowCellsHtml}</div>
+          </div>
+        `;
+      }
+
+      if (!initialMonthLabel) {
+        initialMonthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       }
 
       container.innerHTML = `
@@ -6234,65 +6440,136 @@
               <div class="calendar-weekdays">
                 ${weekdays.map(w => `<div class="calendar-weekday">${w}</div>`).join('')}
               </div>
-              <div class="calendar-days-grid" style="grid-template-rows: ${rowTemplates.join(' ')};">
-                ${cellsHtml}
+              <div class="calendar-active-month-bar" id="calendar-active-month-bar">
+                <span class="calendar-active-month-text" id="calendar-active-month-text">${escapeHtml(initialMonthLabel)}</span>
+              </div>
+              <div class="calendar-weeks-viewport" id="calendar-weeks-viewport" data-first-week-offset="${firstWeekOffset}" data-today-top-idx="${todayTopIdx}">
+                ${weeksHtml}
               </div>
             </div>
           </div>
+          <button type="button" class="calendar-return-today-pill" id="btn-cal-return-today" onclick="resetCalendarToToday()" title="Scroll back to Today">
+            <i class="fa-solid fa-calendar-day"></i> Today
+          </button>
         </div>
       `;
 
-      const calScroll = container.querySelector('.calendar-grid-scroll');
-      if (calScroll) {
-        let wheelAcc = 0;
-        let lastWheelAt = 0;
-        calScroll.addEventListener('wheel', (e) => {
-          if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-          const dayItems = e.target.closest('.calendar-day-items');
-          if (dayItems && dayItems.scrollHeight > dayItems.clientHeight) {
-            const atTop = dayItems.scrollTop <= 0 && e.deltaY < 0;
-            const atBottom = Math.ceil(dayItems.scrollTop + dayItems.clientHeight) >= dayItems.scrollHeight && e.deltaY > 0;
-            if (!atTop && !atBottom) return;
-          }
-          e.preventDefault();
-          const nowTs = Date.now();
-          if (nowTs - lastWheelAt > 180) wheelAcc = 0;
-          lastWheelAt = nowTs;
-          wheelAcc += e.deltaY;
-          if (Math.abs(wheelAcc) >= 50) {
-            const step = wheelAcc > 0 ? 1 : -1;
-            wheelAcc = 0;
-            changeCalendarMonth(step);
-          }
-        }, { passive: false });
+      const vp = container.querySelector('#calendar-weeks-viewport');
+      const monthTextEl = container.querySelector('#calendar-active-month-text');
+      const todayPillEl = container.querySelector('#btn-cal-return-today');
+      if (!vp) return;
 
-        calScroll.addEventListener('touchstart', (e) => {
-          if (e.touches && e.touches.length === 1) {
-            calTouchLastX = e.touches[0].clientX;
-            calTouchLastY = e.touches[0].clientY;
-            calTouchAcc = 0;
-          }
-        }, { passive: true });
-        calScroll.addEventListener('touchmove', (e) => {
-          if (!e.touches || e.touches.length !== 1) return;
-          const dayItems = e.target.closest('.calendar-day-items');
-          if (dayItems && dayItems.scrollHeight > dayItems.clientHeight) return;
-          const curX = e.touches[0].clientX;
-          const curY = e.touches[0].clientY;
-          const dx = curX - calTouchLastX;
-          const dy = curY - calTouchLastY;
-          calTouchLastX = curX;
-          calTouchLastY = curY;
-          if (Math.abs(dy) > Math.abs(dx)) {
-            calTouchAcc += -dy;
-            if (Math.abs(calTouchAcc) >= 38) {
-              const step = calTouchAcc > 0 ? 1 : -1;
-              calTouchAcc = 0;
-              changeCalendarMonth(step);
+      const weekRowEls = Array.from(vp.querySelectorAll('.calendar-week-row'));
+      let currentRowH = 120;
+
+      const syncRowHeight = (restorePos = false) => {
+        const vpH = vp.clientHeight;
+        if (!vpH) return;
+        const isCompact = window.innerHeight <= 540 || window.innerWidth <= 680;
+        const minH = isCompact ? 46 : 76;
+        const nextRowH = Math.max(minH, vpH / 5);
+        const prevRowH = currentRowH;
+        const fracTop = restorePos && prevRowH > 0 ? (vp.scrollTop / prevRowH) : null;
+        currentRowH = nextRowH;
+        vp.style.setProperty('--cal-row-h', `${nextRowH.toFixed(2)}px`);
+        if (fracTop !== null) {
+          vp.scrollTop = fracTop * nextRowH;
+        }
+      };
+
+      const syncScrollState = (markActiveScrolling = false) => {
+        if (!currentRowH) return;
+        const topIdxFloat = vp.scrollTop / currentRowH;
+        const topIdx = Math.max(0, Math.min(weekRowEls.length - 1, Math.round(topIdxFloat)));
+        const topWeekOffset = firstWeekOffset + topIdx;
+        calendarCenterWeekOffset = topWeekOffset + 2;
+        calendarSavedFractionalTopWeek = firstWeekOffset + topIdxFloat;
+
+        const todayScrollTop = todayTopIdx * currentRowH;
+        const distFromToday = Math.abs(vp.scrollTop - todayScrollTop);
+        const isOffToday = distFromToday > currentRowH * 0.45;
+        document.body.classList.toggle('is-calendar-scrolled', isOffToday);
+
+        if (todayPillEl) {
+          todayPillEl.classList.toggle('is-visible', distFromToday > currentRowH * 1.4);
+        }
+
+        const activeRow = weekRowEls[topIdx];
+        if (activeRow && monthTextEl) {
+          const nextMonth = activeRow.getAttribute('data-month-label') || '';
+          if (nextMonth && monthTextEl.textContent !== nextMonth) {
+            monthTextEl.textContent = nextMonth;
+            if (!hcReducedMotion()) {
+              monthTextEl.classList.remove('is-updating');
+              void monthTextEl.offsetWidth;
+              monthTextEl.classList.add('is-updating');
             }
           }
-        }, { passive: true });
+        }
+
+        if (markActiveScrolling) {
+          document.body.classList.add('is-calendar-scrolling');
+          clearTimeout(calScrollIdleTimer);
+          calScrollIdleTimer = setTimeout(() => {
+            document.body.classList.remove('is-calendar-scrolling');
+          }, 750);
+        }
+      };
+
+      // Initial sizing & scroll positioning (instant, no flicker)
+      syncRowHeight(false);
+      const targetTopIdxFloat = calendarSavedFractionalTopWeek !== null
+        ? (calendarSavedFractionalTopWeek - firstWeekOffset)
+        : (calendarCenterWeekOffset - 2 - firstWeekOffset);
+      const clampedIdxFloat = Math.max(0, Math.min(Math.max(0, totalWeeks - 5), targetTopIdxFloat));
+      vp.scrollTop = clampedIdxFloat * currentRowH;
+      syncScrollState(false);
+
+      // Re-sync cleanly once layout settles & on viewport resizes
+      requestAnimationFrame(() => {
+        syncRowHeight(false);
+        vp.scrollTop = clampedIdxFloat * currentRowH;
+        syncScrollState(false);
+      });
+
+      if (typeof ResizeObserver === 'function') {
+        calResizeObserver = new ResizeObserver(() => {
+          syncRowHeight(true);
+        });
+        calResizeObserver.observe(vp);
       }
+
+      let scrollRaf = 0;
+      vp.addEventListener('scroll', () => {
+        if (scrollRaf) return;
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = 0;
+          syncScrollState(true);
+        });
+      }, { passive: true });
+
+      // Desktop boundary rubber-band polish when wheeling past earliest/latest week
+      vp.addEventListener('wheel', (e) => {
+        if (hcReducedMotion() || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+        const dayItems = e.target.closest('.calendar-day-items');
+        if (dayItems && dayItems.scrollHeight > dayItems.clientHeight + 1) return;
+        const maxScroll = Math.max(0, vp.scrollHeight - vp.clientHeight);
+        const nowTs = Date.now();
+        if (nowTs - calLastRubberAt < 420) return;
+        if (e.deltaY < -8 && vp.scrollTop <= 1) {
+          calLastRubberAt = nowTs;
+          vp.classList.remove('hc-rubber-top', 'hc-rubber-bottom');
+          void vp.offsetWidth;
+          vp.classList.add('hc-rubber-top');
+          setTimeout(() => vp.classList.remove('hc-rubber-top'), 380);
+        } else if (e.deltaY > 8 && vp.scrollTop >= maxScroll - 1) {
+          calLastRubberAt = nowTs;
+          vp.classList.remove('hc-rubber-top', 'hc-rubber-bottom');
+          void vp.offsetWidth;
+          vp.classList.add('hc-rubber-bottom');
+          setTimeout(() => vp.classList.remove('hc-rubber-bottom'), 380);
+        }
+      }, { passive: true });
     }
 
     function renderExpenseRow(item) {
@@ -11657,7 +11934,7 @@
       const btnToggleWide = document.getElementById('btn-toggle-wide-mode');
       const applyWideMode = (enabled) => {
         document.body.classList.toggle('is-wide-mode', enabled);
-        if (!enabled) document.body.classList.remove('is-calendar-scrolled');
+        if (!enabled) document.body.classList.remove('is-calendar-scrolled', 'is-calendar-scrolling');
         if (btnToggleWide) {
           btnToggleWide.classList.toggle('is-active', enabled);
           btnToggleWide.setAttribute('aria-pressed', enabled ? 'true' : 'false');
