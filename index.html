@@ -3779,17 +3779,20 @@
       from { --hc-hold-deg: 0deg; }
       to { --hc-hold-deg: 360deg; }
     }
-    #theme-toggle {
+    #theme-toggle,
+    #btn-fuel-theme {
       position: relative;
     }
-    #theme-toggle.is-holding-theme {
+    #theme-toggle.is-holding-theme,
+    #btn-fuel-theme.is-holding-theme {
       transform: scale(0.90);
       border-color: var(--accent-primary) !important;
       box-shadow: 0 0 18px rgba(249, 115, 22, 0.55) !important;
       background: rgba(249, 115, 22, 0.16) !important;
       transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background 0.25s ease;
     }
-    #theme-toggle.is-holding-theme::after {
+    #theme-toggle.is-holding-theme::after,
+    #btn-fuel-theme.is-holding-theme::after {
       content: '';
       position: absolute;
       inset: -4px;
@@ -4138,6 +4141,15 @@
     .fuel-card.is-baseline { border-style: dashed; }
     .fuel-gap-alert { display: none; padding: 0.5rem 0.65rem; border-radius: var(--radius-sm); background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.38); color: #fbbf24; font-size: 0.74rem; font-weight: 600; line-height: 1.35; flex-direction: column; gap: 0.35rem; }
     .fuel-gap-alert.is-visible { display: flex; }
+    .fuel-veh-list { display: flex; flex-direction: column; gap: 0.45rem; max-height: 240px; overflow-y: auto; }
+    .fuel-veh-row { display: flex; align-items: center; justify-content: space-between; gap: 0.55rem; padding: 0.55rem 0.7rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease; }
+    .fuel-veh-row:hover { border-color: var(--accent-primary); }
+    .fuel-veh-row.is-active { border-color: var(--accent-primary); background: rgba(249, 115, 22, 0.1); }
+    .fuel-veh-info { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+    .fuel-veh-name { font-size: 0.86rem; font-weight: 700; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fuel-veh-sub { font-size: 0.7rem; color: var(--text-muted); }
+    .fuel-veh-del { border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.12); color: #ef4444; border-radius: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .fuel-veh-del:hover { background: rgba(239, 68, 68, 0.24); }
     .fuel-empty { text-align: center; padding: 2.5rem 1rem; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: var(--radius-md); color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: 0.55rem; }
 
     /* ==========================================================================
@@ -4713,18 +4725,18 @@
       <!-- Fuel Log Bottom Bar (Single ribbon when Fuel Log mode is active) -->
       <div class="fuel-dock-bar" id="fuel-dock-bar">
         <div class="fuel-dock-vehicle" id="fuel-vehicle-badge" title="Toyota Avanza 2016">
-          <span>🚗</span>
+          <span id="fuel-vehicle-icon">🚗</span>
           <span id="fuel-vehicle-name">Toyota Avanza 2016</span>
         </div>
         <div class="fuel-dock-stats">
           <span>Avg: <span class="fuel-dock-avg mono" id="fuel-dock-avg">-- km/L</span></span>
         </div>
         <div class="fuel-dock-actions">
-          <button type="button" id="btn-fuel-add-vehicle" class="dock-btn" title="Add Vehicle" aria-label="Add Vehicle" hidden>
-            <i class="fa-solid fa-car-side"></i>
-          </button>
           <button type="button" id="btn-fuel-add" class="dock-btn" title="Add Refuelling" aria-label="Add Refuelling">
             <i class="fa-solid fa-plus"></i>
+          </button>
+          <button type="button" id="btn-fuel-theme" class="dock-btn theme-toggle" title="Switch Theme (Hold to Switch / Add Vehicle)" aria-label="Switch Theme (Hold to Switch / Add Vehicle)">
+            <i class="fa-solid fa-sun" id="fuel-theme-icon"></i>
           </button>
         </div>
       </div>
@@ -5544,6 +5556,52 @@
   </div>
 
   <!-- ==========================================================================
+       MODAL: VEHICLE SELECTOR / ADD VEHICLE (Hold Fuel Theme Toggle)
+       ========================================================================== -->
+  <div id="modal-fuel-vehicles" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-fuel-veh-title">
+    <div class="modal-dialog" style="max-width: 420px;">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-avatar-icon">
+            <i class="fa-solid fa-car-side"></i>
+          </div>
+          <h3 id="modal-fuel-veh-title" class="modal-title">Vehicles</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-fuel-veh-modal" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" style="gap: 0.75rem;">
+        <div class="fuel-veh-list" id="fuel-veh-list"></div>
+        <form id="form-fuel-add-veh" style="display: flex; flex-direction: column; gap: 0.55rem; border-top: 1px solid var(--border-color); padding-top: 0.65rem;">
+          <div class="form-group">
+            <label class="form-label" for="fuel-veh-name-input">Add Vehicle</label>
+            <input type="text" id="fuel-veh-name-input" class="form-input" placeholder="e.g. Kawasaki Ninja 650" autocomplete="off" required />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="fuel-veh-tank-input">Tank Capacity (L)</label>
+              <input type="number" step="any" inputmode="decimal" id="fuel-veh-tank-input" class="form-input mono" value="45" min="1" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fuel-veh-bars-input">Gauge Bars</label>
+              <input type="number" step="1" inputmode="numeric" id="fuel-veh-bars-input" class="form-input mono" value="8" min="2" max="16" required />
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+            <div class="fuel-chips" id="fuel-veh-icon-chips" style="margin-top: 0;">
+              <button type="button" class="fuel-chip is-selected" data-vicon="🚗">🚗</button>
+              <button type="button" class="fuel-chip" data-vicon="🏍️">🏍️</button>
+              <button type="button" class="fuel-chip" data-vicon="🚙">🚙</button>
+              <button type="button" class="fuel-chip" data-vicon="🛻">🛻</button>
+              <button type="button" class="fuel-chip" data-vicon="🚐">🚐</button>
+            </div>
+            <button type="submit" class="btn-primary" style="padding: 0.48rem 0.9rem; font-size: 0.8rem;">Add Vehicle</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
        APPLICATION LOGIC & EVENT CONTROLLERS
        ========================================================================== -->
   <script>
@@ -5817,6 +5875,16 @@
       }
       if (icon) {
         icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      }
+      const fuelBtn = document.getElementById('btn-fuel-theme');
+      const fuelIcon = document.getElementById('fuel-theme-icon');
+      if (fuelBtn) {
+        const fuelTitle = (theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode') + ' (Hold to Switch / Add Vehicle)';
+        fuelBtn.setAttribute('title', fuelTitle);
+        fuelBtn.setAttribute('aria-label', fuelTitle);
+      }
+      if (fuelIcon) {
+        fuelIcon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
       }
     }
 
@@ -10944,19 +11012,32 @@
 
       const gaugeBarsEl = document.getElementById('fuel-gauge-bars');
       const gaugeMetaEl = document.getElementById('fuel-gauge-meta');
+      const getActiveVehicle = () => {
+        const activeId = fuelData.activeVehicleId || 'avanza_2016';
+        return (fuelData.vehicles || DEFAULT_VEHICLES).find(v => v.id === activeId) || DEFAULT_VEHICLES[0];
+      };
       const renderGaugeBars = (bars) => {
-        selectedBars = Math.max(0, Math.min(TOTAL_BARS, Number(bars) || 0));
+        const veh = getActiveVehicle();
+        const tankL = Number(veh.tankL) || TANK_CAPACITY_L;
+        const totalBars = Math.max(2, Math.min(16, Number(veh.bars) || TOTAL_BARS));
+        selectedBars = Math.max(0, Math.min(totalBars, Number(bars) || 0));
         if (gaugeBarsEl) {
+          if (gaugeBarsEl.children.length !== totalBars) {
+            gaugeBarsEl.style.gridTemplateColumns = `repeat(${totalBars}, 1fr)`;
+            gaugeBarsEl.innerHTML = Array.from({ length: totalBars }, (_, i) =>
+              `<button type="button" class="fuel-gauge-bar" data-bar="${i + 1}" aria-label="${i + 1} of ${totalBars} bars"></button>`
+            ).join('');
+          }
           gaugeBarsEl.querySelectorAll('.fuel-gauge-bar').forEach(btn => {
             const b = Number(btn.dataset.bar) || 0;
             const lit = b <= selectedBars;
             btn.classList.toggle('is-lit', lit);
-            btn.classList.toggle('is-low', lit && selectedBars <= 2);
+            btn.classList.toggle('is-low', lit && selectedBars <= Math.max(1, Math.round(totalBars * 0.25)));
           });
         }
         if (gaugeMetaEl) {
-          const estL = (selectedBars / TOTAL_BARS) * TANK_CAPACITY_L;
-          gaugeMetaEl.textContent = `${selectedBars}/${TOTAL_BARS} bars (~${estL.toFixed(1)} / ${TANK_CAPACITY_L} L)`;
+          const estL = (selectedBars / totalBars) * tankL;
+          gaugeMetaEl.textContent = `${selectedBars}/${totalBars} bars (~${estL.toFixed(1)} / ${tankL} L)`;
         }
       };
       gaugeBarsEl?.addEventListener('click', (e) => {
@@ -11213,10 +11294,13 @@
       };
 
       const renderFuel = () => {
-        const activeId = fuelData.activeVehicleId || 'avanza_2016';
-        const veh = (fuelData.vehicles || DEFAULT_VEHICLES).find(v => v.id === activeId) || DEFAULT_VEHICLES[0];
+        const veh = getActiveVehicle();
+        const activeId = veh.id;
+        const vehBars = Math.max(2, Number(veh.bars) || TOTAL_BARS);
         const vehNameEl = document.getElementById('fuel-vehicle-name');
+        const vehIconEl = document.getElementById('fuel-vehicle-icon');
         if (vehNameEl) vehNameEl.textContent = veh.name;
+        if (vehIconEl) vehIconEl.textContent = veh.icon || '🚗';
 
         const vehEntries = (fuelData.entries || []).filter(e => (e.vehicleId || 'avanza_2016') === activeId);
         const { enriched, totalLiters, totalSpent, avgKml, lastKml } = evaluateFuelEntries(vehEntries);
@@ -11252,7 +11336,7 @@
               <span class="fuel-pill">${e.isBaseline ? (e.isAutoBaseline ? 'Auto-Baseline' : 'Baseline') : (e.isFull ? 'Refuelling' : 'Partial Fill')}</span>
               <span>at <span class="fuel-head-strong mono">${Math.round(e.odo).toLocaleString('en-US')} km</span></span>
               <span>on <span class="fuel-head-strong mono">${fmtDotDate(e.date)}</span></span>
-              ${(e.barsBefore !== undefined && e.barsBefore !== null) ? `<span class="fuel-bars-pill mono">${e.barsBefore}/${TOTAL_BARS} bars</span>` : ''}
+              ${(e.barsBefore !== undefined && e.barsBefore !== null) ? `<span class="fuel-bars-pill mono">${e.barsBefore}/${vehBars} bars</span>` : ''}
               ${e.baselineReason ? `<span class="fuel-baseline-pill">${escapeHtml(e.baselineReason)}</span>` : ''}
             </div>
             <div class="fuel-card-body">
@@ -11488,6 +11572,160 @@
         closeFuelModal();
         showToast('Refuelling deleted.', 'info');
       });
+
+      // Rightmost Fuel Theme Toggle (tap = dark/light, hold 500ms = switch/add vehicle)
+      const vehModal = document.getElementById('modal-fuel-vehicles');
+      const vehListEl = document.getElementById('fuel-veh-list');
+      const vehAddForm = document.getElementById('form-fuel-add-veh');
+      const vehNameInp = document.getElementById('fuel-veh-name-input');
+      const vehTankInp = document.getElementById('fuel-veh-tank-input');
+      const vehBarsInp = document.getElementById('fuel-veh-bars-input');
+      let selectedVehIcon = '🚗';
+
+      const renderFuelVehiclesList = () => {
+        if (!vehListEl) return;
+        const activeId = fuelData.activeVehicleId || 'avanza_2016';
+        const list = (Array.isArray(fuelData.vehicles) && fuelData.vehicles.length) ? fuelData.vehicles : DEFAULT_VEHICLES;
+        vehListEl.innerHTML = list.map(v => {
+          const count = (fuelData.entries || []).filter(e => (e.vehicleId || 'avanza_2016') === v.id).length;
+          const isAct = v.id === activeId;
+          const tankL = Number(v.tankL) || TANK_CAPACITY_L;
+          const bars = Number(v.bars) || TOTAL_BARS;
+          return `
+            <div class="fuel-veh-row${isAct ? ' is-active' : ''}" data-select-veh="${escapeHtml(v.id)}">
+              <div class="fuel-veh-info">
+                <span style="font-size: 1.25rem;">${escapeHtml(v.icon || '🚗')}</span>
+                <div style="min-width: 0;">
+                  <div class="fuel-veh-name">${escapeHtml(v.name)}</div>
+                  <div class="fuel-veh-sub mono">${tankL} L · ${bars} bars · ${count} log${count === 1 ? '' : 's'}</div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.35rem;">
+                ${isAct ? '<span class="fuel-pill">Active</span>' : ''}
+                ${v.id !== 'avanza_2016' ? `<button type="button" class="fuel-veh-del" data-del-veh="${escapeHtml(v.id)}" title="Delete vehicle"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      const openFuelVehiclesModal = () => {
+        renderFuelVehiclesList();
+        vehModal?.classList.add('is-active');
+      };
+      const closeFuelVehiclesModal = () => {
+        vehModal?.classList.remove('is-active');
+      };
+
+      document.getElementById('btn-close-fuel-veh-modal')?.addEventListener('click', closeFuelVehiclesModal);
+      document.getElementById('fuel-veh-icon-chips')?.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-vicon]');
+        if (!chip) return;
+        selectedVehIcon = chip.dataset.vicon;
+        document.querySelectorAll('#fuel-veh-icon-chips .fuel-chip').forEach(c => {
+          c.style.borderColor = c === chip ? 'var(--accent-primary)' : '';
+          c.style.color = c === chip ? 'var(--accent-primary)' : '';
+        });
+      });
+
+      vehListEl?.addEventListener('click', async (e) => {
+        const delBtn = e.target.closest('[data-del-veh]');
+        if (delBtn) {
+          e.stopPropagation();
+          const delId = delBtn.dataset.delVeh;
+          const target = (fuelData.vehicles || []).find(v => v.id === delId);
+          if (!target) return;
+          const ok = await showAppConfirm({
+            title: 'Delete Vehicle?',
+            message: `Delete <strong>${escapeHtml(target.name)}</strong> and its fuel logs?`,
+            confirmText: 'Yes, Delete',
+            cancelText: 'Cancel',
+            isDanger: true,
+            icon: 'fa-trash-can'
+          });
+          if (!ok) return;
+          fuelData.vehicles = (fuelData.vehicles || []).filter(v => v.id !== delId);
+          fuelData.entries = (fuelData.entries || []).filter(x => x.vehicleId !== delId);
+          if (fuelData.activeVehicleId === delId) fuelData.activeVehicleId = (fuelData.vehicles[0]?.id) || 'avanza_2016';
+          saveFuel(true);
+          renderFuelVehiclesList();
+          renderFuel();
+          showToast(`Deleted ${target.name}.`, 'info');
+          return;
+        }
+        const row = e.target.closest('[data-select-veh]');
+        if (!row) return;
+        fuelData.activeVehicleId = row.dataset.selectVeh;
+        saveFuel(true);
+        renderFuel();
+        closeFuelVehiclesModal();
+        showToast(`Switched to ${getActiveVehicle().name}`, 'info');
+      });
+
+      vehAddForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = (vehNameInp?.value || '').trim();
+        const tankL = parseFloat(vehTankInp?.value) || 45;
+        const bars = Math.max(2, Math.min(16, parseInt(vehBarsInp?.value, 10) || 8));
+        if (!name) return;
+        const id = 'veh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        if (!Array.isArray(fuelData.vehicles)) fuelData.vehicles = [...DEFAULT_VEHICLES];
+        fuelData.vehicles.push({ id, name, icon: selectedVehIcon || '🚗', tankL, bars });
+        fuelData.activeVehicleId = id;
+        saveFuel(true);
+        if (vehNameInp) vehNameInp.value = '';
+        renderFuel();
+        closeFuelVehiclesModal();
+        showToast(`Added ${name}!`, 'success');
+      });
+
+      const fuelThemeBtn = document.getElementById('btn-fuel-theme');
+      if (fuelThemeBtn) {
+        let fHoldTimer = null;
+        let fHoldTriggered = false;
+        let fStartX = 0;
+        let fStartY = 0;
+        const cancelFuelHold = () => {
+          if (fHoldTimer) { clearTimeout(fHoldTimer); fHoldTimer = null; }
+          fuelThemeBtn.classList.remove('is-holding-theme');
+        };
+        fuelThemeBtn.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          fHoldTriggered = false;
+          fStartX = e.clientX;
+          fStartY = e.clientY;
+          fuelThemeBtn.classList.add('is-holding-theme');
+          fHoldTimer = setTimeout(() => {
+            fHoldTriggered = true;
+            cancelFuelHold();
+            try { if (navigator.vibrate) navigator.vibrate(50); } catch (_) {}
+            openFuelVehiclesModal();
+          }, 500);
+        });
+        fuelThemeBtn.addEventListener('pointermove', (e) => {
+          if (!fHoldTimer) return;
+          if (Math.hypot(e.clientX - fStartX, e.clientY - fStartY) > 10) cancelFuelHold();
+        });
+        fuelThemeBtn.addEventListener('pointerup', cancelFuelHold);
+        fuelThemeBtn.addEventListener('pointercancel', cancelFuelHold);
+        fuelThemeBtn.addEventListener('pointerleave', cancelFuelHold);
+        fuelThemeBtn.addEventListener('contextmenu', (e) => { if (fHoldTriggered) e.preventDefault(); });
+        fuelThemeBtn.addEventListener('click', (e) => {
+          if (fHoldTriggered) {
+            fHoldTriggered = false;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          cancelFuelHold();
+          const currentTheme = document.documentElement.getAttribute('data-theme') || getSystemTheme();
+          const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+          hcRunDarkModeWipe(fuelThemeBtn, () => {
+            updateThemeUI(nextTheme, true);
+            hcCrossfadeIcon(document.getElementById('fuel-theme-icon'));
+          });
+        });
+      }
 
       function setFuelMode(on) {
         on = Boolean(on);
