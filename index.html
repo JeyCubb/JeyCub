@@ -6306,7 +6306,7 @@
 
       // Clamp total span sensibly (up to ±104 weeks) so DOM always stays silky 120fps
       minAllowedOffset = Math.max(-104, minAllowedOffset);
-      maxAllowedOffset = Math.min(104, maxAllowedOffset);
+      maxAllowedOffset = isProjectedMode ? Math.min(104, maxAllowedOffset) : 0;
       calendarCenterWeekOffset = Math.max(minAllowedOffset, Math.min(maxAllowedOffset, calendarCenterWeekOffset));
 
       // Continuous range: 2 weeks before earliest center -> 2 weeks after latest center
