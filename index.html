@@ -3548,13 +3548,38 @@
       box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4) !important;
     }
 
-    /* Long-press holding visual effect on Theme Switcher */
+    /* Long-press holding visual effect on Theme Switcher (Hold-to-Confirm Radial Progress Ring) */
+    @property --hc-hold-deg {
+      syntax: '<angle>';
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @keyframes hcHoldSweep {
+      from { --hc-hold-deg: 0deg; }
+      to { --hc-hold-deg: 360deg; }
+    }
+    #theme-toggle {
+      position: relative;
+    }
     #theme-toggle.is-holding-theme {
-      transform: scale(0.88);
+      transform: scale(0.90);
       border-color: var(--accent-primary) !important;
-      box-shadow: 0 0 16px rgba(249, 115, 22, 0.7) !important;
-      background: rgba(249, 115, 22, 0.15) !important;
-      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.45s ease, background 0.45s ease;
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.55) !important;
+      background: rgba(249, 115, 22, 0.16) !important;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background 0.25s ease;
+    }
+    #theme-toggle.is-holding-theme::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: inherit;
+      padding: 2.5px;
+      background: conic-gradient(var(--accent-primary, #f97316) var(--hc-hold-deg), rgba(249, 115, 22, 0.15) 0);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: hcHoldSweep 0.5s linear forwards;
+      pointer-events: none;
     }
 
     @media (max-width: 480px) {
@@ -3830,6 +3855,203 @@
     .usage-mini-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
     .usage-inline-input { width: 72px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.4rem; outline: none; text-align: center; box-sizing: border-box; }
     .usage-inline-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 1.5px var(--accent-glow); }
+
+    /* ==========================================================================
+       HIGH-CRAFT MICRO-INTERACTIONS & TRANSITIONS SUITE
+       ========================================================================== */
+    /* 1. Dark Mode Circular Clip-Path Wipe (View Transitions API) */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-old(root) { z-index: 1; }
+    ::view-transition-new(root) { z-index: 9999; }
+
+    /* 2. Crossfade Icons with Blur */
+    @keyframes hcIconCrossfade {
+      0% { opacity: 0; filter: blur(4px); transform: scale(0.68) rotate(-24deg); }
+      100% { opacity: 1; filter: blur(0); transform: scale(1) rotate(0deg); }
+    }
+    .hc-icon-crossfade {
+      animation: hcIconCrossfade 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* 3. Number Odometer */
+    .hc-odo {
+      display: inline-flex;
+      align-items: baseline;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .hc-odo-col {
+      display: inline-block;
+      height: 1.15em;
+      overflow: hidden;
+      vertical-align: bottom;
+      position: relative;
+    }
+    .hc-odo-strip {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15em;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .hc-odo-strip > span {
+      display: block;
+      height: 1.15em;
+      line-height: 1.15em;
+      text-align: center;
+    }
+    .hc-odo-static {
+      display: inline-block;
+      line-height: 1.15em;
+    }
+
+    /* 4. Depth-Scaled Toast Stack Upgrades */
+    .toast-container {
+      height: 0;
+      display: block !important;
+      pointer-events: none;
+    }
+    .toast {
+      position: absolute !important;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      pointer-events: auto !important;
+      cursor: pointer;
+      transform-origin: bottom center;
+      transform: translate3d(0, 18px, 0) scale(0.92);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease !important;
+    }
+    .toast.is-visible {
+      transform: translate3d(0, var(--toast-y, 0px), 0) scale(var(--toast-scale, 1)) !important;
+      opacity: var(--toast-opacity, 1) !important;
+    }
+    .toast-container:hover .toast.is-visible {
+      transform: translate3d(0, var(--toast-hover-y, 0px), 0) scale(1) !important;
+      opacity: 1 !important;
+    }
+
+    /* 5. Checkmark Draw + Celebratory Sparkle Burst */
+    @keyframes hcCheckDraw {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .hc-check-path {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      animation: hcCheckDraw 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+    }
+    .hc-burst-particle {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 9999;
+      animation: hcBurstFly 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes hcBurstFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(0.2); }
+    }
+
+    /* 6. Delete Collapse on Expense Rows */
+    .expense-row.hc-collapsing {
+      overflow: hidden !important;
+      pointer-events: none !important;
+      transition: max-height 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                  opacity 0.18s ease,
+                  transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                  margin 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                  padding 0.22s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    .expense-row.hc-collapsing.hc-collapsed {
+      max-height: 0 !important;
+      opacity: 0 !important;
+      transform: translateX(-28px) scale(0.95) !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      border-width: 0 !important;
+    }
+    .expense-row.hc-swiping {
+      transition: none !important;
+      will-change: transform;
+    }
+    .expense-row.hc-swipe-snap {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease !important;
+    }
+
+    /* 7. Toggle Squash, Pulse to Confirm & Inline Validation Shake */
+    @keyframes hcToggleSquash {
+      0% { transform: scale(1, 1); }
+      32% { transform: scale(1.09, 0.90); }
+      68% { transform: scale(0.96, 1.04); }
+      100% { transform: scale(1, 1); }
+    }
+    .hc-squash {
+      animation: hcToggleSquash 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    @keyframes hcConfirmPulse {
+      0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.48); }
+      100% { box-shadow: 0 0 0 13px rgba(249, 115, 22, 0); }
+    }
+    .hc-pulse-confirm {
+      animation: hcConfirmPulse 0.48s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    @keyframes hcInlineShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-6px); }
+      38% { transform: translateX(6px); }
+      58% { transform: translateX(-4px); }
+      78% { transform: translateX(3px); }
+    }
+    .hc-shake {
+      animation: hcInlineShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+      border-color: var(--color-error, #ef4444) !important;
+    }
+
+    /* 8. Origin-Aware Brand Nav Popup + Staggered Icon Fan-Out */
+    .brand-nav-popup .brand-nav-btn {
+      opacity: 0;
+      transform: translateY(10px) scale(0.76);
+      transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  box-shadow 0.18s ease;
+    }
+    .brand-nav-popup.is-open .brand-nav-btn {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .brand-nav-popup.is-open .brand-nav-btn:nth-last-child(1) { transition-delay: 0.02s; }
+    .brand-nav-popup.is-open .brand-nav-btn:nth-last-child(2) { transition-delay: 0.06s; }
+    .brand-nav-popup.is-open .brand-nav-btn:nth-last-child(3) { transition-delay: 0.10s; }
+
+    /* 9. Reveal with Masks on Autocomplete Dropdown */
+    @keyframes hcAutocompleteReveal {
+      0% { opacity: 0; transform: translateY(-4px) scale(0.97); clip-path: inset(0 0 28% 0 round 10px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); clip-path: inset(0 0 0% 0 round 10px); }
+    }
+    #utang-person-suggestions {
+      animation: hcAutocompleteReveal 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transform-origin: top center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
+      .expense-row.hc-collapsing, .hc-squash, .hc-pulse-confirm, .hc-shake,
+      .brand-nav-popup .brand-nav-btn, #theme-toggle.is-holding-theme::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
 
   </style>
 </head>
@@ -5077,7 +5299,10 @@
           cancelHold();
           const currentTheme = document.documentElement.getAttribute('data-theme') || getSystemTheme();
           const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-          updateThemeUI(nextTheme, true);
+          hcRunDarkModeWipe(themeBtn, () => {
+            updateThemeUI(nextTheme, true);
+            hcCrossfadeIcon(document.getElementById('theme-icon'));
+          });
         });
       }
 
@@ -5462,11 +5687,13 @@
         localStorage.setItem(getProjectedModeKey(activeUser), isProjectedMode ? 'true' : 'false');
       } catch (e) {}
       settings.isProjectedMode = isProjectedMode;
+      hcTriggerSquash(document.getElementById('btn-toggle-projected-mode'));
       if (isProjectedMode) {
         syncProjectedBaonToTarget();
       } else {
         render();
       }
+      hcCrossfadeIcon(document.querySelector('#hero-stat-label i'));
     }
 
     function render() {
@@ -5550,17 +5777,17 @@
       const btnToggleProjected = document.getElementById('btn-toggle-projected-mode');
       const btnOpenExpText = document.getElementById('btn-open-expense-text');
 
-      if (elCash) elCash.textContent = formatCurrency(activeWallets.cash);
-      if (elMari) elMari.textContent = formatCurrency(activeWallets.maribank);
-      if (elBdo) elBdo.textContent = formatCurrency(activeWallets.bdo);
-      if (elGcash) elGcash.textContent = formatCurrency(activeWallets.gcash);
-      if (elUtang) elUtang.textContent = formatCurrency(activeWallets.utang);
+      if (elCash) hcSetOdometer(elCash, formatCurrency(activeWallets.cash));
+      if (elMari) hcSetOdometer(elMari, formatCurrency(activeWallets.maribank));
+      if (elBdo) hcSetOdometer(elBdo, formatCurrency(activeWallets.bdo));
+      if (elGcash) hcSetOdometer(elGcash, formatCurrency(activeWallets.gcash));
+      if (elUtang) hcSetOdometer(elUtang, formatCurrency(activeWallets.utang));
       customList.forEach(cw => {
         const elCustom = document.getElementById(`wallet-val-${cw.key}`);
-        if (elCustom) elCustom.textContent = formatCurrency(activeWallets[cw.key] !== undefined ? activeWallets[cw.key] : (wallets[cw.key] || 0));
+        if (elCustom) hcSetOdometer(elCustom, formatCurrency(activeWallets[cw.key] !== undefined ? activeWallets[cw.key] : (wallets[cw.key] || 0)));
       });
-      if (elTotal) elTotal.textContent = formatCurrency(displayTotal);
-      if (elHeroLiquid) elHeroLiquid.textContent = formatCurrency(displayTotal);
+      if (elTotal) hcSetOdometer(elTotal, formatCurrency(displayTotal));
+      if (elHeroLiquid) hcSetOdometer(elHeroLiquid, formatCurrency(displayTotal));
 
       if (isProjectedMode) {
         if (elHeroCard) elHeroCard.classList.add('is-projected-mode');
@@ -5643,13 +5870,13 @@
         .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
       const elTotalExp = document.getElementById('stat-total-expenses');
-      if (elTotalExp) elTotalExp.textContent = formatCurrency(totalExpenses);
+      if (elTotalExp) hcSetOdometer(elTotalExp, formatCurrency(totalExpenses));
 
       const elBadgeExp = document.getElementById('badge-expenses-count');
-      if (elBadgeExp) elBadgeExp.textContent = relevantExpenses.length;
+      if (elBadgeExp) hcSetOdometer(elBadgeExp, relevantExpenses.length);
 
       const elUtangCollectibles = document.getElementById('stat-utang-collectibles');
-      if (elUtangCollectibles) elUtangCollectibles.textContent = formatCurrency(totalUtangExpense);
+      if (elUtangCollectibles) hcSetOdometer(elUtangCollectibles, formatCurrency(totalUtangExpense));
     }
 
     let currentEditExpenseId = null;
@@ -6338,26 +6565,52 @@
     // ==========================================================================
     // TOAST NOTIFICATIONS & APP MODAL UTILITIES
     // ==========================================================================
+    function hcLayoutToasts(container) {
+      const items = [...container.querySelectorAll('.toast:not(.is-leaving)')];
+      const total = items.length;
+      items.forEach((el, idx) => {
+        const depth = total - 1 - idx;
+        el.style.setProperty('--toast-scale', Math.max(0.84, 1 - depth * 0.055));
+        el.style.setProperty('--toast-y', `${-(depth * 10)}px`);
+        el.style.setProperty('--toast-hover-y', `${-(depth * 56)}px`);
+        el.style.setProperty('--toast-opacity', depth > 2 ? 0 : Math.max(0.45, 1 - depth * 0.22));
+        el.style.zIndex = String(100 + idx);
+      });
+    }
+
     window.showToast = function(message, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
       const toast = document.createElement('div');
       toast.className = `toast is-${type}`;
-      let icon = 'fa-circle-info';
-      if (type === 'success') icon = 'fa-circle-check';
-      if (type === 'error') icon = 'fa-circle-exclamation';
-      
-      toast.innerHTML = `<i class="fa-solid ${icon} toast-icon"></i><span>${message}</span>`;
+      let iconHtml = `<i class="fa-solid fa-circle-info toast-icon"></i>`;
+      if (type === 'success') {
+        iconHtml = `<svg class="toast-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline class="hc-check-path" points="20 6 9 17 4 12"/></svg>`;
+      } else if (type === 'error') {
+        iconHtml = `<i class="fa-solid fa-circle-exclamation toast-icon"></i>`;
+      }
+
+      toast.innerHTML = `${iconHtml}<span>${message}</span>`;
       container.appendChild(toast);
-      
+
+      const dismiss = () => {
+        if (toast.classList.contains('is-leaving')) return;
+        toast.classList.add('is-leaving');
+        toast.classList.remove('is-visible');
+        hcLayoutToasts(container);
+        setTimeout(() => toast.remove(), 260);
+      };
+      toast.addEventListener('click', dismiss);
+
+      const active = [...container.querySelectorAll('.toast:not(.is-leaving)')];
+      if (active.length > 3) active[0].click();
+      hcLayoutToasts(container);
+
       requestAnimationFrame(() => {
         toast.classList.add('is-visible');
       });
 
-      setTimeout(() => {
-        toast.classList.remove('is-visible');
-        setTimeout(() => toast.remove(), 260);
-      }, 3200);
+      setTimeout(dismiss, 3200);
     };
 
     window.showAppConfirm = function({
@@ -6660,7 +6913,7 @@
       const query = (filterText !== undefined && filterText !== null ? String(filterText) : input.value).trim().toLowerCase();
 
       const filtered = query
-        ? people.filter(p => p.toLowerCase().includes(query))
+        ? people.filter(p => hcForgivingMatch(p, query))
         : people;
 
       if (filtered.length === 0) {
@@ -7092,13 +7345,28 @@
         markBaonDateSkipped(item.scheduledBaonDate || getLocalYMD(item.date));
       }
 
-      expenses = expenses.filter(e => e.id !== item.id);
-      syncUtangWalletBalance();
-      syncProjectedBaonToTarget();
-      saveStorage(true, true);
-      render();
+      const finalizeDelete = () => {
+        expenses = expenses.filter(e => e.id !== item.id);
+        syncUtangWalletBalance();
+        syncProjectedBaonToTarget();
+        saveStorage(true, true);
+        render();
+        showToast(`${labelProj}${labelType.charAt(0).toUpperCase() + labelType.slice(1)} deleted. Wallet balance updated.`, 'info');
+      };
+
       closeExpenseModal();
-      showToast(`${labelProj}${labelType.charAt(0).toUpperCase() + labelType.slice(1)} deleted. Wallet balance updated.`, 'info');
+      const rowEls = [...document.querySelectorAll(`.expense-row[data-id="${CSS.escape(String(item.id))}"]`)];
+      if (rowEls.length > 0 && !hcReducedMotion()) {
+        rowEls.forEach(r => {
+          r.style.maxHeight = `${r.offsetHeight}px`;
+          r.classList.add('hc-collapsing');
+          void r.offsetHeight;
+          r.classList.add('hc-collapsed');
+        });
+        setTimeout(finalizeDelete, 220);
+      } else {
+        finalizeDelete();
+      }
     }
 
     window.deleteExpense = async function(id) {
@@ -7246,6 +7514,8 @@
       }
 
       if (!finalTitle || isNaN(amount) || amount < 0) {
+        if (!finalTitle) hcTriggerInlineShake(document.getElementById('expense-input-title'));
+        if (isNaN(amount) || amount < 0) hcTriggerInlineShake(document.getElementById('expense-input-amount'));
         showToast('Please enter a valid title/person and non-negative amount.', 'error');
         return;
       }
@@ -7415,7 +7685,9 @@
       saveStorage(true, true);
       render();
       closeExpenseModal();
+      hcTriggerPulseConfirm(document.getElementById('hero-overview-card'));
       if (offsetResult) {
+        hcSparkleBurst(document.getElementById('hero-overview-card'));
         showToast(`Cancelled ${formatCurrency(offsetResult.totalCancelled)} against ${offsetResult.person}'s utang!`, 'success');
       } else {
         showToast('Saved successfully!', 'success');
@@ -7601,6 +7873,10 @@
         }
 
         showToast(item.isPaid ? 'Utang marked as Paid! Wallet balance updated.' : 'Utang marked as Unpaid! Wallet balance updated.', 'success');
+        if (item.isPaid) {
+          hcSparkleBurst(document.getElementById('hero-overview-card'));
+          hcTriggerPulseConfirm(document.getElementById('hero-overview-card'));
+        }
       });
     }
 
@@ -11329,6 +11605,8 @@
         btnToggleWide.addEventListener('click', () => {
           const next = !document.body.classList.contains('is-wide-mode');
           applyWideMode(next);
+          hcTriggerSquash(btnToggleWide);
+          hcCrossfadeIcon(document.getElementById('wide-mode-icon'));
           renderExpensesTimeline();
         });
       }
@@ -11338,7 +11616,265 @@
       }
       render();
       initFirebase();
+      initJeyCubHighCraft();
     });
+
+    // ==========================================================================
+    // HIGH-CRAFT MICRO-INTERACTIONS & TRANSITIONS ENGINE
+    // ==========================================================================
+    function hcReducedMotion() {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function hcRunDarkModeWipe(originEl, applyChange) {
+      if (hcReducedMotion() || typeof document.startViewTransition !== 'function') {
+        applyChange();
+        return;
+      }
+      const rect = originEl ? originEl.getBoundingClientRect() : null;
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 28;
+      const y = rect ? rect.top + rect.height / 2 : window.innerHeight - 28;
+      const maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      try {
+        const transition = document.startViewTransition(() => applyChange());
+        transition.ready.then(() => {
+          document.documentElement.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
+            { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+          );
+        }).catch(() => {});
+      } catch (_) {
+        applyChange();
+      }
+    }
+
+    function hcCrossfadeIcon(iconEl) {
+      if (!iconEl || hcReducedMotion()) return;
+      iconEl.classList.remove('hc-icon-crossfade');
+      void iconEl.offsetWidth;
+      iconEl.classList.add('hc-icon-crossfade');
+    }
+
+    function hcTriggerSquash(el) {
+      if (!el || hcReducedMotion()) return;
+      el.classList.remove('hc-squash');
+      void el.offsetWidth;
+      el.classList.add('hc-squash');
+      setTimeout(() => el.classList.remove('hc-squash'), 340);
+    }
+
+    function hcTriggerPulseConfirm(el) {
+      if (!el || hcReducedMotion()) return;
+      el.classList.remove('hc-pulse-confirm');
+      void el.offsetWidth;
+      el.classList.add('hc-pulse-confirm');
+      setTimeout(() => el.classList.remove('hc-pulse-confirm'), 520);
+    }
+
+    function hcTriggerInlineShake(el) {
+      if (!el || hcReducedMotion()) return;
+      el.classList.remove('hc-shake');
+      void el.offsetWidth;
+      el.classList.add('hc-shake');
+      setTimeout(() => el.classList.remove('hc-shake'), 420);
+    }
+
+    function hcSetOdometer(el, nextVal) {
+      if (!el) return;
+      const str = String(nextVal);
+      if (el.dataset.odoVal === str) return;
+      const hadPrior = el.dataset.odoVal !== undefined;
+      el.dataset.odoVal = str;
+      el.setAttribute('aria-label', str);
+
+      if (hcReducedMotion() || !hadPrior || !/\d/.test(str)) {
+        el.textContent = str;
+        return;
+      }
+
+      const chars = [...str];
+      const existingWrap = el.querySelector(':scope > .hc-odo');
+      const existingNodes = existingWrap ? [...existingWrap.children] : [];
+      const canReuse = existingWrap && existingNodes.length === chars.length &&
+        chars.every((ch, i) => (/\d/.test(ch)) === existingNodes[i].classList.contains('hc-odo-col'));
+
+      if (canReuse) {
+        chars.forEach((ch, i) => {
+          if (/\d/.test(ch)) {
+            const strip = existingNodes[i].firstElementChild;
+            if (strip) strip.style.transform = `translate3d(0, -${Number(ch) * 10}%, 0)`;
+          } else {
+            existingNodes[i].textContent = ch;
+          }
+        });
+        return;
+      }
+
+      const wrap = document.createElement('span');
+      wrap.className = 'hc-odo';
+      wrap.setAttribute('aria-hidden', 'true');
+      const strips = [];
+      chars.forEach((ch) => {
+        if (/\d/.test(ch)) {
+          const col = document.createElement('span');
+          col.className = 'hc-odo-col';
+          const strip = document.createElement('span');
+          strip.className = 'hc-odo-strip';
+          strip.innerHTML = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>';
+          const d = Number(ch);
+          strip.style.transform = `translate3d(0, -${((d + 9) % 10) * 10}%, 0)`;
+          col.appendChild(strip);
+          wrap.appendChild(col);
+          strips.push({ strip, d });
+        } else {
+          const st = document.createElement('span');
+          st.className = 'hc-odo-static';
+          st.textContent = ch;
+          wrap.appendChild(st);
+        }
+      });
+      el.innerHTML = '';
+      el.appendChild(wrap);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          strips.forEach(({ strip, d }) => {
+            strip.style.transform = `translate3d(0, -${d * 10}%, 0)`;
+          });
+        });
+      });
+    }
+
+    function hcSparkleBurst(anchorEl) {
+      if (!anchorEl || hcReducedMotion()) return;
+      const r = anchorEl.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const colors = ['#10b981', '#34d399', '#f97316', '#fbbf24', '#38bdf8'];
+      for (let i = 0; i < 10; i++) {
+        const p = document.createElement('span');
+        p.className = 'hc-burst-particle';
+        const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.3;
+        const dist = 26 + Math.random() * 22;
+        p.style.left = `${cx}px`;
+        p.style.top = `${cy}px`;
+        p.style.background = colors[i % colors.length];
+        p.style.setProperty('--bx', `${Math.cos(angle) * dist}px`);
+        p.style.setProperty('--by', `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 560);
+      }
+    }
+
+    function hcForgivingMatch(hayRaw, queryRaw) {
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const q = norm(queryRaw);
+      if (!q) return true;
+      const h = norm(hayRaw);
+      if (h.includes(q)) return true;
+      const words = h.split(' ');
+      return q.split(' ').every((tok) => {
+        if (h.includes(tok)) return true;
+        if (tok.length < 3) return false;
+        return words.some((w) => {
+          if (Math.abs(w.length - tok.length) > 1 && !w.startsWith(tok.slice(0, -1))) return false;
+          const target = w.slice(0, tok.length + 1);
+          let i = 0, j = 0, edits = 0;
+          while (i < tok.length && j < target.length) {
+            if (tok[i] === target[j]) { i++; j++; }
+            else {
+              if (++edits > 1) return false;
+              if (tok.length > target.length) i++;
+              else if (target.length > tok.length) j++;
+              else { i++; j++; }
+            }
+          }
+          if (i < tok.length || j < target.length) edits++;
+          return edits <= 1;
+        });
+      });
+    }
+
+    function initJeyCubHighCraft() {
+      // 1. Magnetic buttons on fine-pointer desktop
+      const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if (finePointer && !hcReducedMotion()) {
+        document.querySelectorAll('#brand-nav-trigger, #btn-open-expense-bottom, #btn-toggle-projected-mode, #btn-toggle-wide-mode, #theme-toggle').forEach((btn) => {
+          btn.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            const r = btn.getBoundingClientRect();
+            const dx = Math.max(-3.5, Math.min(3.5, ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 3));
+            const dy = Math.max(-3, Math.min(3, ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * 2.5));
+            btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+          });
+          btn.addEventListener('pointerleave', () => {
+            btn.style.transform = '';
+          });
+        });
+      }
+
+      // 2. Touch Swipe-Left to Delete with Rubber-Band Snap-Back on Expense Rows
+      let swRow = null, swStartX = 0, swStartY = 0, swDx = 0, swLocked = null;
+      document.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const row = e.target.closest('.expense-row[data-id]');
+        if (!row) return;
+        swRow = row;
+        swStartX = e.touches[0].clientX;
+        swStartY = e.touches[0].clientY;
+        swDx = 0;
+        swLocked = null;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!swRow || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - swStartX;
+        const dy = e.touches[0].clientY - swStartY;
+        if (swLocked === null) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+            swLocked = 'v';
+            swRow = null;
+            return;
+          }
+          if (dx < -14 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            swLocked = 'h';
+            swRow.classList.remove('hc-swipe-snap');
+            swRow.classList.add('hc-swiping');
+          }
+        }
+        if (swLocked === 'h') {
+          swDx = Math.min(0, Math.max(-110, dx));
+          const tilt = (swDx / 110) * -1.4;
+          swRow.style.transform = `translate3d(${swDx}px, 0, 0) rotate(${tilt.toFixed(2)}deg)`;
+          const ratio = Math.min(1, Math.abs(swDx) / 80);
+          swRow.style.backgroundColor = `rgba(239, 68, 68, ${(ratio * 0.22).toFixed(3)})`;
+        }
+      }, { passive: true });
+
+      const endSwipe = () => {
+        if (!swRow) return;
+        const row = swRow;
+        const finalDx = swDx;
+        swRow = null;
+        swDx = 0;
+        if (swLocked === 'h') {
+          row.classList.remove('hc-swiping');
+          row.classList.add('hc-swipe-snap');
+          row.style.transform = '';
+          row.style.backgroundColor = '';
+          setTimeout(() => row.classList.remove('hc-swipe-snap'), 300);
+          if (finalDx <= -78) {
+            const id = row.getAttribute('data-id');
+            if (id && typeof window.deleteExpense === 'function') {
+              window.deleteExpense(id);
+            }
+          }
+        }
+        swLocked = null;
+      };
+      document.addEventListener('touchend', endSwipe, { passive: true });
+      document.addEventListener('touchcancel', endSwipe, { passive: true });
+    }
   </script>
 </body>
 </html>
