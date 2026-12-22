@@ -4209,6 +4209,13 @@
     .fuel-card.is-baseline { border-style: dashed; }
     .fuel-gap-alert { display: none; padding: 0.5rem 0.65rem; border-radius: var(--radius-sm); background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.38); color: #fbbf24; font-size: 0.74rem; font-weight: 600; line-height: 1.35; flex-direction: column; gap: 0.35rem; }
     .fuel-gap-alert.is-visible { display: flex; }
+    .fuel-toggles-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; margin-top: 0.1rem; }
+    .fuel-toggle-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.44rem 0.65rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-secondary); font-size: 0.74rem; font-weight: 700; cursor: pointer; user-select: none; -webkit-user-select: none; transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease; }
+    .fuel-toggle-pill:hover { border-color: var(--border-color-hover); color: var(--text-primary); }
+    .fuel-toggle-pill:active { transform: scale(0.97); }
+    .fuel-toggle-pill input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+    .fuel-toggle-pill:has(input:checked) { background: rgba(249, 115, 22, 0.14); border-color: rgba(249, 115, 22, 0.55); color: var(--accent-primary); box-shadow: 0 0 10px rgba(249, 115, 22, 0.18); }
+    .fuel-toggle-pill.is-warn:has(input:checked) { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.55); color: #fbbf24; box-shadow: 0 0 10px rgba(245, 158, 11, 0.18); }
     .fuel-veh-list { display: flex; flex-direction: column; gap: 0.45rem; max-height: 240px; overflow-y: auto; }
     .fuel-veh-row { display: flex; align-items: center; justify-content: space-between; gap: 0.55rem; padding: 0.55rem 0.7rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease; }
     .fuel-veh-row:hover { border-color: var(--accent-primary); }
@@ -5550,14 +5557,16 @@
               </div>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
-              <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
+            <div class="fuel-toggles-row">
+              <label class="fuel-toggle-pill" title="Full tank (used to compute km/L)">
                 <input type="checkbox" id="fuel-input-full" checked />
-                <span>Full tank (used to compute km/L)</span>
+                <i class="fa-solid fa-gas-pump"></i>
+                <span>Full Tank</span>
               </label>
-              <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
+              <label class="fuel-toggle-pill is-warn" title="Missed previous fill-up (Reset baseline)">
                 <input type="checkbox" id="fuel-input-reset" />
-                <span>Missed previous fill-up (Reset baseline)</span>
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>Reset Baseline</span>
               </label>
             </div>
 
