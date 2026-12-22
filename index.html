@@ -9312,9 +9312,9 @@
         layout = { w, h, dpr };
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
-        if (w > 10 && h > 10) {
+        if (!playing && w > 10 && h > 10) {
           const targetW = Math.max(1080, Math.round(DRAW_H * (w / h)));
-          if (Math.abs(targetW - DRAW_W) > 4) {
+          if (targetW > DRAW_W + 4) {
             const snap = snapshotDrawLayer();
             const oldW = DRAW_W;
             DRAW_W = targetW;
