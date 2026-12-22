@@ -4158,7 +4158,7 @@
     .fuel-dock-stats { display: inline-flex; align-items: center; gap: 0.55rem; font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
     .fuel-dock-avg { color: var(--accent-primary); font-weight: 800; }
     .fuel-dock-actions { display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
-    .fuel-summary-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; flex-shrink: 0; }
+    .fuel-summary-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; flex-shrink: 0; }
     .fuel-stat-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.15rem; }
     .fuel-stat-lbl { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
     .fuel-stat-val { font-size: 1.02rem; font-weight: 800; color: var(--text-primary); }
@@ -4166,8 +4166,7 @@
     .fuel-cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-content: start; }
     @media (max-width: 720px) {
       .fuel-cards-grid { grid-template-columns: 1fr; }
-      .fuel-summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .fuel-dock-stats { display: none; }
+      .fuel-summary-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
     }
     .fuel-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.55rem; cursor: pointer; transition: border-color 0.18s ease, transform 0.15s ease; }
     .fuel-card:hover { border-color: var(--accent-primary); transform: translateY(-1px); }
@@ -4646,10 +4645,6 @@
        ========================================================================== -->
   <section id="fuel-app" class="fuel-app" aria-label="Fuel Log">
     <div class="fuel-summary-bar" id="fuel-summary-bar">
-      <div class="fuel-stat-box">
-        <span class="fuel-stat-lbl">Avg Efficiency</span>
-        <span class="fuel-stat-val is-accent mono" id="fuel-stat-avg">-- km/L</span>
-      </div>
       <div class="fuel-stat-box">
         <span class="fuel-stat-lbl">Last Fill</span>
         <span class="fuel-stat-val mono" id="fuel-stat-last">-- km/L</span>
