@@ -5543,8 +5543,9 @@
 
             <div class="form-row-2">
               <div class="form-group">
-                <label class="form-label" for="fuel-input-liters">Liters (auto)</label>
-                <input type="number" step="any" inputmode="decimal" id="fuel-input-liters" class="form-input mono" placeholder="Auto-calculated" autocomplete="off" />
+                <label class="form-label">Liters</label>
+                <input type="hidden" id="fuel-input-liters" />
+                <div id="fuel-liters-display" class="form-input mono" style="color: var(--text-secondary); cursor: default; user-select: none;">-- L</div>
               </div>
               <div class="form-group">
                 <label class="form-label" for="fuel-input-grade">Station &amp; Fuel Grade</label>
@@ -11930,6 +11931,7 @@
           else if (fuelData.lastUsedGrade) inpGrade.value = fuelData.lastUsedGrade;
         }
         syncFuelDatetimeDisplay();
+        syncFuelLitersDisplay();
         updateFuelGapPreview();
         modal?.classList.add('is-active');
         setTimeout(() => {
@@ -11948,22 +11950,25 @@
         modal?.classList.remove('is-active');
       };
 
+      const litersDisplayEl = document.getElementById('fuel-liters-display');
+      const syncFuelLitersDisplay = () => {
+        const p = parseFloat(inpPrice?.value);
+        const r = parseFloat(inpPpl?.value);
+        if (!isNaN(p) && p > 0 && !isNaN(r) && r > 0) {
+          const lit = p / r;
+          if (inpLiters) inpLiters.value = lit.toFixed(2);
+          if (litersDisplayEl) litersDisplayEl.textContent = `${lit.toFixed(2)} L`;
+        } else {
+          const cur = parseFloat(inpLiters?.value);
+          if (litersDisplayEl) litersDisplayEl.textContent = (!isNaN(cur) && cur > 0) ? `${cur.toFixed(2)} L` : '-- L';
+        }
+      };
+
       // Smart 2-of-3 live calculator (Liters, Total Price, Price/L)
       let lastEditedFuelFields = [];
       const markFuelField = (name) => {
         lastEditedFuelFields = [name, ...lastEditedFuelFields.filter(x => x !== name)].slice(0, 2);
-        const l = parseFloat(inpLiters.value);
-        const p = parseFloat(inpPrice.value);
-        const r = parseFloat(inpPpl.value);
-        const has = (x) => !isNaN(x) && x > 0;
-        const pair = new Set(lastEditedFuelFields);
-        if (pair.has('liters') && pair.has('price') && has(l) && has(p)) {
-          inpPpl.value = (p / l).toFixed(2);
-        } else if (pair.has('liters') && pair.has('ppl') && has(l) && has(r)) {
-          inpPrice.value = (l * r).toFixed(2);
-        } else if (pair.has('price') && pair.has('ppl') && has(p) && has(r)) {
-          inpLiters.value = (p / r).toFixed(2);
-        }
+        syncFuelLitersDisplay();
       };
       inpLiters?.addEventListener('input', () => { markFuelField('liters'); updateFuelGapPreview(); });
       inpPrice?.addEventListener('input', () => { markFuelField('price'); updateFuelGapPreview(); });
