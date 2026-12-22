@@ -4169,8 +4169,10 @@
       .fuel-cards-grid { grid-template-columns: 1fr; }
       .fuel-summary-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
     }
-    .fuel-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.55rem; cursor: pointer; transition: border-color 0.18s ease, transform 0.15s ease; }
-    .fuel-card:hover { border-color: var(--accent-primary); transform: translateY(-1px); }
+    .fuel-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.55rem; cursor: pointer; transition: border-color 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, opacity 0.22s ease, max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s ease, margin 0.28s ease; will-change: transform; }
+    .fuel-card:hover { border-color: var(--accent-primary); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+    .fuel-card.hc-swiping { transition: none !important; }
+    .fuel-card.hc-collapsing { opacity: 0 !important; max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; border-width: 0 !important; overflow: hidden !important; pointer-events: none !important; }
     .fuel-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--text-secondary); }
     .fuel-pill { background: rgba(249, 115, 22, 0.16); color: var(--accent-primary); border: 1px solid rgba(249, 115, 22, 0.35); font-size: 0.7rem; font-weight: 800; padding: 0.14rem 0.52rem; border-radius: 999px; }
     .fuel-head-strong { color: var(--text-primary); font-weight: 800; }
@@ -11787,7 +11789,10 @@
         const elLit = document.getElementById('fuel-stat-liters');
         const elSpent = document.getElementById('fuel-stat-spent');
         if (elAvg) elAvg.textContent = avgStr;
-        if (elDockAvg) elDockAvg.textContent = avgStr;
+        if (elDockAvg) {
+          if (typeof hcSetOdometer === 'function') hcSetOdometer(elDockAvg, avgStr);
+          else elDockAvg.textContent = avgStr;
+        }
         if (elLast) elLast.textContent = lastStr;
         if (elLit) elLit.textContent = `${totalLiters.toFixed(2)} L`;
         if (elSpent) elSpent.textContent = formatCurrency(totalSpent);
@@ -11801,9 +11806,13 @@
             <div class="fuel-empty" style="grid-column: 1 / -1;">
               <div style="font-size: 1.8rem;">⛽</div>
               <div style="font-weight: 800; color: var(--text-primary);">No refuellings logged for ${escapeHtml(veh.name)}</div>
-              <div style="font-size: 0.78rem;">Tap <strong>+</strong> below to log your first odometer reading &amp; fill-up.</div>
+              <div style="font-size: 0.78rem; max-width: 46ch; line-height: 1.5;">Log your odometer, unleaded price/L, and amount gassed up to track your real km/L.</div>
+              <button type="button" class="btn-primary" id="btn-fuel-empty-add" style="margin-top: 0.35rem; padding: 0.5rem 1rem; font-size: 0.82rem;">
+                <i class="fa-solid fa-plus"></i> Log First Refuelling
+              </button>
             </div>
           `;
+          grid.querySelector('#btn-fuel-empty-add')?.addEventListener('click', () => openFuelModal(null));
           return;
         }
 
@@ -11962,8 +11971,14 @@
       };
       const renderFuelGradeSuggestions = (filterText = '') => {
         if (!gradeDropdown || !inpGrade) return;
-        const q = String(filterText || '').trim().toLowerCase();
-        const list = getPreviousFuelGrades().filter(g => !q || g.toLowerCase().includes(q));
+        const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+        const tokens = norm(filterText).split(' ').filter(Boolean);
+        const list = getPreviousFuelGrades().filter(g => {
+          if (tokens.length === 0) return true;
+          const ng = norm(g);
+          const compact = ng.replace(/\s+/g, '');
+          return tokens.every(t => ng.includes(t) || compact.includes(t));
+        });
         if (list.length === 0) {
           gradeDropdown.style.display = 'none';
           gradeDropdown.innerHTML = '';
@@ -12012,8 +12027,15 @@
         if (isNaN(price) && !isNaN(lit) && !isNaN(ppl)) price = lit * ppl;
         if (isNaN(ppl) && !isNaN(price) && !isNaN(lit) && lit > 0) ppl = price / lit;
 
-        if (isNaN(odo) || odo < 0 || isNaN(lit) || lit <= 0 || isNaN(price) || price < 0) {
-          showToast('Enter a valid odometer, liters, and price.', 'error');
+        if (isNaN(odo) || odo < 0) {
+          if (inpOdo) { inpOdo.classList.remove('hc-shake'); void inpOdo.offsetWidth; inpOdo.classList.add('hc-shake'); inpOdo.focus(); }
+          showToast('Enter your current mileage in km (e.g. 45120).', 'error');
+          return;
+        }
+        if (isNaN(lit) || lit <= 0 || isNaN(price) || price < 0) {
+          const bad = (isNaN(ppl) || ppl <= 0) ? inpPpl : inpPrice;
+          if (bad) { bad.classList.remove('hc-shake'); void bad.offsetWidth; bad.classList.add('hc-shake'); bad.focus(); }
+          showToast('Enter Cost of Unleaded (₱/L) and Amount Gassed Up (₱) so liters can be calculated.', 'error');
           return;
         }
         const tripVal = inpTrip ? parseFloat(inpTrip.value) : NaN;
@@ -12073,6 +12095,9 @@
         }
         if (rec.grade) fuelData.lastUsedGrade = rec.grade;
         saveFuel(true);
+        const saveBtn = document.getElementById('btn-save-fuel');
+        if (saveBtn && typeof hcPulseConfirm === 'function') hcPulseConfirm(saveBtn);
+        if (saveBtn && typeof hcBurst === 'function') hcBurst(saveBtn);
         renderFuel();
         closeFuelModal();
         showToast(editFuelId ? 'Refuelling updated!' : (rec.resetBaseline ? 'Logged as new baseline!' : 'Refuelling logged!'), 'success');
@@ -12080,6 +12105,7 @@
 
       btnDel?.addEventListener('click', async () => {
         if (!editFuelId) return;
+        const targetId = editFuelId;
         const ok = await showAppConfirm({
           title: 'Delete Refuelling?',
           message: 'Remove this fuel log entry?',
@@ -12089,13 +12115,80 @@
           icon: 'fa-trash-can'
         });
         if (!ok) return;
-        fuelData.entries = fuelData.entries.filter(x => x.id !== editFuelId);
-        if (rec.grade) fuelData.lastUsedGrade = rec.grade;
-        saveFuel(true);
-        renderFuel();
+        const finalizeFuelDel = () => {
+          fuelData.entries = fuelData.entries.filter(x => x.id !== targetId);
+          saveFuel(true);
+          renderFuel();
+          showToast('Refuelling deleted.', 'info');
+        };
         closeFuelModal();
-        showToast('Refuelling deleted.', 'info');
+        const cardEl = grid.querySelector(`.fuel-card[data-fuel-id="${CSS.escape(String(targetId))}"]`);
+        if (cardEl && typeof hcReducedMotion === 'function' && !hcReducedMotion()) {
+          cardEl.style.maxHeight = `${cardEl.offsetHeight}px`;
+          cardEl.classList.add('hc-collapsing');
+          setTimeout(finalizeFuelDel, 270);
+        } else {
+          finalizeFuelDel();
+        }
       });
+
+      // Horizontal touch swipe-to-delete with velocity tilt on Fuel Log cards
+      let fSwCard = null, fSwStartX = 0, fSwStartY = 0, fSwDx = 0, fSwLocked = null;
+      grid.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const card = e.target.closest('.fuel-card[data-fuel-id]');
+        if (!card) return;
+        fSwCard = card; fSwStartX = e.touches[0].clientX; fSwStartY = e.touches[0].clientY; fSwDx = 0; fSwLocked = null;
+      }, { passive: true });
+      grid.addEventListener('touchmove', (e) => {
+        if (!fSwCard || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - fSwStartX;
+        const dy = e.touches[0].clientY - fSwStartY;
+        if (fSwLocked === null) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { fSwLocked = 'v'; fSwCard = null; return; }
+          if (dx < -14 && Math.abs(dx) > Math.abs(dy) * 1.4) { fSwLocked = 'h'; fSwCard.classList.add('hc-swiping'); }
+        }
+        if (fSwLocked === 'h') {
+          fSwDx = Math.min(0, Math.max(-110, dx));
+          const tilt = (fSwDx / 110) * -1.5;
+          fSwCard.style.transform = `translate3d(${fSwDx}px, 0, 0) rotate(${tilt.toFixed(2)}deg)`;
+          fSwCard.style.backgroundColor = `rgba(239, 68, 68, ${(Math.min(1, Math.abs(fSwDx) / 80) * 0.22).toFixed(3)})`;
+        }
+      }, { passive: true });
+      const endFuelSwipe = async () => {
+        if (!fSwCard) return;
+        const card = fSwCard, finalDx = fSwDx;
+        fSwCard = null; fSwDx = 0;
+        if (fSwLocked === 'h') {
+          card.classList.remove('hc-swiping');
+          card.style.transform = '';
+          card.style.backgroundColor = '';
+          if (finalDx <= -78) {
+            const delId = card.dataset.fuelId;
+            const ok = await showAppConfirm({
+              title: 'Delete Refuelling?',
+              message: 'Remove this fuel log entry?',
+              confirmText: 'Yes, Delete',
+              cancelText: 'Cancel',
+              isDanger: true,
+              icon: 'fa-trash-can'
+            });
+            if (ok && delId) {
+              card.style.maxHeight = `${card.offsetHeight}px`;
+              card.classList.add('hc-collapsing');
+              setTimeout(() => {
+                fuelData.entries = fuelData.entries.filter(x => x.id !== delId);
+                saveFuel(true);
+                renderFuel();
+                showToast('Refuelling deleted.', 'info');
+              }, 260);
+            }
+          }
+        }
+        fSwLocked = null;
+      };
+      grid.addEventListener('touchend', endFuelSwipe, { passive: true });
+      grid.addEventListener('touchcancel', endFuelSwipe, { passive: true });
 
       // Rightmost Fuel Theme Toggle (tap = dark/light, hold 500ms = switch/add vehicle)
       const vehModal = document.getElementById('modal-fuel-vehicles');
@@ -14112,7 +14205,7 @@
       // 1. Magnetic buttons on fine-pointer desktop
       const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
       if (finePointer && !hcReducedMotion()) {
-        document.querySelectorAll('#brand-nav-trigger, #btn-open-expense-bottom, #btn-toggle-projected-mode, #btn-toggle-wide-mode, #theme-toggle').forEach((btn) => {
+        document.querySelectorAll('#brand-nav-trigger, #btn-open-expense-bottom, #btn-toggle-projected-mode, #btn-toggle-wide-mode, #theme-toggle, #btn-fuel-add, #btn-fuel-wide-mode, #btn-fuel-theme').forEach((btn) => {
           btn.addEventListener('pointermove', (e) => {
             if (e.pointerType !== 'mouse') return;
             const r = btn.getBoundingClientRect();
