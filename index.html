@@ -11123,7 +11123,43 @@
           gaugeMetaEl.textContent = `${selectedBars}/${totalBars} · ~${estL.toFixed(0)}L`;
         }
       };
+      const gaugeWrapEl = gaugeBarsEl?.closest('.fuel-gauge-wrap');
+      const setBarsFromClientY = (clientY) => {
+        if (!gaugeBarsEl) return;
+        const rect = gaugeBarsEl.getBoundingClientRect();
+        if (!rect.height) return;
+        const totalBars = Math.max(2, Math.min(16, Number(getActiveVehicle().bars) || TOTAL_BARS));
+        const ratio = Math.max(0, Math.min(1, (rect.bottom - clientY) / rect.height));
+        const next = ratio <= 0.04 ? 0 : Math.min(totalBars, Math.ceil(ratio * totalBars));
+        if (next !== selectedBars) {
+          renderGaugeBars(next);
+          if (typeof updateFuelGapPreview === 'function') updateFuelGapPreview();
+        }
+      };
+      let isDraggingGauge = false;
+      let gaugeDraggedMoved = false;
+      let gaugeStartY = 0;
+      if (gaugeWrapEl) {
+        gaugeWrapEl.style.touchAction = 'none';
+        gaugeWrapEl.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          isDraggingGauge = true;
+          gaugeDraggedMoved = false;
+          gaugeStartY = e.clientY;
+          try { gaugeWrapEl.setPointerCapture(e.pointerId); } catch (_) {}
+          setBarsFromClientY(e.clientY);
+        });
+        gaugeWrapEl.addEventListener('pointermove', (e) => {
+          if (!isDraggingGauge) return;
+          if (Math.abs(e.clientY - gaugeStartY) > 4) gaugeDraggedMoved = true;
+          setBarsFromClientY(e.clientY);
+        });
+        const stopGaugeDrag = () => { isDraggingGauge = false; };
+        gaugeWrapEl.addEventListener('pointerup', stopGaugeDrag);
+        gaugeWrapEl.addEventListener('pointercancel', stopGaugeDrag);
+      }
       gaugeBarsEl?.addEventListener('click', (e) => {
+        if (gaugeDraggedMoved) { gaugeDraggedMoved = false; return; }
         const btn = e.target.closest('.fuel-gauge-bar[data-bar]');
         if (!btn) return;
         const b = Number(btn.dataset.bar) || 0;
