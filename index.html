@@ -5798,12 +5798,13 @@
       const bdo = Number(wallets.bdo) || 0;
       const gcash = Number(wallets.gcash) || 0;
       const utang = Number(wallets.utang) || 0;
-      const customSum = customList.reduce((acc, cw) => acc + (Number(wallets[cw.key]) || 0), 0);
+      const isTuitionWallet = (cw) => /tu?ition/i.test(`${cw?.key || ''} ${cw?.name || ''}`);
+      const customSum = customList.reduce((acc, cw) => acc + (isTuitionWallet(cw) ? 0 : (Number(wallets[cw.key]) || 0)), 0);
       const totalLiquid = cash + maribank + bdo + gcash + utang + customSum;
 
       // 2. Projected Calculations derived from main data + projected items
       const projWallets = getProjectedWallets();
-      const projCustomSum = customList.reduce((acc, cw) => acc + (Number(projWallets[cw.key] !== undefined ? projWallets[cw.key] : wallets[cw.key]) || 0), 0);
+      const projCustomSum = customList.reduce((acc, cw) => acc + (isTuitionWallet(cw) ? 0 : (Number(projWallets[cw.key] !== undefined ? projWallets[cw.key] : wallets[cw.key]) || 0)), 0);
       const projTotal = projWallets.cash + projWallets.maribank + projWallets.bdo + projWallets.gcash + projWallets.utang + projCustomSum;
       const netDiff = projTotal - totalLiquid;
 
