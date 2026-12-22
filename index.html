@@ -5545,7 +5545,10 @@
               </div>
               <div class="form-group">
                 <label class="form-label" for="fuel-input-grade">Station &amp; Fuel Grade</label>
-                <input type="text" id="fuel-input-grade" class="form-input" placeholder="e.g. Shell V-Power" autocomplete="off" />
+                <div class="autocomplete-wrapper">
+                  <input type="text" id="fuel-input-grade" class="form-input" placeholder="e.g. Shell V-Power" autocomplete="off" />
+                  <div id="fuel-grade-suggestions" class="autocomplete-dropdown" style="display: none;"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -11156,7 +11159,8 @@
             saveFuel(false);
             if (document.body.classList.contains('is-fuel-mode')) renderFuel();
           } else if (fuelData.entries.length > 0) {
-            saveFuel(true);
+            if (rec.grade) fuelData.lastUsedGrade = rec.grade;
+        saveFuel(true);
           }
         });
       };
@@ -11845,6 +11849,7 @@
             .sort((a, b) => (Number(b.odometer) || 0) - (Number(a.odometer) || 0))[0];
           inpOdo.placeholder = last ? `Last: ${Math.round(Number(last.odometer) || 0)} km` : 'e.g. 45120';
           if (last && last.grade) inpGrade.value = last.grade;
+          else if (fuelData.lastUsedGrade) inpGrade.value = fuelData.lastUsedGrade;
         }
         syncFuelDatetimeDisplay();
         updateFuelGapPreview();
@@ -11881,6 +11886,47 @@
         el?.addEventListener('input', updateFuelGapPreview);
         el?.addEventListener('change', updateFuelGapPreview);
       });
+
+      const gradeDropdown = document.getElementById('fuel-grade-suggestions');
+      const getPreviousFuelGrades = () => {
+        const seen = new Map();
+        (fuelData.entries || []).slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).forEach(e => {
+          const g = String(e.grade || '').trim();
+          if (g && !seen.has(g.toLowerCase())) seen.set(g.toLowerCase(), g);
+        });
+        if (fuelData.lastUsedGrade) {
+          const g = String(fuelData.lastUsedGrade).trim();
+          if (g && !seen.has(g.toLowerCase())) seen.set(g.toLowerCase(), g);
+        }
+        return Array.from(seen.values());
+      };
+      const renderFuelGradeSuggestions = (filterText = '') => {
+        if (!gradeDropdown || !inpGrade) return;
+        const q = String(filterText || '').trim().toLowerCase();
+        const list = getPreviousFuelGrades().filter(g => !q || g.toLowerCase().includes(q));
+        if (list.length === 0) {
+          gradeDropdown.style.display = 'none';
+          gradeDropdown.innerHTML = '';
+          return;
+        }
+        gradeDropdown.innerHTML = list.map(g => `
+          <div class="autocomplete-item" data-value="${escapeHtml(g)}">
+            <i class="fa-solid fa-gas-pump"></i>
+            <span>${escapeHtml(g)}</span>
+          </div>
+        `).join('');
+        gradeDropdown.style.display = 'flex';
+        gradeDropdown.querySelectorAll('.autocomplete-item').forEach(el => {
+          el.addEventListener('mousedown', (ev) => {
+            ev.preventDefault();
+            inpGrade.value = el.getAttribute('data-value') || '';
+            gradeDropdown.style.display = 'none';
+          });
+        });
+      };
+      inpGrade?.addEventListener('input', (e) => renderFuelGradeSuggestions(e.target.value));
+      inpGrade?.addEventListener('focus', (e) => renderFuelGradeSuggestions(e.target.value));
+      inpGrade?.addEventListener('blur', () => setTimeout(() => { if (gradeDropdown) gradeDropdown.style.display = 'none'; }, 180));
 
       document.getElementById('fuel-grade-chips')?.addEventListener('click', (e) => {
         const chip = e.target.closest('[data-grade]');
@@ -11965,6 +12011,7 @@
         } else {
           fuelData.entries.push(rec);
         }
+        if (rec.grade) fuelData.lastUsedGrade = rec.grade;
         saveFuel(true);
         renderFuel();
         closeFuelModal();
@@ -11983,6 +12030,7 @@
         });
         if (!ok) return;
         fuelData.entries = fuelData.entries.filter(x => x.id !== editFuelId);
+        if (rec.grade) fuelData.lastUsedGrade = rec.grade;
         saveFuel(true);
         renderFuel();
         closeFuelModal();
@@ -12063,7 +12111,8 @@
           fuelData.vehicles = (fuelData.vehicles || []).filter(v => v.id !== delId);
           fuelData.entries = (fuelData.entries || []).filter(x => x.vehicleId !== delId);
           if (fuelData.activeVehicleId === delId) fuelData.activeVehicleId = (fuelData.vehicles[0]?.id) || 'avanza_2016';
-          saveFuel(true);
+          if (rec.grade) fuelData.lastUsedGrade = rec.grade;
+        saveFuel(true);
           renderFuelVehiclesList();
           renderFuel();
           showToast(`Deleted ${target.name}.`, 'info');
@@ -12072,6 +12121,7 @@
         const row = e.target.closest('[data-select-veh]');
         if (!row) return;
         fuelData.activeVehicleId = row.dataset.selectVeh;
+        if (rec.grade) fuelData.lastUsedGrade = rec.grade;
         saveFuel(true);
         renderFuel();
         closeFuelVehiclesModal();
@@ -12088,6 +12138,7 @@
         if (!Array.isArray(fuelData.vehicles)) fuelData.vehicles = [...DEFAULT_VEHICLES];
         fuelData.vehicles.push({ id, name, icon: selectedVehIcon || '🚗', tankL, bars });
         fuelData.activeVehicleId = id;
+        if (rec.grade) fuelData.lastUsedGrade = rec.grade;
         saveFuel(true);
         if (vehNameInp) vehNameInp.value = '';
         renderFuel();
