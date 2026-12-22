@@ -591,25 +591,16 @@
 
     .wallets-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr) !important;
+      grid-auto-flow: column !important;
+      grid-auto-columns: minmax(0, 1fr) !important;
+      grid-template-columns: none !important;
       gap: 0.35rem !important;
     }
     @media (max-width: 680px) {
       .wallets-grid {
-        grid-template-columns: repeat(5, 1fr) !important;
+        grid-auto-flow: row !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 0.25rem !important;
-      }
-    }
-    @media (max-width: 480px) {
-      .wallets-grid {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        justify-content: center !important;
-        gap: 0.25rem !important;
-      }
-      .wallets-grid .wallet-card {
-        flex: 0 0 calc((100% - 0.5rem) / 3) !important;
-        min-width: 0;
       }
     }
 
@@ -1564,6 +1555,7 @@
         display: none;
       }
       body.is-wide-mode .wallets-grid {
+        grid-auto-flow: row !important;
         grid-template-columns: 1fr !important;
         gap: 0.38rem !important;
       }
