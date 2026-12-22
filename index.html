@@ -4190,13 +4190,13 @@
     .fuel-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.25rem; }
     .fuel-chip { border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-secondary); border-radius: 999px; font-size: 0.68rem; font-weight: 700; padding: 0.18rem 0.5rem; cursor: pointer; }
     .fuel-chip:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
-    .fuel-mid-layout { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 0.65rem; align-items: stretch; }
-    .fuel-mid-fields { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
-    .fuel-gauge-col { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; }
-    .fuel-gauge-wrap { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.25rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.35rem 0.4rem; width: 100%; flex: 1; box-sizing: border-box; }
-    .fuel-gauge-end { font-size: 0.68rem; font-weight: 800; color: var(--text-muted); user-select: none; line-height: 1; }
-    .fuel-gauge-bars { display: flex; flex-direction: column-reverse; gap: 3px; width: 100%; flex: 1; justify-content: space-between; }
-    .fuel-gauge-bar { width: 100%; min-height: 10px; flex: 1; border-radius: 3px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.04); cursor: pointer; padding: 0; transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease; }
+    .fuel-mid-layout { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 0.75rem; align-items: stretch; }
+    .fuel-mid-fields { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+    .fuel-gauge-col { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; height: 100%; }
+    .fuel-gauge-wrap { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.3rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.45rem 0.5rem; width: 100%; flex: 1; box-sizing: border-box; }
+    .fuel-gauge-end { font-size: 0.72rem; font-weight: 800; color: var(--text-muted); user-select: none; line-height: 1; }
+    .fuel-gauge-bars { display: flex; flex-direction: column-reverse; gap: 4px; width: 100%; flex: 1; justify-content: space-between; }
+    .fuel-gauge-bar { width: 100%; min-height: 18px; flex: 1; border-radius: 5px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.04); cursor: pointer; padding: 0; transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease; }
     .fuel-gauge-bar:hover { transform: scaleX(1.06); border-color: var(--accent-primary); }
     .fuel-gauge-bar.is-lit { background: linear-gradient(90deg, #ea580c 0%, #fb923c 100%); border-color: #f97316; box-shadow: 0 0 6px rgba(249, 115, 22, 0.35); }
     .fuel-gauge-bar.is-lit.is-low { background: linear-gradient(90deg, #dc2626 0%, #f87171 100%); border-color: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.4); }
@@ -4216,14 +4216,14 @@
     .fuel-veh-del { border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.12); color: #ef4444; border-radius: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
     .fuel-veh-del:hover { background: rgba(239, 68, 68, 0.24); }
     .fuel-empty { text-align: center; padding: 2.5rem 1rem; background: var(--bg-card); border: 1px dashed var(--border-color); border-radius: var(--radius-md); color: var(--text-secondary); display: flex; flex-direction: column; align-items: center; gap: 0.55rem; }
-    #modal-fuel-entry .modal-dialog { max-width: 470px !important; overflow: hidden !important; }
+    #modal-fuel-entry .modal-dialog { max-width: 560px !important; overflow: hidden !important; }
     #modal-fuel-entry .modal-header { padding: 0.55rem 0.95rem; }
-    #modal-fuel-entry .modal-body { overflow: hidden !important; touch-action: none; padding: 0.65rem 0.95rem 0.75rem; gap: 0.45rem !important; }
+    #modal-fuel-entry .modal-body { overflow: hidden !important; touch-action: none; padding: 0.7rem 0.95rem 0.8rem; gap: 0.5rem !important; }
     #modal-fuel-entry .form-row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
     #modal-fuel-entry .form-label { font-size: 0.66rem; }
-    #modal-fuel-entry .form-input { padding: 0.4rem 0.62rem; font-size: 0.84rem; -webkit-appearance: none; appearance: none; }
-    #modal-fuel-entry .fuel-gauge-wrap { padding: 0.3rem 0.38rem; }
-    #modal-fuel-entry .fuel-gauge-bar { min-height: 9px; height: auto; }
+    #modal-fuel-entry .form-input { padding: 0.42rem 0.62rem; font-size: 0.84rem; -webkit-appearance: none; appearance: none; }
+    #modal-fuel-entry .fuel-gauge-wrap { padding: 0.42rem 0.48rem; }
+    #modal-fuel-entry .fuel-gauge-bar { min-height: 18px; height: auto; }
     #modal-fuel-entry .fuel-chips { gap: 0.24rem; margin-top: 0.15rem; }
     #modal-fuel-entry .fuel-chip { font-size: 0.64rem; padding: 0.14rem 0.44rem; }
 
@@ -5510,23 +5510,23 @@
         <button type="button" class="modal-close-btn" id="btn-close-fuel-modal" aria-label="Close dialog">&times;</button>
       </div>
       <form id="form-fuel-entry" class="modal-body" style="gap: 0.7rem;">
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label" for="fuel-input-odo">Current Mileage (km)</label>
-            <input type="number" step="any" inputmode="decimal" id="fuel-input-odo" class="form-input mono" placeholder="e.g. 45120" required autocomplete="off" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="fuel-datetime-trigger">Date &amp; Time</label>
-            <input type="hidden" id="fuel-input-date" />
-            <button type="button" id="fuel-datetime-trigger" class="form-input dt-trigger-btn" aria-haspopup="dialog">
-              <span id="fuel-datetime-display" class="mono">--/--/---- --:-- --</span>
-              <i class="fa-regular fa-calendar dt-trigger-icon"></i>
-            </button>
-          </div>
-        </div>
-
         <div class="fuel-mid-layout">
           <div class="fuel-mid-fields">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="fuel-input-odo">Current Mileage (km)</label>
+                <input type="number" step="any" inputmode="decimal" id="fuel-input-odo" class="form-input mono" placeholder="e.g. 45120" required autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="fuel-datetime-trigger">Date &amp; Time</label>
+                <input type="hidden" id="fuel-input-date" />
+                <button type="button" id="fuel-datetime-trigger" class="form-input dt-trigger-btn" aria-haspopup="dialog">
+                  <span id="fuel-datetime-display" class="mono">--/--/---- --:-- --</span>
+                  <i class="fa-regular fa-calendar dt-trigger-icon"></i>
+                </button>
+              </div>
+            </div>
+
             <div class="form-row-2">
               <div class="form-group">
                 <label class="form-label" for="fuel-input-ppl">Cost of Unleaded (₱/L)</label>
@@ -5551,6 +5551,37 @@
                 </div>
               </div>
             </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+              <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
+                <input type="checkbox" id="fuel-input-full" checked />
+                <span>Full tank (used to compute km/L)</span>
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
+                <input type="checkbox" id="fuel-input-reset" />
+                <span>Missed previous fill-up (Reset baseline)</span>
+              </label>
+            </div>
+
+            <div id="fuel-gap-alert" class="fuel-gap-alert" role="status">
+              <div id="fuel-gap-alert-text"></div>
+              <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--text-primary); cursor: pointer;">
+                <input type="checkbox" id="fuel-input-ignore-auto" />
+                <span>Count this fill-up in km/L anyway (override auto-guard)</span>
+              </label>
+            </div>
+
+            <div class="modal-actions-expense" style="margin-top: 0.25rem;">
+              <div class="modal-actions-left">
+                <button type="button" id="btn-delete-fuel" class="btn-modal-delete" style="display: none;">
+                  <i class="fa-solid fa-trash-can"></i> Delete
+                </button>
+              </div>
+              <div class="modal-actions-right">
+                <button type="button" class="btn-modal-cancel" id="btn-cancel-fuel">Cancel</button>
+                <button type="submit" class="btn-primary" id="btn-save-fuel">Save Refuel</button>
+              </div>
+            </div>
           </div>
 
           <div class="fuel-gauge-col">
@@ -5570,37 +5601,6 @@
               <span class="fuel-gauge-end mono">E</span>
             </div>
             <span class="fuel-gauge-meta mono" id="fuel-gauge-meta">0/8 · 0L</span>
-          </div>
-        </div>
-
-        <div style="display: flex; flex-direction: column; gap: 0.4rem;">
-          <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
-            <input type="checkbox" id="fuel-input-full" checked />
-            <span>Full tank (used to compute km/L)</span>
-          </label>
-          <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">
-            <input type="checkbox" id="fuel-input-reset" />
-            <span>Missed previous fill-up (Reset baseline)</span>
-          </label>
-        </div>
-
-        <div id="fuel-gap-alert" class="fuel-gap-alert" role="status">
-          <div id="fuel-gap-alert-text"></div>
-          <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--text-primary); cursor: pointer;">
-            <input type="checkbox" id="fuel-input-ignore-auto" />
-            <span>Count this fill-up in km/L anyway (override auto-guard)</span>
-          </label>
-        </div>
-
-        <div class="modal-actions-expense" style="margin-top: 0.25rem;">
-          <div class="modal-actions-left">
-            <button type="button" id="btn-delete-fuel" class="btn-modal-delete" style="display: none;">
-              <i class="fa-solid fa-trash-can"></i> Delete
-            </button>
-          </div>
-          <div class="modal-actions-right">
-            <button type="button" class="btn-modal-cancel" id="btn-cancel-fuel">Cancel</button>
-            <button type="submit" class="btn-primary" id="btn-save-fuel">Save Refuel</button>
           </div>
         </div>
       </form>
