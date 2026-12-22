@@ -11134,6 +11134,26 @@
             }
           }
 
+          let softReasons = [];
+          if (!isBaseline && prev && !hasManualTrip) {
+            if (daysDiff >= 14) softReasons.push(`${daysDiff} days since last log`);
+            if (odoJump >= 380) softReasons.push(`${Math.round(odoJump).toLocaleString('en-US')} km since last log`);
+            if (chainStartFull && fillsInChain === 1 && e.barsBefore !== undefined && e.barsBefore !== null && Number(e.barsBefore) >= 5 && spanTrip >= 180) {
+              softReasons.push(`still at ${e.barsBefore}/${TOTAL_BARS} bars after ${Math.round(spanTrip)} km`);
+            }
+            if (isFull && spanTrip > 0 && effectiveLiters > 0) {
+              const rk = spanTrip / effectiveLiters;
+              if (validKmls.length >= 2) {
+                const med = getMedian(validKmls);
+                if (rk > med * 1.25 || rk < med * 0.72) {
+                  softReasons.push(`~${rk.toFixed(1)} km/L vs your ${med.toFixed(1)} km/L typical`);
+                }
+              } else if (rk > 15.5 || rk < 6.0) {
+                softReasons.push(`unusual ~${rk.toFixed(1)} km/L`);
+              }
+            }
+          }
+
           let kml = null;
           let displayTrip = 0;
 
@@ -11183,7 +11203,8 @@
             isFull,
             isBaseline,
             isAutoBaseline,
-            baselineReason
+            baselineReason,
+            softReasons
           };
         });
 
@@ -11375,7 +11396,7 @@
         if (card) openFuelModal(card.dataset.fuelId);
       });
 
-      form?.addEventListener('submit', (e) => {
+      form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const odo = parseFloat(inpOdo.value);
         let lit = parseFloat(inpLiters.value);
@@ -11407,6 +11428,36 @@
           ignoreAutoGap: Boolean(inpIgnoreAuto?.checked),
           updatedAt: Date.now()
         };
+
+        // When logging a new fill-up, ask to confirm if there's any sign someone else used/refueled the car
+        if (!editFuelId && !rec.resetBaseline && !rec.ignoreAutoGap) {
+          const activeId = rec.vehicleId;
+          const others = (fuelData.entries || []).filter(x => (x.vehicleId || 'avanza_2016') === activeId);
+          if (others.length > 0) {
+            const check = evaluateFuelEntries([...others, rec]).enriched.find(x => x.id === rec.id);
+            const clues = [];
+            if (check && check.isAutoBaseline && check.baselineReason) clues.push(check.baselineReason);
+            if (check && Array.isArray(check.softReasons) && check.softReasons.length > 0) clues.push(...check.softReasons);
+            if (clues.length > 0) {
+              const shouldReset = await showAppConfirm({
+                title: 'Possible Missing Fuel Log?',
+                message: `Detected: <strong>${escapeHtml(clues.join(' · '))}</strong>.<br><span style="font-size: 0.78rem; color: var(--text-muted);">Could someone else have used or refueled the Avanza since your last log? Resetting baseline prevents skewing your Avg km/L.</span>`,
+                confirmText: 'Yes, Reset Baseline',
+                cancelText: 'No, Count Normally',
+                isDanger: false,
+                icon: 'fa-gas-pump'
+              });
+              if (shouldReset) {
+                rec.resetBaseline = true;
+                rec.ignoreAutoGap = false;
+              } else {
+                rec.resetBaseline = false;
+                rec.ignoreAutoGap = true;
+              }
+            }
+          }
+        }
+
         if (editFuelId) {
           const idx = fuelData.entries.findIndex(x => x.id === editFuelId);
           if (idx >= 0) fuelData.entries[idx] = rec;
@@ -11417,7 +11468,7 @@
         saveFuel(true);
         renderFuel();
         closeFuelModal();
-        showToast(editFuelId ? 'Refuelling updated!' : 'Refuelling logged!', 'success');
+        showToast(editFuelId ? 'Refuelling updated!' : (rec.resetBaseline ? 'Logged as new baseline!' : 'Refuelling logged!'), 'success');
       });
 
       btnDel?.addEventListener('click', async () => {
