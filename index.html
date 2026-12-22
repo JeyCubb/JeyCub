@@ -4285,6 +4285,23 @@
       margin-right: auto;
     }
 
+    /* Hidden Games switcher: revealed only by pressing & holding bottom-left nav trigger */
+    #brand-nav-trigger {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+      -webkit-touch-callout: none !important;
+      touch-action: none !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #brand-nav-trigger .brand-emoji {
+      pointer-events: none;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+    .brand-nav-popup:not(.show-games) #btn-header-games {
+      display: none !important;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
       .expense-row.hc-collapsing, .hc-squash, .hc-pulse-confirm, .hc-shake,
@@ -4480,6 +4497,12 @@
           <a href="https://jeycubb.github.io/scheduler/?switch=1" target="_self" class="brand-nav-btn"
              id="btn-header-sched" title="Schedule Creator" aria-label="Open Schedule Creator">
             <span class="brand-emoji">📅</span>
+          </a>
+
+          <!-- 4. JeyCub Games (Hidden unless opened by holding the nav trigger) -->
+          <a href="https://jeycubb.github.io/JeyCub-Stardew-Calendar/" target="_self" class="brand-nav-btn"
+             id="btn-header-games" title="JeyCub Games" aria-label="Open JeyCub Games">
+            <span class="brand-emoji">🎮</span>
           </a>
         </div>
       </div>
@@ -9202,32 +9225,110 @@
       }
     });
 
-    // Brand Navigation Popup Controller
+    // Brand Navigation Popup Controller (Tap: standard menu | Hold 450ms: reveal Games)
     function initBrandNavPopup() {
       const trigger = document.getElementById('brand-nav-trigger');
       const popup = document.getElementById('brand-nav-popup');
       if (!trigger || !popup) return;
 
+      const HOLD_DELAY_MS = 450;
+      let holdTimer = null;
+      let longPressTriggered = false;
+      let isPressed = false;
+      let suppressNextClick = false;
+      let startX = 0;
+      let startY = 0;
+
+      function clearHoldTimer() {
+        if (holdTimer !== null) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      }
+
+      function resetPressState() {
+        clearHoldTimer();
+        isPressed = false;
+      }
+
       function closePopup() {
-        popup.classList.remove('is-open');
+        popup.classList.remove('is-open', 'show-games');
         trigger.setAttribute('aria-expanded', 'false');
         popup.setAttribute('aria-hidden', 'true');
         trigger.classList.remove('active');
       }
       window.closeBrandNavPopup = closePopup;
 
-      function openPopup() {
+      function openPopup(showGames = false) {
+        popup.classList.toggle('show-games', !!showGames);
         popup.classList.add('is-open');
         trigger.setAttribute('aria-expanded', 'true');
         popup.setAttribute('aria-hidden', 'false');
         trigger.classList.add('active');
       }
 
+      // Prevent native long-press text selection, magnifier, and callout
+      trigger.addEventListener('touchstart', (e) => {
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false });
+      trigger.addEventListener('selectstart', (e) => e.preventDefault());
+      trigger.addEventListener('dragstart', (e) => e.preventDefault());
+      trigger.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      trigger.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.pointerType === 'mouse') e.preventDefault();
+        clearHoldTimer();
+        isPressed = true;
+        longPressTriggered = false;
+        startX = e.clientX;
+        startY = e.clientY;
+
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          isPressed = false;
+          longPressTriggered = true;
+          openPopup(true);
+          if (navigator.vibrate) {
+            try { navigator.vibrate(15); } catch (_) {}
+          }
+        }, HOLD_DELAY_MS);
+      });
+
+      trigger.addEventListener('pointermove', (e) => {
+        if (!isPressed || holdTimer === null) return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+          resetPressState();
+        }
+      });
+
+      trigger.addEventListener('pointerup', (e) => {
+        if (!isPressed) return;
+        const wasHold = longPressTriggered;
+        resetPressState();
+        if (!wasHold && e.pointerType !== 'mouse') {
+          suppressNextClick = true;
+          setTimeout(() => { suppressNextClick = false; }, 400);
+          if (popup.classList.contains('is-open')) closePopup();
+          else openPopup(false);
+        }
+      });
+
+      trigger.addEventListener('pointercancel', resetPressState);
+      trigger.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse') resetPressState();
+      });
+
       trigger.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (longPressTriggered || suppressNextClick) {
+          longPressTriggered = false;
+          suppressNextClick = false;
+          return;
+        }
         const isOpen = popup.classList.contains('is-open');
         if (isOpen) closePopup();
-        else openPopup();
+        else openPopup(false);
       });
 
       document.addEventListener('click', (e) => {
