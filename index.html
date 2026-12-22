@@ -4719,9 +4719,6 @@
           <button type="button" id="btn-fuel-add-vehicle" class="dock-btn" title="Add Vehicle" aria-label="Add Vehicle" hidden>
             <i class="fa-solid fa-car-side"></i>
           </button>
-          <button type="button" id="btn-fuel-export" class="dock-btn" title="Export Fuel Log CSV" aria-label="Export Fuel Log CSV">
-            <i class="fa-solid fa-download"></i>
-          </button>
           <button type="button" id="btn-fuel-add" class="dock-btn" title="Add Refuelling" aria-label="Add Refuelling">
             <i class="fa-solid fa-plus"></i>
           </button>
@@ -11228,19 +11225,6 @@
         renderFuel();
         closeFuelModal();
         showToast('Refuelling deleted.', 'info');
-      });
-
-      document.getElementById('btn-fuel-export')?.addEventListener('click', () => {
-        const rows = [['Date', 'Odometer (km)', 'Trip (km)', 'Liters', 'Total PHP', 'PHP/L', 'Fuel Grade', 'Full Tank', 'Notes']];
-        (fuelData.entries || []).slice().sort((a, b) => (Number(a.odometer) || 0) - (Number(b.odometer) || 0)).forEach(e => {
-          rows.push([e.date || '', e.odometer ?? '', e.tripKm ?? '', e.liters ?? '', e.totalPrice ?? '', e.pricePerLiter ?? '', `"${String(e.grade || '').replace(/"/g, '""')}"`, e.fullTank !== false ? 'Yes' : 'No', `"${String(e.note || '').replace(/"/g, '""')}"`]);
-        });
-        const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `avanza_2016_fuel_log_${getLocalYMD(new Date())}.csv`;
-        a.click();
-        URL.revokeObjectURL(a.href);
       });
 
       function setFuelMode(on) {
