@@ -4259,6 +4259,32 @@
       transform-origin: top center;
     }
 
+    /* 10. UX Clarity Upgrades: Projected Goal Progress Bar, Readable Line Length & Destructive Separation */
+    .hero-completion-stat {
+      position: relative;
+      padding-bottom: 4px;
+    }
+    .hero-completion-stat::after {
+      content: '';
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      bottom: 0;
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-primary, #f97316) var(--goal-pct, 0%), rgba(148, 163, 184, 0.2) var(--goal-pct, 0%));
+      transition: background 0.32s ease;
+    }
+    .empty-state-desc,
+    .settings-section-desc,
+    #modal-confirm-msg {
+      max-width: 58ch;
+      line-height: 1.58;
+    }
+    .modal-actions-expense .btn-modal-delete {
+      margin-right: auto;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
       .expense-row.hc-collapsing, .hc-squash, .hc-pulse-confirm, .hc-shake,
@@ -6069,17 +6095,22 @@
           const plan = calculateTargetPlan(targetVal);
 
           if (elCompletionDate) elCompletionDate.textContent = plan.finalDateFormatted;
-          if (elCompletionStat) elCompletionStat.style.display = 'inline-flex';
+          if (elCompletionStat) {
+            const goalPct = targetVal > 0 ? Math.max(0, Math.min(100, Math.round((Math.max(0, totalLiquid) / targetVal) * 100))) : 0;
+            elCompletionStat.style.setProperty('--goal-pct', `${goalPct}%`);
+            elCompletionStat.style.display = 'inline-flex';
+          }
 
           if (elCompletionSub) {
             const now = new Date();
             const compDate = plan.completionDate || new Date();
             const diffMs = compDate - now;
             const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+            const goalPct = targetVal > 0 ? Math.max(0, Math.min(100, Math.round((Math.max(0, totalLiquid) / targetVal) * 100))) : 0;
             if (diffDays > 0) {
-              if (elCompletionStat) elCompletionStat.title = `Projected Completion: ${plan.finalDateFormatted} (${diffDays} days away)`;
+              if (elCompletionStat) elCompletionStat.title = `Projected Completion: ${plan.finalDateFormatted} (${diffDays} days away • ${goalPct}% of ${formatCurrency(targetVal)} goal)`;
             } else {
-              if (elCompletionStat) elCompletionStat.title = `Projected Completion: ${plan.finalDateFormatted}`;
+              if (elCompletionStat) elCompletionStat.title = `Projected Completion: ${plan.finalDateFormatted} (${goalPct}% of ${formatCurrency(targetVal)} goal)`;
             }
             elCompletionSub.style.display = 'none';
           }
@@ -6129,9 +6160,15 @@
       }
     }
 
+    let timelineSavedListScrollTop = 0;
+
     function renderExpensesTimeline() {
       const container = document.getElementById('expenses-timeline-container');
       if (!container) return;
+      const wasListMode = !container.querySelector('.calendar-view-wrap');
+      if (wasListMode && container.scrollTop > 0) {
+        timelineSavedListScrollTop = container.scrollTop;
+      }
       container.innerHTML = '';
 
       let filtered = isProjectedMode
@@ -6165,6 +6202,9 @@
 
       // Render flat compact expense rows directly in the container
       container.innerHTML = filtered.map(item => renderExpenseRow(item)).join('');
+      if (timelineSavedListScrollTop > 0) {
+        container.scrollTop = timelineSavedListScrollTop;
+      }
 
       // Bind hold & tap listeners to rows
       container.querySelectorAll('.expense-row').forEach(row => {
@@ -7895,9 +7935,17 @@
       }
 
       if (!finalTitle || isNaN(amount) || amount < 0) {
-        if (!finalTitle) hcTriggerInlineShake(document.getElementById('expense-input-title'));
-        if (isNaN(amount) || amount < 0) hcTriggerInlineShake(document.getElementById('expense-input-amount'));
-        showToast('Please enter a valid title/person and non-negative amount.', 'error');
+        if (!finalTitle && (isNaN(amount) || amount < 0)) {
+          hcTriggerInlineShake(document.getElementById('expense-input-title'));
+          hcTriggerInlineShake(document.getElementById('expense-input-amount'));
+          showToast('Add a title (e.g. Lunch) and an amount of 0 or more to save.', 'error');
+        } else if (!finalTitle) {
+          hcTriggerInlineShake(document.getElementById('expense-input-title'));
+          showToast(wallet === 'utang' ? 'Enter a title or person name so you can track this utang.' : 'Enter a short title (e.g. Lunch, Fare) so you can identify this entry.', 'error');
+        } else {
+          hcTriggerInlineShake(document.getElementById('expense-input-amount'));
+          showToast('Enter an amount of 0 or more — math like 120+35 works too.', 'error');
+        }
         return;
       }
 
