@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JeyCub" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0e0d0c" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -10037,8 +10042,26 @@
         clearTimeout(hintTimer);
         hint.classList.toggle('is-visible', playing);
         if (playing) hintTimer = setTimeout(() => hint.classList.remove('is-visible'), 2200);
+        try {
+          const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+          if (playing && !fsEl) {
+            const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+            if (req) { const p = req.call(document.documentElement); if (p && p.catch) p.catch(() => {}); }
+          } else if (!playing && fsEl) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); }
+          }
+        } catch (_) {}
         requestAnimationFrame(relayout);
       }
+
+      const onFsChange = () => {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (!fsEl && playing) setPlaying(false);
+        requestAnimationFrame(relayout);
+      };
+      document.addEventListener('fullscreenchange', onFsChange);
+      document.addEventListener('webkitfullscreenchange', onFsChange);
 
       window.addEventListener('keydown', (e) => {
         if (!document.body.classList.contains('is-led-mode')) return;
