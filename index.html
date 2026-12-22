@@ -11213,8 +11213,7 @@
             saveFuel(false);
             if (document.body.classList.contains('is-fuel-mode')) renderFuel();
           } else if (fuelData.entries.length > 0) {
-            if (rec.grade) fuelData.lastUsedGrade = rec.grade;
-        saveFuel(true);
+            saveFuel(true);
           }
         });
       };
@@ -12263,8 +12262,7 @@
           fuelData.vehicles = (fuelData.vehicles || []).filter(v => v.id !== delId);
           fuelData.entries = (fuelData.entries || []).filter(x => x.vehicleId !== delId);
           if (fuelData.activeVehicleId === delId) fuelData.activeVehicleId = (fuelData.vehicles[0]?.id) || 'avanza_2016';
-          if (rec.grade) fuelData.lastUsedGrade = rec.grade;
-        saveFuel(true);
+          saveFuel(true);
           renderFuelVehiclesList();
           renderFuel();
           showToast(`Deleted ${target.name}.`, 'info');
@@ -12273,7 +12271,6 @@
         const row = e.target.closest('[data-select-veh]');
         if (!row) return;
         fuelData.activeVehicleId = row.dataset.selectVeh;
-        if (rec.grade) fuelData.lastUsedGrade = rec.grade;
         saveFuel(true);
         renderFuel();
         closeFuelVehiclesModal();
@@ -12290,7 +12287,6 @@
         if (!Array.isArray(fuelData.vehicles)) fuelData.vehicles = [...DEFAULT_VEHICLES];
         fuelData.vehicles.push({ id, name, icon: selectedVehIcon || '🚗', tankL, bars });
         fuelData.activeVehicleId = id;
-        if (rec.grade) fuelData.lastUsedGrade = rec.grade;
         saveFuel(true);
         if (vehNameInp) vehNameInp.value = '';
         renderFuel();
