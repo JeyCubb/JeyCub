@@ -1608,7 +1608,7 @@
                     padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
                     border-width 0.28s ease;
       }
-      body.is-wide-mode.is-calendar-scrolled .wallets-section {
+      body.is-wide-mode.is-calendar-scrolled:not(.is-wallets-force-shown) .wallets-section {
         width: 0 !important;
         min-width: 0 !important;
         max-width: 0 !important;
@@ -7136,6 +7136,7 @@
           clearTimeout(calWalletsRevealTimer);
           calWalletsRevealTimer = 0;
           document.body.classList.remove('is-calendar-scrolled');
+          document.body.classList.remove('is-wallets-force-shown');
         } else {
           clearTimeout(calWalletsRevealTimer);
           calWalletsRevealTimer = setTimeout(() => {
@@ -13996,6 +13997,62 @@
       if (btnCancelWalletModal) btnCancelWalletModal.addEventListener('click', closeWalletModal);
 
       // Hold anywhere in .wallets-section (not on a .wallet-card) -> Add Wallet modal
+      // Plus: Drag right from left edge to force-show hidden wallets in landscape calendar mode,
+      // and drag left on wallets to hide again.
+      (function initLeftEdgeWalletsDrag() {
+        let startX = 0, startY = 0, tracking = false, mode = null;
+        const onStart = (x, y, target) => {
+          if (!document.body.classList.contains('is-wide-mode') || document.body.classList.contains('is-fuel-mode')) return;
+          if (!document.body.classList.contains('is-calendar-scrolled')) return;
+          const isForceShown = document.body.classList.contains('is-wallets-force-shown');
+          if (!isForceShown && x <= 48) {
+            tracking = true;
+            mode = 'show';
+            startX = x;
+            startY = y;
+          } else if (isForceShown && (target?.closest?.('.wallets-section') || x <= 220)) {
+            tracking = true;
+            mode = 'hide';
+            startX = x;
+            startY = y;
+          }
+        };
+        const onMove = (x, y) => {
+          if (!tracking) return;
+          const dx = x - startX;
+          const dy = y - startY;
+          if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) {
+            tracking = false;
+            return;
+          }
+          if (mode === 'show' && dx >= 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            document.body.classList.add('is-wallets-force-shown');
+            tracking = false;
+          } else if (mode === 'hide' && dx <= -36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            document.body.classList.remove('is-wallets-force-shown');
+            tracking = false;
+          }
+        };
+        const onEnd = () => { tracking = false; mode = null; };
+
+        window.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+          if (tracking && e.touches && e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchend', onEnd, { passive: true });
+        window.addEventListener('touchcancel', onEnd, { passive: true });
+
+        window.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button === 0) onStart(e.clientX, e.clientY, e.target);
+        }, { passive: true });
+        window.addEventListener('pointermove', (e) => {
+          if (tracking && e.pointerType === 'mouse') onMove(e.clientX, e.clientY);
+        }, { passive: true });
+        window.addEventListener('pointerup', onEnd, { passive: true });
+        window.addEventListener('pointercancel', onEnd, { passive: true });
+      })();
       const addWalletModal = document.getElementById('modal-add-wallet');
       const addWalletName = document.getElementById('add-wallet-name');
       const addWalletBal = document.getElementById('add-wallet-balance');
