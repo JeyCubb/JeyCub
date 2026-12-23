@@ -8164,6 +8164,7 @@
           e &&
           e.id !== savedItem.id &&
           e.wallet === 'utang' &&
+          !e.isHidden &&
           !e.isProjected &&
           !e.isPaid &&
           e.type === oppositeType &&
