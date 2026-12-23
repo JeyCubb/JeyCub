@@ -4290,6 +4290,77 @@
       line-height: 1.15em;
     }
 
+    /* 3b. Projected Mode Wallet & Calendar Cell Transitions */
+    #wallet-card-projected {
+      transition:
+        opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        margin 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.24s ease;
+      max-height: 140px;
+      overflow: hidden;
+      transform-origin: top center;
+      will-change: opacity, transform, max-height;
+    }
+    #wallet-card-projected.proj-wallet-hidden {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.94);
+      max-height: 0;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      border-color: transparent !important;
+      pointer-events: none;
+    }
+
+    @keyframes projItemIn {
+      0% {
+        opacity: 0;
+        transform: translateY(5px) scale(0.95);
+        filter: blur(2px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+    }
+    @keyframes projItemOut {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.95);
+        filter: blur(2px);
+      }
+    }
+    .calendar-day-item.proj-item-enter {
+      animation: projItemIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .calendar-day-item.proj-item-leave {
+      animation: projItemOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+      pointer-events: none;
+    }
+    .calendar-day-cell {
+      transition: background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+    }
+    @keyframes projCellIn {
+      0% { background-color: rgba(0, 0, 0, 0.28); }
+      100% { background-color: var(--bg-card); }
+    }
+    .calendar-day-cell.proj-cell-enter {
+      animation: projCellIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .calendar-day-cell.proj-cell-leave {
+      background-color: rgba(0, 0, 0, 0.28) !important;
+    }
+
     /* 4. Depth-Scaled Toast Stack Upgrades */
     .toast-container {
       height: 0;
@@ -6392,6 +6463,10 @@
       return proj;
     }
 
+    let projectedModeTransition = null;
+    let projectedLeaveTimer = null;
+    let projectedWalletHideTimer = null;
+
     function toggleProjectedMode() {
       isProjectedMode = !isProjectedMode;
       try {
@@ -6399,10 +6474,38 @@
       } catch (e) {}
       settings.isProjectedMode = isProjectedMode;
       hcTriggerSquash(document.getElementById('btn-toggle-projected-mode'));
+      if (projectedLeaveTimer) {
+        clearTimeout(projectedLeaveTimer);
+        projectedLeaveTimer = null;
+      }
       if (isProjectedMode) {
+        projectedModeTransition = 'in';
         syncProjectedBaonToTarget();
       } else {
-        render();
+        const container = document.getElementById('expenses-timeline-container');
+        const leavingItems = container ? container.querySelectorAll('.calendar-day-item.is-projected-only-item') : [];
+        const leavingCells = container ? container.querySelectorAll('.calendar-day-cell.is-projected-only-cell') : [];
+        if (document.body.classList.contains('is-wide-mode') && (leavingItems.length > 0 || leavingCells.length > 0)) {
+          projectedModeTransition = 'out';
+          if (typeof syncCustomWalletsUI === 'function') syncCustomWalletsUI();
+          updateOverviewStats();
+          leavingItems.forEach(el => {
+            el.classList.remove('proj-item-enter');
+            el.classList.add('proj-item-leave');
+          });
+          leavingCells.forEach(el => {
+            el.classList.remove('proj-cell-enter');
+            el.classList.add('proj-cell-leave');
+          });
+          projectedLeaveTimer = setTimeout(() => {
+            projectedLeaveTimer = null;
+            projectedModeTransition = null;
+            renderExpensesTimeline();
+          }, 220);
+        } else {
+          projectedModeTransition = null;
+          render();
+        }
       }
       hcCrossfadeIcon(document.querySelector('#hero-stat-label i'));
     }
@@ -6499,7 +6602,32 @@
         const elCustom = document.getElementById(`wallet-val-${cw.key}`);
         if (elCustom) hcSetOdometer(elCustom, formatCurrency(wallets[cw.key] || 0));
       });
-      if (elProjectedCard) elProjectedCard.style.display = isProjectedMode ? '' : 'none';
+      if (elProjectedCard) {
+        if (projectedWalletHideTimer) {
+          clearTimeout(projectedWalletHideTimer);
+          projectedWalletHideTimer = null;
+        }
+        if (isProjectedMode) {
+          const wasHidden = elProjectedCard.style.display === 'none';
+          if (wasHidden) {
+            elProjectedCard.classList.add('proj-wallet-hidden');
+            elProjectedCard.style.display = '';
+            void elProjectedCard.offsetHeight;
+            requestAnimationFrame(() => elProjectedCard.classList.remove('proj-wallet-hidden'));
+          } else {
+            elProjectedCard.classList.remove('proj-wallet-hidden');
+          }
+        } else if (elProjectedCard.style.display !== 'none') {
+          elProjectedCard.classList.add('proj-wallet-hidden');
+          projectedWalletHideTimer = setTimeout(() => {
+            projectedWalletHideTimer = null;
+            if (!isProjectedMode) {
+              elProjectedCard.style.display = 'none';
+              elProjectedCard.classList.remove('proj-wallet-hidden');
+            }
+          }, 300);
+        }
+      }
       if (elProjectedVal) {
         const projText = (netDiff > 0 ? '+' : '') + formatCurrency(netDiff);
         hcSetOdometer(elProjectedVal, projText);
@@ -6636,6 +6764,7 @@
 
       if (document.body.classList.contains('is-wide-mode')) {
         renderCalendarView(container, filtered);
+        projectedModeTransition = null;
         return;
       }
 
@@ -6873,13 +7002,17 @@
           const dayItems = itemsByYmd.get(ymd) || [];
           dayItems.sort((a, b) => new Date(a.date) - new Date(b.date));
 
-          const itemsHtml = dayItems.map(item => {
+          const animateProjIn = projectedModeTransition === 'in';
+          const itemsHtml = dayItems.map((item, itemIdx) => {
             const isIncome = item.type === 'income';
             const isProj = Boolean(item.isProjected);
             const isPaid = Boolean(item.isPaid);
+            const isProjOnly = Boolean(item.isProjected || item.isHidden);
             const prefix = isIncome ? '+' : '-';
+            const enterCls = (animateProjIn && isProjOnly) ? ' proj-item-enter' : '';
+            const enterStyle = (animateProjIn && isProjOnly) ? ` style="animation-delay: ${Math.min(itemIdx * 25, 120)}ms;"` : '';
             return `
-              <div class="calendar-day-item ${isProj ? 'is-projected' : ''} ${isPaid ? 'is-paid' : ''}" onclick="openExpenseModalForEdit('${item.id}')" title="${escapeHtml(item.title)} (${prefix}${formatCurrency(item.amount)})">
+              <div class="calendar-day-item ${isProj ? 'is-projected' : ''} ${isPaid ? 'is-paid' : ''} ${isProjOnly ? 'is-projected-only-item' : ''}${enterCls}"${enterStyle} onclick="openExpenseModalForEdit('${item.id}')" title="${escapeHtml(item.title)} (${prefix}${formatCurrency(item.amount)})">
                 <div class="calendar-day-item-title">
                   ${isProj ? '<i class="fa-solid fa-clock" style="color: var(--accent-primary); font-size: 0.62rem; flex-shrink: 0;"></i>' : ''}
                   <span>${escapeHtml(item.title)}</span>
@@ -6890,8 +7023,10 @@
           }).join('');
 
           const isEmpty = dayItems.length === 0;
+          const isProjOnlyCell = !isEmpty && dayItems.every(item => item.isProjected || item.isHidden);
+          const cellEnterCls = (animateProjIn && isProjOnlyCell) ? ' proj-cell-enter' : '';
           const cellHtml = `
-            <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}" data-ymd="${ymd}">
+            <div class="calendar-day-cell ${isCurrentWeek ? 'is-current-week' : ''} ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''} ${isProjOnlyCell ? 'is-projected-only-cell' : ''}${cellEnterCls}" data-ymd="${ymd}">
               <div class="calendar-day-top">
                 <span class="calendar-day-num">${cellDate.getDate()}</span>
               </div>
