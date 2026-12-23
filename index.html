@@ -5813,6 +5813,8 @@
     let pendingLocalSaveBeforeCloudInit = false;
     let lastLegacyBlockToastAt = 0;
     let lastLegacyHealBackAt = 0;
+    let lastSyncedCloudBase = null;
+    let cloudFlushSeq = 0;
     const clientId = 'client_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
 
     // Profile Storage Key Helpers
@@ -6106,10 +6108,11 @@
     // Synchronize Utang card balance with active unpaid Utangs:
     // Borrowing (Income) = you owe money -> negative liability (-amt)
     // Lending (Expense) = someone owes you -> positive receivable (+amt)
-    function syncUtangWalletBalance() {
+    function computeUtangFromItems(items, onlyHidden = false) {
       let totalUtang = 0;
-      for (const item of expenses) {
-        if (item.wallet === 'utang' && !item.isProjected && !item.isPaid) {
+      for (const item of (Array.isArray(items) ? items : [])) {
+        if (item && item.wallet === 'utang' && !item.isProjected && !item.isPaid) {
+          if (onlyHidden && !item.isHidden) continue;
           const amt = Number(item.amount) || 0;
           if (item.type === 'income') {
             totalUtang -= amt; // Borrowed: you owe this money
@@ -6118,7 +6121,126 @@
           }
         }
       }
-      wallets.utang = totalUtang;
+      return roundMoney(totalUtang);
+    }
+
+    function syncUtangWalletBalance() {
+      wallets.utang = computeUtangFromItems(expenses);
+    }
+
+    // ==========================================================================
+    // CLOUD 3-WAY MERGE (prevents stale tabs/devices from reverting newer edits)
+    // ==========================================================================
+    function financeCanon(v) {
+      if (v === null || v === undefined) return undefined;
+      if (typeof v === 'number') return isFinite(v) ? Math.round(v * 100) / 100 : undefined;
+      if (Array.isArray(v)) {
+        const arr = v.map(financeCanon).filter(x => x !== undefined);
+        return arr.length ? arr : undefined;
+      }
+      if (typeof v === 'object') {
+        const out = {};
+        let n = 0;
+        Object.keys(v).sort().forEach(k => {
+          const c = financeCanon(v[k]);
+          if (c !== undefined) { out[k] = c; n++; }
+        });
+        return n ? out : undefined;
+      }
+      return v;
+    }
+    function financeSame(a, b) {
+      return JSON.stringify(financeCanon(a)) === JSON.stringify(financeCanon(b));
+    }
+    function financeToArr(v) {
+      if (Array.isArray(v)) return v.filter(Boolean);
+      if (v && typeof v === 'object') return Object.values(v).filter(Boolean);
+      return [];
+    }
+
+    function threeWayMergeFinance(base, local, remote) {
+      base = base || {};
+      local = local || {};
+      remote = remote || {};
+
+      // Expenses: per-item merge by id
+      const mapOf = (arr) => {
+        const m = new Map();
+        financeToArr(arr).forEach(e => { if (e && e.id !== undefined && e.id !== null) m.set(String(e.id), e); });
+        return m;
+      };
+      const B = mapOf(base.expenses), L = mapOf(local.expenses), R = mapOf(remote.expenses);
+      const mergedExpenses = [];
+      const seen = new Set();
+      const consider = (id) => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        const b = B.get(id), l = L.get(id), r = R.get(id);
+        let pick = null;
+        if (b) {
+          const lChanged = l ? !financeSame(l, b) : true;
+          const rChanged = r ? !financeSame(r, b) : true;
+          if (l && r) pick = lChanged ? l : r;
+          else if (l && !r) pick = lChanged ? l : null; // deleted remotely, keep only if edited locally
+          else if (!l && r) pick = rChanged ? r : null; // deleted locally, keep only if edited remotely
+        } else {
+          pick = l || r; // newly added on either side
+        }
+        if (pick) mergedExpenses.push(pick);
+      };
+      financeToArr(local.expenses).forEach(e => {
+        if (e.id === undefined || e.id === null) mergedExpenses.push(e);
+        else consider(String(e.id));
+      });
+      financeToArr(remote.expenses).forEach(e => {
+        if (e.id !== undefined && e.id !== null) consider(String(e.id));
+      });
+
+      // Wallets: apply local deltas (local - base) on top of remote
+      const bw = base.wallets || {}, lw = local.wallets || {}, rw = remote.wallets || {};
+      const mergedWallets = {};
+      new Set([...Object.keys(bw), ...Object.keys(lw), ...Object.keys(rw)]).forEach(k => {
+        const inB = bw[k] !== undefined && bw[k] !== null;
+        const inL = lw[k] !== undefined && lw[k] !== null;
+        const inR = rw[k] !== undefined && rw[k] !== null;
+        if (inB && inL && inR) {
+          mergedWallets[k] = roundMoney((Number(rw[k]) || 0) + ((Number(lw[k]) || 0) - (Number(bw[k]) || 0)));
+        } else if (inL) {
+          mergedWallets[k] = roundMoney(Number(lw[k]) || 0);
+        } else if (inR && !inB) {
+          mergedWallets[k] = roundMoney(Number(rw[k]) || 0);
+        }
+      });
+      mergedWallets.utang = computeUtangFromItems(mergedExpenses);
+
+      // Settings: per-key, local wins only where it actually changed
+      const bs = base.settings || {}, ls = local.settings || {}, rs = remote.settings || {};
+      const mergedSettings = {};
+      new Set([...Object.keys(bs), ...Object.keys(ls), ...Object.keys(rs)]).forEach(k => {
+        const val = !financeSame(ls[k], bs[k]) ? ls[k] : rs[k];
+        if (val !== undefined) mergedSettings[k] = val;
+      });
+
+      return { expenses: mergedExpenses, wallets: mergedWallets, settings: mergedSettings };
+    }
+
+    function getCloudBaseKey(u = activeUser) {
+      return (!u || u === 'JeyCub') ? 'jeycub_cloud_base_v1' : `jeycub_cloud_base_v1_${u}`;
+    }
+    function setLastSyncedCloudBase(doc) {
+      try {
+        lastSyncedCloudBase = doc ? JSON.parse(JSON.stringify(doc)) : null;
+        if (lastSyncedCloudBase) localStorage.setItem(getCloudBaseKey(activeUser), JSON.stringify(lastSyncedCloudBase));
+        else localStorage.removeItem(getCloudBaseKey(activeUser));
+      } catch (_) {}
+    }
+    function loadLastSyncedCloudBase() {
+      try {
+        const raw = localStorage.getItem(getCloudBaseKey(activeUser));
+        lastSyncedCloudBase = raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        lastSyncedCloudBase = null;
+      }
     }
 
     // ==========================================================================
@@ -6322,21 +6444,59 @@
           return;
         }
         try {
-          const saveTs = Math.max(Date.now(), lastKnownCloudUpdatedAt + 1);
-          lastKnownCloudUpdatedAt = saveTs;
           lastLocalSaveAt = Date.now();
-          const payload = JSON.parse(JSON.stringify({
+          const flushId = ++cloudFlushSeq;
+          const localCore = JSON.parse(JSON.stringify({
             expenses: expenses || [],
             wallets: wallets || {},
-            settings: settings || {},
-            lastSender: clientId,
-            syncVersion: SYNC_VERSION,
-            updatedAt: saveTs
+            settings: settings || {}
           }));
+          const baseAtFlush = lastSyncedCloudBase;
+          const baseTs = baseAtFlush ? (Number(baseAtFlush.updatedAt) || 0) : 0;
+          let mergedFromRemote = false;
           const path = getFirebaseProfilePath(activeUser);
-          firebaseDb.ref(path).set(payload).then(() => {
+
+          firebaseDb.ref(path).transaction((current) => {
+            mergedFromRemote = false;
+            let core = localCore;
+            const curTs = current ? (Number(current.updatedAt) || 0) : 0;
+            const curVer = current ? (Number(current.syncVersion) || 0) : 0;
+            // Cloud changed since this device last synced (another tab/device wrote) -> 3-way merge
+            if (current && typeof current === 'object' && baseAtFlush && curVer >= SYNC_VERSION && curTs !== baseTs) {
+              core = threeWayMergeFinance(baseAtFlush, localCore, current);
+              mergedFromRemote = true;
+            }
+            const saveTs = Math.max(Date.now(), curTs + 1, lastKnownCloudUpdatedAt + 1);
+            return JSON.parse(JSON.stringify({
+              expenses: core.expenses || [],
+              wallets: core.wallets || {},
+              settings: core.settings || {},
+              lastSender: clientId,
+              syncVersion: SYNC_VERSION,
+              updatedAt: saveTs
+            }));
+          }, null, false).then((result) => {
             hasPendingLocalSave = false;
             pendingLocalSaveBeforeCloudInit = false;
+            const committed = result && result.committed && result.snapshot ? result.snapshot.val() : null;
+            if (!committed) return;
+            const committedTs = Number(committed.updatedAt) || 0;
+            if (committedTs > lastKnownCloudUpdatedAt) lastKnownCloudUpdatedAt = committedTs;
+            setLastSyncedCloudBase(committed);
+            // Pull the merged result back in, unless a newer local flush is already in flight
+            if (mergedFromRemote && flushId === cloudFlushSeq) {
+              isCloudUpdating = true;
+              try {
+                expenses = financeToArr(committed.expenses);
+                wallets = { ...DEFAULT_WALLETS, ...(committed.wallets || {}) };
+                settings = { ...DEFAULT_SETTINGS, ...(committed.settings || {}) };
+                syncUtangWalletBalance();
+                saveStorage(false);
+                render();
+              } finally {
+                isCloudUpdating = false;
+              }
+            }
           }).catch(err => {
             hasPendingLocalSave = false;
             console.warn('Firebase set error:', err);
@@ -7878,9 +8038,14 @@
       document.getElementById('modal-edit-wallet-title').textContent = `Update ${cfg.name} Balance`;
       const sub = document.getElementById('modal-edit-wallet-sub');
       if (sub) {
-        sub.textContent = isProjectedMode
-          ? `Actual balance: ${formatCurrency(current)}. Projected total will update automatically.`
-          : `Enter current funds available in ${cfg.name}`;
+        if (walletKey === 'utang') {
+          const hiddenSum = computeUtangFromItems(expenses, true);
+          sub.textContent = `Auto-calculated from unpaid utang entries${hiddenSum !== 0 ? ` (incl. ${formatCurrency(hiddenSum)} from hidden entries)` : ''}. Edit or mark entries as paid to change it.`;
+        } else {
+          sub.textContent = isProjectedMode
+            ? `Actual balance: ${formatCurrency(current)}. Projected total will update automatically.`
+            : `Enter current funds available in ${cfg.name}`;
+        }
       }
 
       const avatar = document.getElementById('wallet-modal-avatar');
@@ -12551,6 +12716,7 @@
       hasReceivedInitialCloudData = false;
       isCloudUpdating = false;
       lastKnownCloudUpdatedAt = 0;
+      loadLastSyncedCloudBase();
 
       if (currentFirebaseRef) {
         try { currentFirebaseRef.off(); } catch (_) {}
@@ -12622,6 +12788,9 @@
 
         isCloudUpdating = true;
         try {
+          if (remoteVersion >= SYNC_VERSION) {
+            setLastSyncedCloudBase(remote);
+          }
           if (Array.isArray(remote.expenses)) {
             expenses = remote.expenses;
             expenses.forEach(item => {
@@ -13963,6 +14132,17 @@
             const parsed = roundMoney(rawParsed);
             const key = currentEditWalletKey;
             const names = { cash: 'Cash', maribank: 'MariBank', bdo: 'BDO', gcash: 'GCash', utang: 'Utang' };
+            if (key === 'utang') {
+              const derived = computeUtangFromItems(expenses);
+              if (roundMoney(parsed) !== derived) {
+                hcTriggerInlineShake(input);
+                const hiddenSum = computeUtangFromItems(expenses, true);
+                showToast(`Utang is auto-calculated from unpaid utang entries (${formatCurrency(derived)}${hiddenSum !== 0 ? `, incl. ${formatCurrency(hiddenSum)} from hidden entries` : ''}). Edit or mark entries as paid to change it.`, 'error');
+                return;
+              }
+              closeWalletModal();
+              return;
+            }
             wallets[key] = parsed;
 
             const transferAmtEl = document.getElementById('wallet-transfer-amount');
