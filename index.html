@@ -7339,7 +7339,7 @@
           clearTimeout(calWalletsRevealTimer);
           calWalletsRevealTimer = 0;
           document.body.classList.add('is-calendar-scrolled');
-        } else if (!markActiveScrolling || !document.body.classList.contains('is-calendar-scrolled')) {
+        } else if (!isProjectedMode || !markActiveScrolling || !document.body.classList.contains('is-calendar-scrolled')) {
           clearTimeout(calWalletsRevealTimer);
           calWalletsRevealTimer = 0;
           document.body.classList.remove('is-calendar-scrolled');
@@ -12014,7 +12014,7 @@
             clearTimeout(fuelCalRevealTimer);
             fuelCalRevealTimer = 0;
             document.body.classList.add('is-calendar-scrolled');
-          } else if (!markActiveScrolling || !document.body.classList.contains('is-calendar-scrolled')) {
+          } else if (!isProjectedMode || !markActiveScrolling || !document.body.classList.contains('is-calendar-scrolled')) {
             clearTimeout(fuelCalRevealTimer);
             fuelCalRevealTimer = 0;
             document.body.classList.remove('is-calendar-scrolled');
