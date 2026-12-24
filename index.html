@@ -4176,10 +4176,29 @@
     }
     .fuel-dock-bar { display: none; flex: 1 1 auto; min-width: 0; align-items: center; justify-content: space-between; gap: 0.5rem; }
     body.is-fuel-mode .fuel-dock-bar { display: flex; }
+    .fuel-dock-info { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .fuel-dock-vehicle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 800; color: var(--text-primary); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .fuel-dock-stats { display: inline-flex; align-items: center; gap: 0.55rem; font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
+    #fuel-vehicle-icon { display: none !important; }
+    .fuel-dock-stats { display: inline-flex; align-items: center; gap: 0.55rem; font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0; }
     .fuel-dock-avg { color: var(--accent-primary); font-weight: 800; }
     .fuel-dock-actions { display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
+    @media (max-width: 640px) {
+      .fuel-dock-info {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 0.06rem;
+      }
+      .fuel-dock-vehicle {
+        font-size: 0.78rem;
+        line-height: 1.15;
+        max-width: 100%;
+      }
+      .fuel-dock-stats {
+        font-size: 0.72rem;
+        line-height: 1.15;
+      }
+    }
     .fuel-summary-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; flex-shrink: 0; }
     .fuel-stat-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.15rem; }
     .fuel-stat-lbl { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
@@ -4884,12 +4903,14 @@
 
       <!-- Fuel Log Bottom Bar (Single ribbon when Fuel Log mode is active) -->
       <div class="fuel-dock-bar" id="fuel-dock-bar">
-        <div class="fuel-dock-vehicle" id="fuel-vehicle-badge" title="Toyota Avanza 2016">
-          <span id="fuel-vehicle-icon">🚗</span>
-          <span id="fuel-vehicle-name">Toyota Avanza 2016</span>
-        </div>
-        <div class="fuel-dock-stats">
-          <span>Avg: <span class="fuel-dock-avg mono" id="fuel-dock-avg">-- km/L</span></span>
+        <div class="fuel-dock-info">
+          <div class="fuel-dock-vehicle" id="fuel-vehicle-badge" title="Toyota Avanza 2016">
+            <span id="fuel-vehicle-icon">🚗</span>
+            <span id="fuel-vehicle-name">Toyota Avanza 2016</span>
+          </div>
+          <div class="fuel-dock-stats">
+            <span>Avg: <span class="fuel-dock-avg mono" id="fuel-dock-avg">-- km/L</span></span>
+          </div>
         </div>
         <div class="fuel-dock-actions">
           <button type="button" id="btn-fuel-add" class="dock-btn" title="Add Refuelling" aria-label="Add Refuelling">
