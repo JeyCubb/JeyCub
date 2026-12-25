@@ -5864,6 +5864,95 @@
     let cloudFlushSeq = 0;
     const clientId = 'client_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
 
+    // ==========================================================================
+    // DIAGNOSTIC LOGGER (localStorage ring buffer + Firebase mirror per device)
+    // ==========================================================================
+    const DEBUG_LOG_STORAGE_KEY = 'jeycub_debug_logs_v1';
+    const DEBUG_DEVICE_ID_KEY = 'jeycub_debug_device_id_v1';
+    const DEBUG_LOG_MAX = 150;
+    let debugLogFlushTimer = null;
+
+    function getDebugDeviceId() {
+      try {
+        let id = localStorage.getItem(DEBUG_DEVICE_ID_KEY);
+        if (!id) {
+          const ua = navigator.userAgent || '';
+          const plat = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+            ? 'iPad'
+            : /iPhone/i.test(ua) ? 'iPhone'
+            : /Android/i.test(ua) ? 'Android'
+            : /Win/i.test(ua) ? 'Win'
+            : /Mac/i.test(ua) ? 'Mac' : 'Web';
+          id = `${plat}_${Math.random().toString(36).slice(2, 8)}`;
+          localStorage.setItem(DEBUG_DEVICE_ID_KEY, id);
+        }
+        return id.replace(/[.#$\[\]\/]/g, '_');
+      } catch (_) {
+        return 'unknown_dev';
+      }
+    }
+    const debugDeviceId = getDebugDeviceId();
+
+    function readDebugLogs() {
+      try {
+        const raw = localStorage.getItem(DEBUG_LOG_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function flushDebugLogsToCloud() {
+      if (!firebaseDb) return;
+      try {
+        const logs = readDebugLogs();
+        firebaseDb.ref(`tip_grade_calculator/jeycub_debug_logs/${debugDeviceId}`).set({
+          deviceId: debugDeviceId,
+          clientId: clientId,
+          syncVersion: SYNC_VERSION,
+          updatedAt: Date.now(),
+          ua: (navigator.userAgent || '').slice(0, 140),
+          logs: logs
+        }).catch(() => {});
+      } catch (_) {}
+    }
+
+    function jeycubDebugLog(tag, data = {}, immediate = false) {
+      try {
+        const logs = readDebugLogs();
+        logs.push({
+          t: new Date().toISOString(),
+          ts: Date.now(),
+          tab: clientId.slice(-6),
+          tag: String(tag),
+          ...data
+        });
+        while (logs.length > DEBUG_LOG_MAX) logs.shift();
+        localStorage.setItem(DEBUG_LOG_STORAGE_KEY, JSON.stringify(logs));
+        if (firebaseDb) {
+          clearTimeout(debugLogFlushTimer);
+          if (immediate) {
+            flushDebugLogsToCloud();
+          } else {
+            debugLogFlushTimer = setTimeout(flushDebugLogsToCloud, 1500);
+          }
+        }
+      } catch (_) {}
+    }
+
+    window.addEventListener('error', (ev) => {
+      jeycubDebugLog('js_error', {
+        msg: String(ev.message || '').slice(0, 200),
+        line: ev.lineno || 0,
+        col: ev.colno || 0
+      }, true);
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      const reason = ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason || '');
+      jeycubDebugLog('promise_err', { msg: reason.slice(0, 200) }, true);
+    });
+
     // Profile Storage Key Helpers
     function getExpensesKey(u = activeUser) {
       return (!u || u === 'JeyCub') ? 'jeycub_expenses_data_v1' : `jeycub_expenses_data_v1_${u}`;
@@ -6530,6 +6619,14 @@
             const committedTs = Number(committed.updatedAt) || 0;
             if (committedTs > lastKnownCloudUpdatedAt) lastKnownCloudUpdatedAt = committedTs;
             setLastSyncedCloudBase(committed);
+            jeycubDebugLog('cloud_push', {
+              merged: mergedFromRemote,
+              ts: committedTs,
+              nExp: financeToArr(committed.expenses).length,
+              utang: committed.wallets ? committed.wallets.utang : null,
+              gcash: committed.wallets ? committed.wallets.gcash : null,
+              cash: committed.wallets ? committed.wallets.cash : null
+            });
             // Pull the merged result back in, unless a newer local flush is already in flight
             if (mergedFromRemote && flushId === cloudFlushSeq) {
               isCloudUpdating = true;
@@ -6547,6 +6644,7 @@
           }).catch(err => {
             hasPendingLocalSave = false;
             console.warn('Firebase set error:', err);
+            jeycubDebugLog('cloud_push_err', { msg: String(err && err.message ? err.message : err).slice(0, 160) }, true);
             if (typeof showToast === 'function') {
               showToast('Cloud sync failed — kept locally. Check connection.', 'error');
             }
@@ -8570,6 +8668,7 @@
       settings.skippedBaonDates = snap.skippedBaonDates;
       syncUtangWalletBalance();
       syncProjectedBaonToTarget();
+      jeycubDebugLog('undo_delete', { title: snap.title, utang: wallets.utang, gcash: wallets.gcash });
       saveStorage(true, true);
       render();
       showToast(`Restored "${snap.title}"!`, 'success');
@@ -8632,6 +8731,14 @@
         expenses = expenses.filter(e => e.id !== item.id);
         syncUtangWalletBalance();
         syncProjectedBaonToTarget();
+        jeycubDebugLog('delete_expense', {
+          id: item.id,
+          title: item.title,
+          amt: amt,
+          w: wKey,
+          utang: wallets.utang,
+          gcash: wallets.gcash
+        });
         saveStorage(true, true);
         render();
         showToast(`${labelProj}${labelType.charAt(0).toUpperCase() + labelType.slice(1)} deleted. (Ctrl+Z to undo)`, 'info');
@@ -8973,6 +9080,22 @@
 
       syncUtangWalletBalance();
       syncProjectedBaonToTarget();
+      jeycubDebugLog('save_expense', {
+        edit: Boolean(currentEditExpenseId),
+        id: savedItemRef ? savedItemRef.id : null,
+        title: finalTitle,
+        type: isIncome ? 'in' : 'out',
+        amt: amount,
+        w: wallet,
+        uw: utangWallet,
+        debtor: debtor,
+        proj: isProjected,
+        paid: savedItemRef ? Boolean(savedItemRef.isPaid) : false,
+        offset: offsetResult ? offsetResult.totalCancelled : 0,
+        utang: wallets.utang,
+        gcash: wallets.gcash,
+        cash: wallets.cash
+      });
       saveStorage(true, true);
       render();
       closeExpenseModal();
@@ -9051,6 +9174,7 @@
       // 4. Synchronize balances, target plan, and storage
       syncUtangWalletBalance();
       syncProjectedBaonToTarget();
+      jeycubDebugLog('unsave_to_projected', { id: item.id, title: item.title, utang: wallets.utang, gcash: wallets.gcash });
       saveStorage(true, true);
       render();
       closeExpenseModal();
@@ -12807,6 +12931,7 @@
         // Block outdated cached tabs/devices (pre-v3) from reverting v3 cloud state (e.g. legacy Benedict heals)
         if (!wasInitial && cloudHasSeenV3 && remoteVersion < SYNC_VERSION) {
           console.warn('[JeyCub Sync] Blocked legacy overwrite from outdated client:', remote.lastSender);
+          jeycubDebugLog('cloud_blocked_legacy', { sender: remote.lastSender, ver: remoteVersion }, true);
           const nowTs = Date.now();
           if (!hasPendingLocalSave && nowTs - lastLegacyHealBackAt > 1500) {
             lastLegacyHealBackAt = nowTs;
@@ -12894,6 +13019,15 @@
           }
 
           syncUtangWalletBalance();
+          jeycubDebugLog('cloud_recv', {
+            init: wasInitial,
+            sender: remote.lastSender || null,
+            ver: remoteVersion,
+            ts: remoteUpdatedAt,
+            nExp: expenses.length,
+            utang: wallets.utang,
+            gcash: wallets.gcash
+          });
           saveStorage(false);
           render();
 
@@ -12928,6 +13062,7 @@
         if (typeof window.bindUsageFirebaseSync === 'function') window.bindUsageFirebaseSync();
         if (typeof window.bindLedFirebaseSync === 'function') window.bindLedFirebaseSync();
         if (typeof window.bindFuelFirebaseSync === 'function') window.bindFuelFirebaseSync();
+        jeycubDebugLog('app_init', { user: activeUser, ver: SYNC_VERSION, utang: wallets.utang }, true);
 
         // Listen for profiles list in cloud
         firebaseDb.ref('tip_grade_calculator/jeycub_finance_profiles_list').on('value', snapshot => {
