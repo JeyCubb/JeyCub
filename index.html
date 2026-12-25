@@ -8959,6 +8959,9 @@
             adjustWallet(utangWallet, isIncome ? amount : -amount);
           }
           if (!isProjected && wallet === 'utang' && item.isPaid) {
+            if (item.paidWallet && item.paidWallet === oldUtangWallet && utangWallet && utangWallet !== oldUtangWallet) {
+              item.paidWallet = utangWallet;
+            }
             const newPaidWallet = item.paidWallet || utangWallet;
             adjustWallet(newPaidWallet, isIncome ? -amount : amount);
             item.paidApplied = true;
