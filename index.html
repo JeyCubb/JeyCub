@@ -4740,17 +4740,6 @@
           <div class="wallet-label-hint">Digital Bank Left</div>
         </div>
 
-        <!-- Utang -->
-        <div class="wallet-card" data-wallet="utang" onclick="editWalletBalance('utang')" title="Click to update Utang balance">
-          <div class="wallet-top">
-            <span class="wallet-brand">
-              <i class="fa-solid fa-hand-holding-dollar"></i> Utang
-            </span>
-          </div>
-          <div class="wallet-amount mono" id="wallet-val-utang">₱0</div>
-          <div class="wallet-label-hint">Utang Balance Left</div>
-        </div>
-
         <!-- Projected (visible only in Projected Mode) -->
         <div class="wallets-landscape-spacer" aria-hidden="true" style="display: none;"></div>
         <div class="wallet-card" id="wallet-card-projected" data-wallet="projected" onclick="editProjectedOverallMoney()" title="Click to adjust Projected Target" style="display: none;">
@@ -4761,6 +4750,17 @@
           </div>
           <div class="wallet-amount mono" id="wallet-val-projected">₱0</div>
           <div class="wallet-label-hint">Projected Net Change</div>
+        </div>
+
+        <!-- Utang -->
+        <div class="wallet-card" data-wallet="utang" onclick="editWalletBalance('utang')" title="Click to update Utang balance">
+          <div class="wallet-top">
+            <span class="wallet-brand">
+              <i class="fa-solid fa-hand-holding-dollar"></i> Utang
+            </span>
+          </div>
+          <div class="wallet-amount mono" id="wallet-val-utang">₱0</div>
+          <div class="wallet-label-hint">Utang Balance Left</div>
         </div>
       </div>
     </section>
@@ -6849,6 +6849,7 @@
       const grid = document.querySelector('.wallets-grid');
       if (grid) {
         grid.querySelectorAll('.wallet-card[data-custom-wallet="true"]').forEach(el => el.remove());
+        const spacerEl = grid.querySelector('.wallets-landscape-spacer');
         const utangCard = grid.querySelector('.wallet-card[data-wallet="utang"]');
         list.forEach(cw => {
           if (wallets[cw.key] === undefined) wallets[cw.key] = 0;
@@ -6864,8 +6865,16 @@
             </div>
             <div class="wallet-amount mono" id="wallet-val-${cw.key}">₱0</div>
           `;
-          if (utangCard) grid.insertBefore(card, utangCard);
-          else grid.appendChild(card);
+          const isTuition = /tui?tion/i.test(`${cw.key || ''} ${cw.name || ''}`);
+          if (isTuition) {
+            grid.appendChild(card);
+          } else if (spacerEl) {
+            grid.insertBefore(card, spacerEl);
+          } else if (utangCard) {
+            grid.insertBefore(card, utangCard);
+          } else {
+            grid.appendChild(card);
+          }
         });
       }
       ['expense-input-wallet', 'expense-input-utang-wallet', 'utang-paid-wallet-select', 'wallet-transfer-to'].forEach(selId => {
