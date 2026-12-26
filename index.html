@@ -4358,7 +4358,9 @@
     }
 
     /* 3b. Projected Mode Wallet & Calendar Cell Transitions */
-    #wallet-card-projected {
+    #wallet-card-projected,
+    .wallet-card[data-wallet="tution"],
+    .wallet-card[data-wallet="tuition"] {
       transition:
         opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
         transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
@@ -4371,7 +4373,9 @@
       transform-origin: top center;
       will-change: opacity, transform, max-height;
     }
-    #wallet-card-projected.proj-wallet-hidden {
+    #wallet-card-projected.proj-wallet-hidden,
+    .wallet-card[data-wallet="tution"].proj-wallet-hidden,
+    .wallet-card[data-wallet="tuition"].proj-wallet-hidden {
       opacity: 0;
       transform: translateY(-8px) scale(0.94);
       max-height: 0;
@@ -6867,6 +6871,8 @@
           `;
           const isTuition = /tui?tion/i.test(`${cw.key || ''} ${cw.name || ''}`);
           if (isTuition) {
+            card.dataset.isTuition = 'true';
+            if (!isProjectedMode) card.style.display = 'none';
             grid.appendChild(card);
           } else if (spacerEl) {
             grid.insertBefore(card, spacerEl);
@@ -6939,30 +6945,41 @@
         const elCustom = document.getElementById(`wallet-val-${cw.key}`);
         if (elCustom) hcSetOdometer(elCustom, formatCurrency(wallets[cw.key] || 0));
       });
-      if (elProjectedCard) {
+      const projOnlyCards = [
+        elProjectedCard,
+        ...document.querySelectorAll('.wallet-card[data-is-tuition="true"], .wallet-card[data-wallet="tution"], .wallet-card[data-wallet="tuition"]')
+      ].filter((el, idx, arr) => el && arr.indexOf(el) === idx);
+      if (projOnlyCards.length > 0) {
         if (projectedWalletHideTimer) {
           clearTimeout(projectedWalletHideTimer);
           projectedWalletHideTimer = null;
         }
         if (isProjectedMode) {
-          const wasHidden = elProjectedCard.style.display === 'none';
-          if (wasHidden) {
-            elProjectedCard.classList.add('proj-wallet-hidden');
-            elProjectedCard.style.display = '';
-            void elProjectedCard.offsetHeight;
-            requestAnimationFrame(() => elProjectedCard.classList.remove('proj-wallet-hidden'));
-          } else {
-            elProjectedCard.classList.remove('proj-wallet-hidden');
-          }
-        } else if (elProjectedCard.style.display !== 'none') {
-          elProjectedCard.classList.add('proj-wallet-hidden');
-          projectedWalletHideTimer = setTimeout(() => {
-            projectedWalletHideTimer = null;
-            if (!isProjectedMode) {
-              elProjectedCard.style.display = 'none';
-              elProjectedCard.classList.remove('proj-wallet-hidden');
+          projOnlyCards.forEach(card => {
+            const wasHidden = card.style.display === 'none';
+            if (wasHidden) {
+              card.classList.add('proj-wallet-hidden');
+              card.style.display = '';
+              void card.offsetHeight;
+              requestAnimationFrame(() => card.classList.remove('proj-wallet-hidden'));
+            } else {
+              card.classList.remove('proj-wallet-hidden');
             }
-          }, 300);
+          });
+        } else {
+          const visibleCards = projOnlyCards.filter(card => card.style.display !== 'none');
+          if (visibleCards.length > 0) {
+            visibleCards.forEach(card => card.classList.add('proj-wallet-hidden'));
+            projectedWalletHideTimer = setTimeout(() => {
+              projectedWalletHideTimer = null;
+              if (!isProjectedMode) {
+                visibleCards.forEach(card => {
+                  card.style.display = 'none';
+                  card.classList.remove('proj-wallet-hidden');
+                });
+              }
+            }, 300);
+          }
         }
       }
       if (elProjectedVal) {
