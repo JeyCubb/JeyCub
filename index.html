@@ -65,6 +65,22 @@
 
     }, { passive: false });
 
+    // Prevent iPadOS/iOS Safari pinch-zoom and double-tap zoom lock
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
+      document.addEventListener(evt, function(e) { e.preventDefault(); }, { passive: false });
+    });
+    let lastTouchEndTime = 0;
+    document.addEventListener('touchend', function(e) {
+      const now = Date.now();
+      if (now - lastTouchEndTime <= 300 && e.touches.length === 0) {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          e.preventDefault();
+        }
+      }
+      lastTouchEndTime = now;
+    }, { passive: false });
+
     // Block wheel bouncing on non-overflowing elements
     document.addEventListener('wheel', function(e) {
       if (e.target.closest('.calendar-weeks-viewport, .calendar-grid-scroll, .fuel-app')) return;
@@ -197,10 +213,13 @@
       max-height: 100dvh !important;
       overflow: hidden !important;
       overscroll-behavior: none !important;
-      touch-action: none;
+      touch-action: manipulation;
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+    button, a, input, select, textarea, .calendar-day-cell, .calendar-day-item, .wallet-card, .expense-row {
+      touch-action: manipulation;
     }
 
     body {
