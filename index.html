@@ -4700,6 +4700,107 @@
       }
     }
 
+    /* Utang Breakdown Table Modal */
+    .utang-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .utang-table th {
+      text-align: left;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 0.45rem 0.6rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .utang-table th:last-child,
+    .utang-table td:last-child {
+      text-align: right;
+    }
+    .utang-person-row {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .utang-person-row:hover {
+      background: rgba(249, 115, 22, 0.08);
+    }
+    .utang-person-row td {
+      padding: 0.6rem 0.6rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      vertical-align: middle;
+    }
+    [data-theme="light"] .utang-person-row td {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    .utang-person-name {
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .utang-count-badge {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 0.05rem 0.38rem;
+    }
+    .utang-status-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.14rem 0.45rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .utang-status-pill.is-owe {
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .utang-status-pill.is-owed {
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .utang-amt-owe { color: #f87171; font-weight: 800; }
+    .utang-amt-owed { color: #34d399; font-weight: 800; }
+    .utang-sub-row td {
+      padding: 0.2rem 0.6rem 0.55rem 1.4rem;
+      background: rgba(0, 0, 0, 0.18);
+      border-bottom: 1px solid var(--border-color);
+    }
+    [data-theme="light"] .utang-sub-row td {
+      background: rgba(0, 0, 0, 0.03);
+    }
+    .utang-sub-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.3rem 0.45rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .utang-sub-item:hover {
+      background: rgba(249, 115, 22, 0.12);
+    }
+    .utang-total-row td {
+      padding: 0.65rem 0.6rem 0.35rem;
+      font-weight: 800;
+      font-size: 0.88rem;
+      border-top: 1.5px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
       .expense-row.hc-collapsing, .hc-squash, .hc-pulse-confirm, .hc-shake,
@@ -4776,7 +4877,7 @@
         </div>
 
         <!-- Utang -->
-        <div class="wallet-card" data-wallet="utang" onclick="editWalletBalance('utang')" title="Click to update Utang balance">
+        <div class="wallet-card" data-wallet="utang" onclick="handleUtangWalletClick(event)" title="Double-click to view Utang breakdown by person">
           <div class="wallet-top">
             <span class="wallet-brand">
               <i class="fa-solid fa-hand-holding-dollar"></i> Utang
@@ -5308,6 +5409,27 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Utang Breakdown by Person -->
+  <div id="modal-utang-breakdown" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-utang-breakdown-title" onclick="if (event.target === this) closeUtangBreakdownModal();">
+    <div class="modal-dialog" style="max-width: 480px;">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-avatar-icon">
+            <i class="fa-solid fa-hand-holding-dollar"></i>
+          </div>
+          <div>
+            <h3 id="modal-utang-breakdown-title" class="modal-title">Utang Breakdown</h3>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">Tap a person to view or edit entries</div>
+          </div>
+        </div>
+        <button type="button" class="btn-icon" onclick="closeUtangBreakdownModal()" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="utang-breakdown-body" style="max-height: 62vh; overflow-y: auto; padding: 0.5rem 0.75rem 0.9rem;"></div>
     </div>
   </div>
 
@@ -8297,6 +8419,124 @@
       const modal = document.getElementById('modal-edit-wallet');
       if (modal) modal.classList.remove('is-active');
     }
+
+    let utangWalletClickTimer = null;
+    window.handleUtangWalletClick = function(ev) {
+      if (utangWalletClickTimer) {
+        clearTimeout(utangWalletClickTimer);
+        utangWalletClickTimer = null;
+        openUtangBreakdownModal();
+        return;
+      }
+      utangWalletClickTimer = setTimeout(() => {
+        utangWalletClickTimer = null;
+        editWalletBalance('utang');
+      }, 240);
+    };
+
+    window.closeUtangBreakdownModal = function() {
+      const modal = document.getElementById('modal-utang-breakdown');
+      if (modal) modal.classList.remove('is-active');
+    };
+
+    window.openUtangBreakdownModal = function() {
+      const modal = document.getElementById('modal-utang-breakdown');
+      const body = document.getElementById('utang-breakdown-body');
+      if (!modal || !body) return;
+
+      const activeUtangs = (Array.isArray(expenses) ? expenses : []).filter(
+        e => e && e.wallet === 'utang' && !e.isProjected && !e.isPaid && !e.isHidden
+      );
+
+      if (activeUtangs.length === 0) {
+        body.innerHTML = `<div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.88rem;">No active utang 🎉</div>`;
+        modal.classList.add('is-active');
+        return;
+      }
+
+      const byPerson = new Map();
+      activeUtangs.forEach(item => {
+        const displayName = String(item.debtor || item.title || 'Unknown').trim();
+        const key = displayName.toLowerCase();
+        if (!byPerson.has(key)) {
+          byPerson.set(key, { name: displayName, net: 0, items: [] });
+        }
+        const entry = byPerson.get(key);
+        const amt = Number(item.amount) || 0;
+        entry.net = roundMoney(entry.net + (item.type === 'income' ? -amt : amt));
+        entry.items.push(item);
+      });
+
+      const rows = Array.from(byPerson.values()).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+      const grandTotal = roundMoney(rows.reduce((sum, r) => sum + r.net, 0));
+
+      let html = `
+        <table class="utang-table">
+          <thead>
+            <tr>
+              <th>Person</th>
+              <th>Status</th>
+              <th>Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      rows.forEach((r, idx) => {
+        const isOwe = r.net < 0;
+        const statusLabel = isOwe ? 'You owe' : (r.net > 0 ? 'Owes you' : 'Settled');
+        const statusCls = isOwe ? 'is-owe' : 'is-owed';
+        const amtCls = isOwe ? 'utang-amt-owe' : 'utang-amt-owed';
+        const formattedAmt = (r.net > 0 ? '+' : '') + formatCurrency(r.net);
+        const subId = `utang-sub-${idx}`;
+
+        html += `
+          <tr class="utang-person-row" onclick="const s=document.getElementById('${subId}'); if(s) s.style.display = s.style.display === 'none' ? '' : 'none';">
+            <td>
+              <div class="utang-person-name">
+                <span>${escapeHtml(r.name)}</span>
+                <span class="utang-count-badge">${r.items.length}</span>
+              </div>
+            </td>
+            <td><span class="utang-status-pill ${statusCls}">${statusLabel}</span></td>
+            <td class="mono ${amtCls}">${formattedAmt}</td>
+          </tr>
+          <tr class="utang-sub-row" id="${subId}" style="display: none;">
+            <td colspan="3">
+              ${r.items.map(it => {
+                const itAmt = Number(it.amount) || 0;
+                const itSign = it.type === 'income' ? '-' : '+';
+                const itCls = it.type === 'income' ? 'utang-amt-owe' : 'utang-amt-owed';
+                const dt = it.date ? new Date(it.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+                return `
+                  <div class="utang-sub-item" onclick="event.stopPropagation(); closeUtangBreakdownModal(); openExpenseModalForEdit('${it.id}');">
+                    <div>
+                      <span style="font-weight: 600; color: var(--text-primary);">${escapeHtml(it.title || r.name)}</span>
+                      ${dt ? `<span style="color: var(--text-muted); margin-left: 0.4rem;">${dt}</span>` : ''}
+                    </div>
+                    <span class="mono ${itCls}">${itSign}${formatCurrency(itAmt)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </td>
+          </tr>
+        `;
+      });
+
+      const totalCls = grandTotal < 0 ? 'utang-amt-owe' : (grandTotal > 0 ? 'utang-amt-owed' : '');
+      const formattedTotal = (grandTotal > 0 ? '+' : '') + formatCurrency(grandTotal);
+      html += `
+          <tr class="utang-total-row">
+            <td colspan="2">Total Active Utang</td>
+            <td class="mono ${totalCls}">${formattedTotal}</td>
+          </tr>
+        </tbody>
+      </table>
+      `;
+
+      body.innerHTML = html;
+      modal.classList.add('is-active');
+    };
 
     // ==========================================================================
     // ACTION CONTROLLERS & ACTIONS
