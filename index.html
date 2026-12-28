@@ -4802,6 +4802,43 @@
       color: var(--text-primary);
     }
 
+    /* Custom Sleek Hover Tooltip (replaces native browser title tooltips) */
+    #jeycub-tooltip {
+      position: fixed;
+      z-index: 99999;
+      pointer-events: none;
+      padding: 0.34rem 0.62rem;
+      border-radius: 8px;
+      background: rgba(18, 13, 10, 0.94);
+      border: 1px solid rgba(249, 115, 22, 0.38);
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      line-height: 1.25;
+      white-space: nowrap;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(4px) scale(0.96);
+      transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    [data-theme="light"] #jeycub-tooltip {
+      background: rgba(255, 252, 249, 0.96);
+      border-color: rgba(234, 88, 12, 0.32);
+      color: #1c1917;
+      box-shadow: 0 8px 22px rgba(28, 25, 23, 0.14);
+    }
+    #jeycub-tooltip.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
       .expense-row.hc-collapsing, .hc-squash, .hc-pulse-confirm, .hc-shake,
@@ -15244,6 +15281,71 @@
       document.addEventListener('touchend', endSwipe, { passive: true });
       document.addEventListener('touchcancel', endSwipe, { passive: true });
     }
+    // Custom Sleek Hover Tooltip Controller (desktop/mouse only)
+    (function initCustomTooltips() {
+      if (window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      const tip = document.createElement('div');
+      tip.id = 'jeycub-tooltip';
+      tip.setAttribute('role', 'tooltip');
+      document.body.appendChild(tip);
+
+      let activeEl = null;
+      let showTimer = null;
+
+      const hideTip = () => {
+        clearTimeout(showTimer);
+        showTimer = null;
+        tip.classList.remove('is-visible');
+        activeEl = null;
+      };
+
+      const positionTip = (el) => {
+        const rect = el.getBoundingClientRect();
+        const tipW = tip.offsetWidth || 120;
+        const tipH = tip.offsetHeight || 28;
+        const pad = 8;
+        let left = rect.left + (rect.width - tipW) / 2;
+        left = Math.max(pad, Math.min(window.innerWidth - tipW - pad, left));
+        let top = rect.top - tipH - 8;
+        if (top < pad) top = rect.bottom + 8;
+        tip.style.left = `${Math.round(left)}px`;
+        tip.style.top = `${Math.round(top)}px`;
+      };
+
+      document.addEventListener('mouseover', (e) => {
+        const target = e.target && e.target.closest ? e.target.closest('[title], [data-jeycub-tip]') : null;
+        if (!target) {
+          if (activeEl) hideTip();
+          return;
+        }
+        const rawTitle = target.getAttribute('title');
+        if (rawTitle !== null) {
+          target.dataset.jeycubTip = rawTitle;
+          target.removeAttribute('title');
+        }
+        const text = (target.dataset.jeycubTip || '').trim();
+        if (!text) { hideTip(); return; }
+        if (activeEl === target && tip.classList.contains('is-visible')) return;
+        activeEl = target;
+        clearTimeout(showTimer);
+        showTimer = setTimeout(() => {
+          if (activeEl !== target || !document.body.contains(target)) return;
+          tip.textContent = text;
+          positionTip(target);
+          tip.classList.add('is-visible');
+        }, 220);
+      }, true);
+
+      document.addEventListener('mouseout', (e) => {
+        if (!activeEl) return;
+        const rel = e.relatedTarget;
+        if (!rel || !activeEl.contains(rel)) hideTip();
+      }, true);
+
+      document.addEventListener('pointerdown', hideTip, true);
+      window.addEventListener('scroll', hideTip, true);
+      window.addEventListener('blur', hideTip);
+    })();
   </script>
 </body>
 </html>
