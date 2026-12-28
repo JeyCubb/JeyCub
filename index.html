@@ -5166,13 +5166,16 @@
       <form id="form-add-expense" class="modal-body" style="padding-top: 1rem;">
         <!-- Title / Description -->
         <div class="form-group">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <label class="form-label" for="expense-input-title" style="margin-bottom: 0;">Expense Title</label>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
+            <label class="income-toggle-control" id="income-toggle-control" title="Toggle between Expense and Saving">
+              <input type="checkbox" id="checkbox-toggle-income" />
+              <span class="income-toggle-label" id="income-toggle-label">Expense</span>
+            </label>
             <button type="button" id="btn-toggle-hide-expense" title="Hide from normal list (always shown in Projected)" aria-label="Toggle hide expense" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0.15rem 0.35rem; border-radius: 6px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.3rem; transition: color 0.15s ease;">
               <i class="fa-solid fa-eye"></i>
             </button>
           </div>
-          <input type="text" id="expense-input-title" class="form-input" required autocomplete="off" />
+          <input type="text" id="expense-input-title" class="form-input" required autocomplete="off" placeholder="Title..." />
         </div>
 
         <!-- Amount & Account -->
@@ -5232,10 +5235,6 @@
 
         <div class="modal-actions-expense" id="modal-actions-expense">
           <div class="modal-actions-left">
-            <label class="income-toggle-control" id="income-toggle-control" title="Toggle between Expense and Saving">
-              <input type="checkbox" id="checkbox-toggle-income" />
-              <span class="income-toggle-label" id="income-toggle-label">Expense</span>
-            </label>
             <button type="button" id="btn-delete-expense" class="btn-modal-delete" style="display: none;">
               <i class="fa-solid fa-trash-can"></i> Delete
             </button>
