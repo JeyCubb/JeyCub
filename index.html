@@ -9795,6 +9795,47 @@
         renderCalendar();
       });
 
+      // Scroll wheel / touchpad two-finger scroll over calendar pane to change month
+      const calPane = daysContainer.closest('.dt-cal-pane') || daysContainer.parentElement || daysContainer;
+      if (calPane) {
+        let wheelAccum = 0;
+        let wheelCooldownUntil = 0;
+        const stepMonth = (dir) => {
+          state.viewMonth += dir;
+          if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear -= 1; }
+          else if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear += 1; }
+          renderCalendar();
+        };
+        calPane.addEventListener('wheel', (e) => {
+          if (e.target.closest('.custom-select-menu')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const now = Date.now();
+          if (now < wheelCooldownUntil) return;
+          const dy = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+          if (!dy) return;
+          wheelAccum += dy;
+          if (Math.abs(wheelAccum) >= 28) {
+            stepMonth(wheelAccum > 0 ? 1 : -1);
+            wheelAccum = 0;
+            wheelCooldownUntil = now + 180;
+          }
+        }, { passive: false });
+
+        let touchStartY = 0;
+        calPane.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        calPane.addEventListener('touchend', (e) => {
+          if (!touchStartY || !e.changedTouches || !e.changedTouches.length) return;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          touchStartY = 0;
+          if (Math.abs(dy) >= 36) {
+            stepMonth(dy < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
+
       colHour.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-hour]');
         if (!btn) return;
