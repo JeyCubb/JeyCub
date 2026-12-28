@@ -9185,7 +9185,7 @@
     }
 
     // Expense Form Submit & Actual Save Handler
-    function handleSaveExpense(forceActual = false) {
+    async function handleSaveExpense(forceActual = false) {
       lastLocalSaveAt = Date.now();
       const title = document.getElementById('expense-input-title').value.trim();
       const rawAmount = document.getElementById('expense-input-amount').value.trim();
@@ -9244,37 +9244,59 @@
           const wasOffset = Boolean(item.isOffsetSettlement);
           wasProj = oldIsProjected;
 
-          if (Array.isArray(item.offsetTargets) && item.offsetTargets.length > 0) {
+          let applyWalletChanges = true;
+          const walletEffectChanged = (
+            oldAmount !== amount ||
+            oldWallet !== wallet ||
+            oldUtangWallet !== utangWallet ||
+            oldIsIncome !== isIncome
+          );
+          if (!oldIsProjected && !isProjected && walletEffectChanged) {
+            applyWalletChanges = await showAppConfirm({
+              title: '',
+              message: `Apply changes to your wallet balances for <strong>${escapeHtml(finalTitle)}</strong>, or keep your current balances as is?`,
+              confirmText: 'Update Wallets',
+              cancelText: 'Keep Same Balance',
+              isDanger: false,
+              icon: 'fa-wallet'
+            });
+          }
+
+          if (Array.isArray(item.offsetTargets) && item.offsetTargets.length > 0 && applyWalletChanges) {
             revertUtangOffsets(item);
             if (wasOffset) item.isPaid = false;
           }
 
-          // 1. Revert old transaction effect if it was NOT projected
-          if (!oldIsProjected && oldWallet && oldWallet !== 'none' && oldWallet !== 'utang') {
-            adjustWallet(oldWallet, oldIsIncome ? -oldAmount : oldAmount);
-          }
-          if (!oldIsProjected && oldWallet === 'utang' && oldUtangWallet) {
-            adjustWallet(oldUtangWallet, oldIsIncome ? -oldAmount : oldAmount);
-          }
-          if (!oldIsProjected && oldWallet === 'utang' && wasPaid) {
-            const oldPaidWallet = item.paidWallet || oldUtangWallet;
-            adjustWallet(oldPaidWallet, oldIsIncome ? oldAmount : -oldAmount);
-          }
-
-          // 2. Apply new transaction effect if it is NOT projected
-          if (!isProjected && wallet && wallet !== 'none' && wallet !== 'utang') {
-            adjustWallet(wallet, isIncome ? amount : -amount);
-          }
-          if (!isProjected && wallet === 'utang' && utangWallet) {
-            adjustWallet(utangWallet, isIncome ? amount : -amount);
-          }
-          if (!isProjected && wallet === 'utang' && item.isPaid) {
-            if (item.paidWallet && item.paidWallet === oldUtangWallet && utangWallet && utangWallet !== oldUtangWallet) {
-              item.paidWallet = utangWallet;
+          if (applyWalletChanges) {
+            // 1. Revert old transaction effect if it was NOT projected
+            if (!oldIsProjected && oldWallet && oldWallet !== 'none' && oldWallet !== 'utang') {
+              adjustWallet(oldWallet, oldIsIncome ? -oldAmount : oldAmount);
             }
-            const newPaidWallet = item.paidWallet || utangWallet;
-            adjustWallet(newPaidWallet, isIncome ? -amount : amount);
-            item.paidApplied = true;
+            if (!oldIsProjected && oldWallet === 'utang' && oldUtangWallet) {
+              adjustWallet(oldUtangWallet, oldIsIncome ? -oldAmount : oldAmount);
+            }
+            if (!oldIsProjected && oldWallet === 'utang' && wasPaid) {
+              const oldPaidWallet = item.paidWallet || oldUtangWallet;
+              adjustWallet(oldPaidWallet, oldIsIncome ? oldAmount : -oldAmount);
+            }
+
+            // 2. Apply new transaction effect if it is NOT projected
+            if (!isProjected && wallet && wallet !== 'none' && wallet !== 'utang') {
+              adjustWallet(wallet, isIncome ? amount : -amount);
+            }
+            if (!isProjected && wallet === 'utang' && utangWallet) {
+              adjustWallet(utangWallet, isIncome ? amount : -amount);
+            }
+            if (!isProjected && wallet === 'utang' && item.isPaid) {
+              if (item.paidWallet && item.paidWallet === oldUtangWallet && utangWallet && utangWallet !== oldUtangWallet) {
+                item.paidWallet = utangWallet;
+              }
+              const newPaidWallet = item.paidWallet || utangWallet;
+              adjustWallet(newPaidWallet, isIncome ? -amount : amount);
+              item.paidApplied = true;
+            }
+          } else if (!isProjected && wallet === 'utang' && item.isPaid && item.paidWallet && item.paidWallet === oldUtangWallet && utangWallet) {
+            item.paidWallet = utangWallet;
           }
 
           const wasBaonItem = (item.title || '').trim().toLowerCase() === 'baon' || item.wasProjectedBaon || (item.id && String(item.id).startsWith('exp_proj_baon_'));
