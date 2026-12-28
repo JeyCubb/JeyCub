@@ -4877,7 +4877,7 @@
         </div>
 
         <!-- Utang -->
-        <div class="wallet-card" data-wallet="utang" onclick="handleUtangWalletClick(event)" title="Double-click to view Utang breakdown by person">
+        <div class="wallet-card" data-wallet="utang" onclick="openUtangBreakdownModal()" title="Click to view Utang breakdown by person">
           <div class="wallet-top">
             <span class="wallet-brand">
               <i class="fa-solid fa-hand-holding-dollar"></i> Utang
@@ -8356,6 +8356,10 @@
     let currentEditWalletKey = null;
 
     window.editWalletBalance = function(walletKey) {
+      if (walletKey === 'utang') {
+        openUtangBreakdownModal();
+        return;
+      }
       currentEditWalletKey = walletKey;
       const modal = document.getElementById('modal-edit-wallet');
       if (!modal) return;
@@ -8419,20 +8423,6 @@
       const modal = document.getElementById('modal-edit-wallet');
       if (modal) modal.classList.remove('is-active');
     }
-
-    let utangWalletClickTimer = null;
-    window.handleUtangWalletClick = function(ev) {
-      if (utangWalletClickTimer) {
-        clearTimeout(utangWalletClickTimer);
-        utangWalletClickTimer = null;
-        openUtangBreakdownModal();
-        return;
-      }
-      utangWalletClickTimer = setTimeout(() => {
-        utangWalletClickTimer = null;
-        editWalletBalance('utang');
-      }, 240);
-    };
 
     window.closeUtangBreakdownModal = function() {
       const modal = document.getElementById('modal-utang-breakdown');
