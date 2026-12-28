@@ -7082,6 +7082,11 @@
       if (elBdo) hcSetOdometer(elBdo, formatCurrency(wallets.bdo));
       if (elGcash) hcSetOdometer(elGcash, formatCurrency(wallets.gcash));
       if (elUtang) hcSetOdometer(elUtang, formatCurrency(wallets.utang));
+      const elUtangCard = document.querySelector('.wallet-card[data-wallet="utang"]');
+      if (elUtangCard) {
+        const hasUtang = Math.abs(Number(wallets.utang) || 0) >= 0.005;
+        elUtangCard.style.display = hasUtang ? '' : 'none';
+      }
       customList.forEach(cw => {
         const elCustom = document.getElementById(`wallet-val-${cw.key}`);
         if (elCustom) hcSetOdometer(elCustom, formatCurrency(wallets[cw.key] || 0));
