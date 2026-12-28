@@ -9143,7 +9143,16 @@
       if (actExpense) {
         actExpense.classList.remove('is-edit-mode');
       }
-      document.getElementById('expense-input-title').focus();
+      const titleEl = document.getElementById('expense-input-title');
+      if (titleEl) {
+        if (expModal) void expModal.offsetHeight;
+        try { titleEl.focus({ preventScroll: true }); } catch (_) { titleEl.focus(); }
+        setTimeout(() => {
+          if (expModal && expModal.classList.contains('is-active') && document.activeElement !== titleEl) {
+            try { titleEl.focus({ preventScroll: true }); } catch (_) { titleEl.focus(); }
+          }
+        }, 60);
+      }
     };
 
     function closeExpenseModal() {
