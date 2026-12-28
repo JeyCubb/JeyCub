@@ -5168,14 +5168,9 @@
         <div class="form-group">
           <div style="display: flex; align-items: center; justify-content: space-between;">
             <label class="form-label" for="expense-input-title" style="margin-bottom: 0;">Expense Title</label>
-            <div style="display: inline-flex; align-items: center; gap: 0.25rem;">
-              <button type="button" id="btn-toggle-strike-expense" title="Remove strikethrough" aria-label="Toggle strikethrough" style="display: none; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0.15rem 0.35rem; border-radius: 6px; font-size: 0.88rem; align-items: center; gap: 0.3rem; transition: color 0.15s ease;">
-                <i class="fa-solid fa-strikethrough"></i>
-              </button>
-              <button type="button" id="btn-toggle-hide-expense" title="Hide from normal list (always shown in Projected)" aria-label="Toggle hide expense" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0.15rem 0.35rem; border-radius: 6px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.3rem; transition: color 0.15s ease;">
-                <i class="fa-solid fa-eye"></i>
-              </button>
-            </div>
+            <button type="button" id="btn-toggle-hide-expense" title="Hide from normal list (always shown in Projected)" aria-label="Toggle hide expense" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0.15rem 0.35rem; border-radius: 6px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.3rem; transition: color 0.15s ease;">
+              <i class="fa-solid fa-eye"></i>
+            </button>
           </div>
           <input type="text" id="expense-input-title" class="form-input" required autocomplete="off" />
         </div>
@@ -7232,22 +7227,6 @@
 
     let currentEditExpenseId = null;
     let currentExpenseHidden = false;
-    let currentExpenseNoStrike = false;
-
-    function updateStrikeExpenseButtonUI(showBtn) {
-      const btn = document.getElementById('btn-toggle-strike-expense');
-      if (!btn) return;
-      if (showBtn !== undefined) {
-        btn.style.display = showBtn ? 'inline-flex' : 'none';
-      }
-      if (currentExpenseNoStrike) {
-        btn.style.color = 'var(--accent-primary)';
-        btn.title = 'Strikethrough removed (click to restore)';
-      } else {
-        btn.style.color = 'var(--text-muted)';
-        btn.title = 'Remove strikethrough';
-      }
-    }
 
     function updateHideExpenseButtonUI() {
       const btn = document.getElementById('btn-toggle-hide-expense');
@@ -7522,7 +7501,7 @@
           const itemsHtml = dayItems.map((item, itemIdx) => {
             const isIncome = item.type === 'income';
             const isProj = Boolean(item.isProjected);
-            const isPaid = Boolean(item.isPaid) && !item.noStrikethrough;
+            const isPaid = Boolean(item.isPaid);
             const isProjOnly = Boolean(item.isProjected || item.isHidden);
             const prefix = isIncome ? '+' : '-';
             const enterCls = (animateProjIn && isProjOnly) ? ' proj-item-enter' : '';
@@ -7828,7 +7807,7 @@
       const showAsPositive = isIncome;
       const amountPrefix = showAsPositive ? '+' : '-';
       const amountClass = showAsPositive ? 'expense-item-amount is-income mono' : 'expense-item-amount mono';
-      const paidClass = (isPaid && !item.noStrikethrough) ? 'is-paid' : '';
+      const paidClass = isPaid ? 'is-paid' : '';
       const rowClass = `${isProjected ? 'expense-row is-projected-item' : 'expense-row'} ${paidClass}`.trim();
 
       return `
@@ -8846,8 +8825,6 @@
       currentEditExpenseId = id;
       currentExpenseHidden = Boolean(item.isHidden);
       updateHideExpenseButtonUI();
-      currentExpenseNoStrike = Boolean(item.noStrikethrough);
-      updateStrikeExpenseButtonUI(Boolean(item.isPaid));
       const isIncome = item.type === 'income';
       const isProjected = Boolean(item.isProjected);
 
@@ -9112,8 +9089,6 @@
       currentEditExpenseId = null;
       currentExpenseHidden = false;
       updateHideExpenseButtonUI();
-      currentExpenseNoStrike = false;
-      updateStrikeExpenseButtonUI(false);
       document.getElementById('form-add-expense').reset();
       const titleModal = document.getElementById('modal-expense-title');
       if (titleModal) {
@@ -9301,7 +9276,6 @@
 
           item.title = finalTitle;
           item.isHidden = Boolean(currentExpenseHidden);
-          item.noStrikethrough = Boolean(currentExpenseNoStrike);
           item.amount = amount;
           item.amountExpr = savedAmountExpr;
           item.type = isIncome ? 'income' : 'expense';
@@ -10286,14 +10260,6 @@
       btnToggleHideExp.addEventListener('click', () => {
         currentExpenseHidden = !currentExpenseHidden;
         updateHideExpenseButtonUI();
-      });
-    }
-
-    const btnToggleStrikeExpense = document.getElementById('btn-toggle-strike-expense');
-    if (btnToggleStrikeExpense) {
-      btnToggleStrikeExpense.addEventListener('click', () => {
-        currentExpenseNoStrike = !currentExpenseNoStrike;
-        updateStrikeExpenseButtonUI();
       });
     }
 
