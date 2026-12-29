@@ -4839,10 +4839,174 @@
       transform: translateY(0) scale(1);
     }
 
+    /* ==========================================================================
+       36-WAYS BUTTON MICRO-INTERACTIONS (Ripple, Shine, Press Down, Delete Wiggle, Send Launch, Download Drop, Confetti, Spotlight, 3D Tilt)
+       ========================================================================== */
+    .hc-btn-ripple-host {
+      position: relative;
+      overflow: hidden;
+    }
+    .hc-btn-ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(0);
+      pointer-events: none;
+      animation: hcRippleExpand 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    [data-theme="light"] .hc-btn-ripple-wave {
+      background: rgba(234, 88, 12, 0.22);
+    }
+    @keyframes hcRippleExpand {
+      to {
+        transform: scale(2.8);
+        opacity: 0;
+      }
+    }
+
+    /* #09 Shine diagonal gloss sheen */
+    #btn-submit-expense,
+    #btn-save-as-actual,
+    #btn-mark-paid-utang,
+    #led-btn-play {
+      position: relative;
+      overflow: hidden;
+    }
+    #btn-submit-expense::after,
+    #btn-save-as-actual::after,
+    #btn-mark-paid-utang::after,
+    #led-btn-play::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -65%;
+      width: 42%;
+      height: 200%;
+      background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.36) 50%, transparent 100%);
+      transform: skewX(-22deg);
+      pointer-events: none;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      #btn-submit-expense:hover::after,
+      #btn-save-as-actual:hover::after,
+      #btn-mark-paid-utang:hover::after,
+      #led-btn-play:hover::after {
+        animation: hcBtnShine 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+    }
+    @keyframes hcBtnShine {
+      0% { left: -65%; }
+      100% { left: 135%; }
+    }
+
+    /* #01 Press Down tactile active push */
+    .btn-primary:active,
+    .btn-save-actual:active,
+    .btn-modal-paid:active {
+      transform: translateY(1.5px) scale(0.97) !important;
+    }
+
+    /* #28 Delete Wiggle */
+    @keyframes hcTrashWiggle {
+      0%, 100% { transform: rotate(0deg); }
+      22% { transform: rotate(-14deg); }
+      52% { transform: rotate(12deg); }
+      78% { transform: rotate(-6deg); }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      #btn-delete-expense:hover i {
+        display: inline-block;
+        animation: hcTrashWiggle 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        transform-origin: center top;
+      }
+    }
+
+    /* #27 Send Launch & #20 Download Drop */
+    @keyframes hcSendLaunch {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      45% { transform: translate(8px, -8px) scale(0.85); opacity: 0.25; }
+      55% { transform: translate(-8px, 8px) scale(0.85); opacity: 0; }
+      100% { transform: translate(0, 0) scale(1); opacity: 1; }
+    }
+    #btn-test-webhook.is-sending i {
+      display: inline-block;
+      animation: hcSendLaunch 0.55s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes hcDownloadDrop {
+      0% { transform: translateY(0); }
+      35% { transform: translateY(4px) scaleY(0.88); }
+      65% { transform: translateY(-2px) scaleY(1.06); }
+      100% { transform: translateY(0) scaleY(1); }
+    }
+    #btn-export-data.is-downloading i {
+      display: inline-block;
+      animation: hcDownloadDrop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* #30 Confetti Burst */
+    .hc-confetti-piece {
+      position: fixed;
+      width: 7px;
+      height: 11px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 10050;
+      animation: hcConfettiFly 0.78s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+    }
+    @keyframes hcConfettiFly {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) rotate(0deg) scale(1);
+      }
+      75% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--cx)), calc(-50% + var(--cy))) rotate(var(--cr)) scale(0.55);
+      }
+    }
+
+    /* #11 Spotlight (--mx / --my) on .wallet-card, .dock-mode-pill-btn, .btn-modal-cancel */
+    .wallet-card,
+    .dock-mode-pill-btn,
+    .btn-modal-cancel {
+      position: relative;
+      overflow: hidden;
+    }
+    .wallet-card::before,
+    .dock-mode-pill-btn::before,
+    .btn-modal-cancel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(100px circle at var(--mx, 50%) var(--my, 50%), rgba(249, 115, 22, 0.18), transparent 72%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .wallet-card.is-spotlight::before,
+      .dock-mode-pill-btn.is-spotlight::before,
+      .btn-modal-cancel.is-spotlight::before {
+        opacity: 1;
+      }
+    }
+
+    /* #05 3D Tilt */
+    .brand-nav-popup .brand-nav-btn {
+      will-change: transform, opacity;
+      transform-style: preserve-3d;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
       .expense-row.hc-collapsing, .hc-squash, .hc-pulse-confirm, .hc-shake,
-      .brand-nav-popup .brand-nav-btn, #theme-toggle.is-holding-theme::after {
+      .brand-nav-popup .brand-nav-btn, #theme-toggle.is-holding-theme::after,
+      .hc-btn-ripple-wave, .hc-confetti-piece, #btn-delete-expense:hover i,
+      #btn-test-webhook.is-sending i, #btn-export-data.is-downloading i,
+      #btn-submit-expense::after, #btn-save-as-actual::after,
+      #btn-mark-paid-utang::after, #led-btn-play::after {
         animation: none !important;
         transition: none !important;
       }
@@ -9671,6 +9835,7 @@
         showToast(item.isPaid ? 'Utang marked as Paid! Wallet balance updated.' : 'Utang marked as Unpaid! Wallet balance updated.', 'success');
         if (item.isPaid) {
           hcSparkleBurst(document.getElementById('hero-overview-card'));
+          hcConfettiBurst(document.getElementById('hero-overview-card'));
           hcTriggerPulseConfirm(document.getElementById('hero-overview-card'));
         }
       });
@@ -10531,11 +10696,16 @@
 
     // Test Webhook
     document.getElementById('btn-test-webhook').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-test-webhook');
       const url = document.getElementById('setting-webhook-url').value.trim();
       if (!url) {
+        hcTriggerInlineShake(btn);
         showToast('Please enter a Discord Webhook URL first.', 'error');
         return;
       }
+      const origHtml = btn.innerHTML;
+      btn.classList.add('is-sending');
+      btn.disabled = true;
       try {
         await fetch(url, {
           method: 'POST',
@@ -10549,14 +10719,28 @@
             }]
           })
         });
+        btn.classList.remove('is-sending');
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Sent';
+        setTimeout(() => { btn.innerHTML = origHtml; }, 1200);
         showToast('Test notification sent to Discord!', 'success');
       } catch (e) {
+        btn.classList.remove('is-sending');
+        hcTriggerInlineShake(btn);
         showToast('Failed to send webhook: ' + e.message, 'error');
+      } finally {
+        btn.disabled = false;
       }
     });
 
     // Backup & Restore
     document.getElementById('btn-export-data').addEventListener('click', () => {
+      const expBtn = document.getElementById('btn-export-data');
+      if (expBtn && !hcReducedMotion()) {
+        expBtn.classList.remove('is-downloading');
+        void expBtn.offsetWidth;
+        expBtn.classList.add('is-downloading');
+        setTimeout(() => expBtn.classList.remove('is-downloading'), 550);
+      }
       const exportPayload = {
         app: "JeyCub Finance Tracker",
         version: "3.0.0",
@@ -15201,6 +15385,32 @@
       });
     }
 
+    function hcConfettiBurst(anchorEl) {
+      if (!anchorEl || hcReducedMotion()) return;
+      const r = anchorEl.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const colors = ['#10b981', '#34d399', '#f97316', '#fbbf24', '#38bdf8', '#f472b6', '#a78bfa'];
+      for (let i = 0; i < 16; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'hc-confetti-piece';
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+        const speed = 38 + Math.random() * 58;
+        const dx = Math.cos(angle) * speed;
+        const dy = Math.sin(angle) * speed + 28 + Math.random() * 24;
+        const rot = (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 280);
+        piece.style.left = `${cx}px`;
+        piece.style.top = `${cy}px`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.setProperty('--cx', `${dx.toFixed(1)}px`);
+        piece.style.setProperty('--cy', `${dy.toFixed(1)}px`);
+        piece.style.setProperty('--cr', `${rot.toFixed(0)}deg`);
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 800);
+      }
+    }
+
     function initJeyCubHighCraft() {
       // 1. Magnetic buttons on fine-pointer desktop
       const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -15216,6 +15426,57 @@
           btn.addEventListener('pointerleave', () => {
             btn.style.transform = '';
           });
+        });
+
+        // #11 Spotlight (--mx / --my) & #05 3D Tilt
+        document.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          const spot = e.target && e.target.closest ? e.target.closest('.wallet-card, .dock-mode-pill-btn, .btn-modal-cancel') : null;
+          if (spot) {
+            const r = spot.getBoundingClientRect();
+            spot.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
+            spot.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
+            spot.classList.add('is-spotlight');
+          }
+          const tiltBtn = e.target && e.target.closest ? e.target.closest('.brand-nav-popup .brand-nav-btn') : null;
+          if (tiltBtn) {
+            const r = tiltBtn.getBoundingClientRect();
+            const px = (e.clientX - r.left) / (r.width || 1) - 0.5;
+            const py = (e.clientY - r.top) / (r.height || 1) - 0.5;
+            const rx = Math.max(-6, Math.min(6, -py * 12));
+            const ry = Math.max(-6, Math.min(6, px * 12));
+            tiltBtn.style.transform = `perspective(420px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) translateY(-2px) scale(1.06)`;
+          }
+        });
+        document.addEventListener('pointerout', (e) => {
+          const spot = e.target && e.target.closest ? e.target.closest('.wallet-card, .dock-mode-pill-btn, .btn-modal-cancel') : null;
+          if (spot && (!e.relatedTarget || !spot.contains(e.relatedTarget))) {
+            spot.classList.remove('is-spotlight');
+          }
+          const tiltBtn = e.target && e.target.closest ? e.target.closest('.brand-nav-popup .brand-nav-btn') : null;
+          if (tiltBtn && (!e.relatedTarget || !tiltBtn.contains(e.relatedTarget))) {
+            tiltBtn.style.transform = '';
+          }
+        });
+      }
+
+      // #02 Ripple (delegated; explicitly excludes #theme-toggle and #brand-nav-trigger)
+      if (!hcReducedMotion()) {
+        document.addEventListener('pointerdown', (e) => {
+          const target = e.target && e.target.closest ? e.target.closest('.btn-primary, .btn-save-actual, .btn-modal-paid, .btn-modal-cancel, .btn-modal-delete, .calendar-return-today-pill, #btn-open-expense-bottom, #btn-toggle-projected-mode, #btn-toggle-wide-mode') : null;
+          if (!target || target.id === 'theme-toggle' || target.id === 'brand-nav-trigger') return;
+          const r = target.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          target.classList.add('hc-btn-ripple-host');
+          const size = Math.max(r.width, r.height);
+          const wave = document.createElement('span');
+          wave.className = 'hc-btn-ripple-wave';
+          wave.style.width = `${size}px`;
+          wave.style.height = `${size}px`;
+          wave.style.left = `${e.clientX - r.left - size / 2}px`;
+          wave.style.top = `${e.clientY - r.top - size / 2}px`;
+          target.appendChild(wave);
+          setTimeout(() => wave.remove(), 520);
         });
       }
 
