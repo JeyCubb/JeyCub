@@ -1680,7 +1680,8 @@
                     padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
                     border-width 0.28s ease;
       }
-      body.is-wide-mode.is-calendar-scrolled:not(.is-wallets-force-shown) .wallets-section {
+      body.is-wide-mode.is-calendar-scrolled:not(.is-wallets-force-shown) .wallets-section,
+      body.is-wide-mode.is-cal-zoom-hide-wallets:not(.is-wallets-force-shown) .wallets-section {
         width: 0 !important;
         min-width: 0 !important;
         max-width: 0 !important;
@@ -5168,6 +5169,61 @@
     }
     .hc-peak-end-done:hover { opacity: 0.92; }
     .hc-peak-end-done:active { transform: scale(0.97); }
+
+    /* Calendar Pinch-to-Zoom Font Scaling */
+    :root { --cal-font-scale: 1; }
+    body.is-wide-mode .calendar-day-num {
+      font-size: calc(0.72rem * var(--cal-font-scale, 1));
+    }
+    body.is-wide-mode .calendar-day-item {
+      font-size: calc(0.68rem * var(--cal-font-scale, 1));
+    }
+    body.is-wide-mode .calendar-day-item-amt {
+      font-size: calc(0.66rem * var(--cal-font-scale, 1));
+    }
+    body.is-wide-mode.is-cal-zoom-hide-titles .calendar-day-item-title {
+      display: none !important;
+    }
+    body.is-wide-mode.is-cal-zoom-hide-titles .calendar-day-item {
+      justify-content: center;
+    }
+    #cal-zoom-reset-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 74px;
+      z-index: 9500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.42rem 0.78rem;
+      border-radius: 999px;
+      background: rgba(20, 14, 10, 0.92);
+      border: 1px solid rgba(249, 115, 22, 0.55);
+      color: var(--text-primary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateY(8px) scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    [data-theme="light"] #cal-zoom-reset-btn {
+      background: rgba(255, 252, 249, 0.95);
+      color: #1c1917;
+      box-shadow: 0 8px 22px rgba(28, 25, 23, 0.16);
+    }
+    #cal-zoom-reset-btn.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    #cal-zoom-reset-btn i {
+      color: var(--accent-primary);
+    }
 
     @media (prefers-reduced-motion: reduce) {
       .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
@@ -15882,6 +15938,127 @@
       document.addEventListener('pointerdown', hideTip, true);
       window.addEventListener('scroll', hideTip, true);
       window.addEventListener('blur', hideTip);
+    })();
+    // Calendar Mode Pinch-to-Zoom Font Scaling (with auto-hide wallets, auto-hide titles & auto-hiding Reset button)
+    (function initCalendarPinchZoom() {
+      const STORAGE_KEY = 'jeycub_cal_font_scale_v1';
+      let calScale = 1;
+      try {
+        const saved = parseFloat(localStorage.getItem(STORAGE_KEY));
+        if (!isNaN(saved) && saved >= 0.8 && saved <= 2.2) calScale = saved;
+      } catch (_) {}
+
+      const resetBtn = document.createElement('button');
+      resetBtn.id = 'cal-zoom-reset-btn';
+      resetBtn.type = 'button';
+      resetBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i><span id="cal-zoom-reset-label">100% · Reset</span>';
+      document.body.appendChild(resetBtn);
+
+      let hideBtnTimer = null;
+      const isFinanceCalendarActive = () =>
+        document.body.classList.contains('is-wide-mode') &&
+        !document.body.classList.contains('is-fuel-mode') &&
+        !document.body.classList.contains('is-led-mode') &&
+        !document.body.classList.contains('is-usage-mode') &&
+        !document.querySelector('.modal-overlay.is-active');
+
+      const checkCalendarFit = () => {
+        if (!isFinanceCalendarActive() || calScale <= 1.02) {
+          document.body.classList.remove('is-cal-zoom-hide-wallets', 'is-cal-zoom-hide-titles');
+          return;
+        }
+        // Step 1: Check if any calendar item overflows or scale > 1.12 -> hide left wallets
+        const items = document.querySelectorAll('#expenses-timeline-container .calendar-day-item');
+        let anyClipped = calScale >= 1.14;
+        if (!anyClipped) {
+          for (const el of items) {
+            const titleEl = el.querySelector('.calendar-day-item-title span');
+            if ((titleEl && titleEl.scrollWidth > titleEl.clientWidth + 2) || el.scrollWidth > el.clientWidth + 2) {
+              anyClipped = true;
+              break;
+            }
+          }
+        }
+        document.body.classList.toggle('is-cal-zoom-hide-wallets', anyClipped);
+
+        // Step 2: After wallets hide, if scale is high or amounts/titles still don't fit -> hide expense titles
+        let hideTitles = calScale >= 1.48;
+        if (!hideTitles && anyClipped) {
+          for (const el of items) {
+            const amtEl = el.querySelector('.calendar-day-item-amt');
+            if (amtEl && (amtEl.scrollWidth > el.clientWidth * 0.62 || el.scrollWidth > el.clientWidth + 2)) {
+              hideTitles = true;
+              break;
+            }
+          }
+        }
+        document.body.classList.toggle('is-cal-zoom-hide-titles', hideTitles);
+      };
+
+      const applyCalScale = (nextScale, showResetPill = true) => {
+        calScale = Math.round(Math.max(0.85, Math.min(2.2, nextScale)) * 100) / 100;
+        document.documentElement.style.setProperty('--cal-font-scale', String(calScale));
+        try { localStorage.setItem(STORAGE_KEY, String(calScale)); } catch (_) {}
+        requestAnimationFrame(checkCalendarFit);
+
+        const lbl = document.getElementById('cal-zoom-reset-label');
+        if (lbl) lbl.textContent = `${Math.round(calScale * 100)}% · Reset`;
+
+        clearTimeout(hideBtnTimer);
+        if (showResetPill && Math.abs(calScale - 1) >= 0.03 && isFinanceCalendarActive()) {
+          resetBtn.classList.add('is-visible');
+          hideBtnTimer = setTimeout(() => {
+            resetBtn.classList.remove('is-visible');
+          }, 3000);
+        } else {
+          resetBtn.classList.remove('is-visible');
+        }
+      };
+
+      resetBtn.addEventListener('click', () => {
+        applyCalScale(1, false);
+        document.body.classList.remove('is-cal-zoom-hide-wallets', 'is-cal-zoom-hide-titles');
+      });
+
+      // Apply saved scale on boot (without popping reset button)
+      if (Math.abs(calScale - 1) >= 0.03) {
+        applyCalScale(calScale, false);
+      }
+
+      // 2-finger pinch gesture on touchscreens (iPad / phone)
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+      const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      document.addEventListener('touchstart', (e) => {
+        if (!isFinanceCalendarActive()) return;
+        if (e.touches && e.touches.length === 2) {
+          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+          pinchStartScale = calScale;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!pinchStartDist || !e.touches || e.touches.length !== 2) return;
+        if (!isFinanceCalendarActive()) { pinchStartDist = 0; return; }
+        e.preventDefault();
+        const curDist = getTouchDist(e.touches[0], e.touches[1]);
+        if (curDist > 0) {
+          applyCalScale(pinchStartScale * (curDist / pinchStartDist), true);
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchend', (e) => {
+        if (!e.touches || e.touches.length < 2) pinchStartDist = 0;
+      }, { passive: true });
+
+      // Trackpad pinch / Ctrl + scroll wheel on PC & Mac
+      window.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey || !isFinanceCalendarActive()) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.06 : 0.94;
+        applyCalScale(calScale * factor, true);
+      }, { passive: false });
     })();
   </script>
 </body>
