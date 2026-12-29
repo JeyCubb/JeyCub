@@ -1641,7 +1641,8 @@
       body.is-wide-mode .wallets-grid {
         display: flex !important;
         flex-direction: column !important;
-        flex: 1 1 auto !important;
+        flex: 1 1 0 !important;
+        height: 100% !important;
         min-height: 100% !important;
         gap: 0.38rem !important;
       }
@@ -1651,7 +1652,8 @@
       }
       body.is-wide-mode .wallets-landscape-spacer {
         display: block !important;
-        flex: 1 1 0 !important;
+        flex: 1 1 auto !important;
+        margin-top: auto !important;
         min-height: 0.4rem;
         order: 9;
       }
