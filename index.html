@@ -65,9 +65,14 @@
 
     }, { passive: false });
 
-    // Prevent iPadOS/iOS Safari pinch-zoom and double-tap zoom lock
+    // Prevent iPadOS/iOS Safari & Android Chrome pinch-zoom, long-press context menu, and double-tap zoom lock
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
       document.addEventListener(evt, function(e) { e.preventDefault(); }, { passive: false });
+    });
+    document.addEventListener('contextmenu', function(e) {
+      if (e.target && e.target.closest && e.target.closest('button, .dock-btn, .dock-mode-pill-btn, .brand-nav-btn, .wallet-card, .calendar-day-cell')) {
+        e.preventDefault();
+      }
     });
     let lastTouchEndTime = 0;
     document.addEventListener('touchend', function(e) {
@@ -221,10 +226,12 @@
     button, a, input, select, textarea, .calendar-day-cell, .calendar-day-item, .wallet-card, .expense-row {
       touch-action: manipulation;
     }
-    body, button, .dock-btn, .dock-mode-pill-btn, .brand-nav-btn, .modal-overlay, .modal-dialog, .wallet-card, .calendar-day-cell {
+    body, button, #theme-toggle, .dock-btn, .dock-mode-pill-btn, .brand-nav-btn, .modal-overlay, .modal-dialog, .wallet-card, .calendar-day-cell {
       -webkit-user-select: none;
+      -moz-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
     input, textarea, [contenteditable] {
       -webkit-user-select: text;
@@ -15812,6 +15819,17 @@
         });
       }
 
+      // Suppress Android/iOS/iPadOS long-press contextmenu & selection on buttons/dock/modals
+      const isEditable = (el) => !!(el && el.closest && el.closest('input, textarea, [contenteditable="true"], [contenteditable=""]'));
+      document.addEventListener('contextmenu', (e) => {
+        if (!isEditable(e.target) && e.target && e.target.closest && e.target.closest('button, #theme-toggle, .dock-btn, .dock-mode-pill-btn, .brand-nav-btn, .modal-overlay, .modal-dialog, .wallet-card, .calendar-day-cell')) {
+          e.preventDefault();
+        }
+      });
+      document.addEventListener('selectstart', (e) => {
+        if (!isEditable(e.target)) e.preventDefault();
+      });
+
       // 2. Touch Swipe-Left to Delete with Rubber-Band Snap-Back on Expense Rows
       let swRow = null, swStartX = 0, swStartY = 0, swDx = 0, swLocked = null;
       document.addEventListener('touchstart', (e) => {
@@ -16033,10 +16051,11 @@
       document.addEventListener('touchstart', (e) => {
         if (!isFinanceCalendarActive()) return;
         if (e.touches && e.touches.length === 2) {
+          e.preventDefault();
           pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
           pinchStartScale = calScale;
         }
-      }, { passive: true });
+      }, { passive: false });
 
       document.addEventListener('touchmove', (e) => {
         if (!pinchStartDist || !e.touches || e.touches.length !== 2) return;
