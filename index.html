@@ -4999,6 +4999,144 @@
       transform-style: preserve-3d;
     }
 
+    /* ==========================================================================
+       15. 20 DESIGN LAWS (Peak-End Settlement, Goal-Gradient, Zeigarnik) & LIQUID GLASS SLOSH
+       ========================================================================== */
+    .hero-completion-stat.is-near-goal::after {
+      background: linear-gradient(90deg, #f97316, #fbbf24 var(--goal-pct, 85%), rgba(148, 163, 184, 0.2) var(--goal-pct, 85%));
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
+    }
+    .hero-completion-stat.is-goal-reached::after {
+      background: linear-gradient(90deg, #10b981, #34d399);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
+    }
+    .hero-completion-stat.is-goal-reached #hero-completion-date {
+      color: #10b981;
+    }
+
+    /* #10 Liquid Glass Slosh (glass sloshes then settles) */
+    @keyframes hcLiquidSlosh {
+      0%   { transform: scale(1, 1) skewX(0deg); }
+      18%  { transform: scale(1.045, 0.945) skewX(-3.2deg); }
+      38%  { transform: scale(0.97, 1.04) skewX(2.6deg); }
+      58%  { transform: scale(1.02, 0.985) skewX(-1.4deg); }
+      78%  { transform: scale(0.995, 1.008) skewX(0.6deg); }
+      100% { transform: scale(1, 1) skewX(0deg); }
+    }
+    .hc-liquid-slosh {
+      animation: hcLiquidSlosh 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center bottom;
+    }
+
+    /* Peak-End Rule Settlement Overlay */
+    .hc-peak-end-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      background: rgba(6, 5, 4, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    [data-theme="light"] .hc-peak-end-overlay {
+      background: rgba(15, 23, 42, 0.32);
+    }
+    .hc-peak-end-overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .hc-peak-end-card {
+      width: 100%;
+      max-width: 330px;
+      background: var(--bg-card);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      border-radius: 24px;
+      padding: 1.85rem 1.5rem 1.45rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.55rem;
+      transform: translateY(14px) scale(0.92);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    [data-theme="light"] .hc-peak-end-card {
+      box-shadow: 0 24px 56px rgba(15, 23, 42, 0.16);
+    }
+    .hc-peak-end-overlay.is-open .hc-peak-end-card {
+      transform: translateY(0) scale(1);
+    }
+    .hc-peak-end-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #22c55e 0%, #10b981 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.42), inset 0 2px 6px rgba(255, 255, 255, 0.35);
+      margin-bottom: 0.25rem;
+      animation: hcPeakBadgePop 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes hcPeakBadgePop {
+      0% { transform: scale(0.4) rotate(-14deg); opacity: 0; }
+      55% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+      78% { transform: scale(0.96) rotate(-1.5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .hc-peak-end-hero {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.18;
+      font-variant-numeric: tabular-nums;
+    }
+    .hc-peak-end-sub {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      max-width: 28ch;
+    }
+    .hc-peak-end-pill {
+      margin-top: 0.12rem;
+      padding: 0.28rem 0.72rem;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #10b981;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .hc-peak-end-done {
+      margin-top: 0.65rem;
+      width: 100%;
+      padding: 0.72rem 1.2rem;
+      border: none;
+      border-radius: 14px;
+      background: var(--text-primary);
+      color: var(--bg-card);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, opacity 0.18s ease;
+    }
+    .hc-peak-end-done:hover { opacity: 0.92; }
+    .hc-peak-end-done:active { transform: scale(0.97); }
+
     @media (prefers-reduced-motion: reduce) {
       .hc-icon-crossfade, .hc-odo-strip, .hc-check-path, .hc-burst-particle,
       .expense-row.hc-collapsing, .hc-squash, .hc-pulse-confirm, .hc-shake,
@@ -5006,7 +5144,8 @@
       .hc-btn-ripple-wave, .hc-confetti-piece, #btn-delete-expense:hover i,
       #btn-test-webhook.is-sending i, #btn-export-data.is-downloading i,
       #btn-submit-expense::after, #btn-save-as-actual::after,
-      #btn-mark-paid-utang::after, #led-btn-play::after {
+      #btn-mark-paid-utang::after, #led-btn-play::after,
+      .hc-liquid-slosh, .hc-peak-end-badge, .hc-peak-end-overlay, .hc-peak-end-card {
         animation: none !important;
         transition: none !important;
       }
@@ -7385,22 +7524,34 @@
           if (elCompletionDate) elCompletionDate.textContent = plan.finalDateFormatted;
           if (elCompletionStat) {
             const goalPct = targetVal > 0 ? Math.max(0, Math.min(100, Math.round((Math.max(0, totalLiquid) / targetVal) * 100))) : 0;
+            const remainingGoal = Math.max(0, roundMoney(targetVal - Math.max(0, totalLiquid)));
+            const wasReached = elCompletionStat.classList.contains('is-goal-reached');
+            const isReached = goalPct >= 100;
             elCompletionStat.style.setProperty('--goal-pct', `${goalPct}%`);
+            elCompletionStat.classList.toggle('is-near-goal', goalPct >= 75 && !isReached);
+            elCompletionStat.classList.toggle('is-goal-reached', isReached);
             elCompletionStat.style.display = 'inline-flex';
-          }
-
-          if (elCompletionSub) {
-            const now = new Date();
-            const compDate = plan.completionDate || new Date();
-            const diffMs = compDate - now;
-            const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-            const goalPct = targetVal > 0 ? Math.max(0, Math.min(100, Math.round((Math.max(0, totalLiquid) / targetVal) * 100))) : 0;
-            if (diffDays > 0) {
-              if (elCompletionStat) elCompletionStat.title = `Projected Completion: ${plan.finalDateFormatted} (${diffDays} days away • ${goalPct}% of ${formatCurrency(targetVal)} goal)`;
-            } else {
-              if (elCompletionStat) elCompletionStat.title = `Projected Completion: ${plan.finalDateFormatted} (${goalPct}% of ${formatCurrency(targetVal)} goal)`;
+            if (isReached && !wasReached && elCompletionStat.dataset.hcGoalInit === '1') {
+              hcTriggerLiquidSlosh(elCompletionStat);
             }
-            elCompletionSub.style.display = 'none';
+            elCompletionStat.dataset.hcGoalInit = '1';
+
+            if (elCompletionSub) {
+              const now = new Date();
+              const compDate = plan.completionDate || new Date();
+              const diffMs = compDate - now;
+              const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+              const tipText = isReached
+                ? `Goal reached! ${goalPct}% of ${formatCurrency(targetVal)} target`
+                : (diffDays > 0
+                  ? `Projected: ${plan.finalDateFormatted} (${diffDays}d) • ${formatCurrency(remainingGoal)} left (${goalPct}%)`
+                  : `Projected: ${plan.finalDateFormatted} • ${formatCurrency(remainingGoal)} left (${goalPct}%)`);
+              elCompletionStat.title = tipText;
+              if (elCompletionStat.dataset.jeycubTip !== undefined) {
+                elCompletionStat.dataset.jeycubTip = tipText;
+              }
+              elCompletionSub.style.display = 'none';
+            }
           }
         } else {
           if (elCompletionStat) elCompletionStat.style.display = 'none';
@@ -9834,9 +9985,22 @@
 
         showToast(item.isPaid ? 'Utang marked as Paid! Wallet balance updated.' : 'Utang marked as Unpaid! Wallet balance updated.', 'success');
         if (item.isPaid) {
-          hcSparkleBurst(document.getElementById('hero-overview-card'));
-          hcConfettiBurst(document.getElementById('hero-overview-card'));
-          hcTriggerPulseConfirm(document.getElementById('hero-overview-card'));
+          const heroCard = document.getElementById('hero-overview-card');
+          hcTriggerLiquidSlosh(heroCard);
+          if (secWallet && secWallet !== 'none') {
+            hcTriggerLiquidSlosh(document.querySelector(`.wallet-card[data-wallet="${secWallet}"]`));
+          }
+          const verb = item.type === 'income' ? 'paid' : 'collected';
+          const who = (item.debtor || '').trim();
+          const subLabel = who
+            ? (item.type === 'income' ? `to ${who}` : `from ${who}`)
+            : (item.title || 'Utang settled');
+          const walletPill = (secWallet && secWallet !== 'none') ? secWallet.toUpperCase() : 'UTANG';
+          hcShowPeakEndSettlement({
+            hero: `${formatCurrency(amt)} ${verb}`,
+            sub: subLabel,
+            pill: walletPill
+          });
         }
       });
     }
@@ -15259,6 +15423,55 @@
       void el.offsetWidth;
       el.classList.add('hc-pulse-confirm');
       setTimeout(() => el.classList.remove('hc-pulse-confirm'), 520);
+    }
+
+    function hcTriggerLiquidSlosh(el) {
+      if (!el || hcReducedMotion()) return;
+      el.classList.remove('hc-liquid-slosh');
+      void el.offsetWidth;
+      el.classList.add('hc-liquid-slosh');
+      setTimeout(() => el.classList.remove('hc-liquid-slosh'), 640);
+    }
+
+    var _hcPeakEndOverlay = null;
+    function hcShowPeakEndSettlement({ hero = 'Settled', sub = '', pill = '' } = {}) {
+      const esc = (s) => String(s || '').replace(/[&<>'"]/g, (t) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t] || t));
+      if (!_hcPeakEndOverlay) {
+        _hcPeakEndOverlay = document.createElement('div');
+        _hcPeakEndOverlay.className = 'hc-peak-end-overlay';
+        _hcPeakEndOverlay.setAttribute('role', 'dialog');
+        _hcPeakEndOverlay.setAttribute('aria-modal', 'true');
+        document.body.appendChild(_hcPeakEndOverlay);
+      }
+      const close = () => {
+        if (!_hcPeakEndOverlay) return;
+        _hcPeakEndOverlay.classList.remove('is-open');
+        document.removeEventListener('keydown', onKey);
+      };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      _hcPeakEndOverlay.innerHTML = `
+        <div class="hc-peak-end-card">
+          <div class="hc-peak-end-badge">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline class="hc-check-path" points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h3 class="hc-peak-end-hero">${esc(hero)}</h3>
+          ${sub ? `<p class="hc-peak-end-sub">${esc(sub)}</p>` : ''}
+          ${pill ? `<div class="hc-peak-end-pill">${esc(pill)}</div>` : ''}
+          <button type="button" class="hc-peak-end-done">Done</button>
+        </div>
+      `;
+      _hcPeakEndOverlay.onclick = (e) => { if (e.target === _hcPeakEndOverlay) close(); };
+      const doneBtn = _hcPeakEndOverlay.querySelector('.hc-peak-end-done');
+      if (doneBtn) doneBtn.onclick = close;
+      document.addEventListener('keydown', onKey);
+      requestAnimationFrame(() => {
+        _hcPeakEndOverlay.classList.add('is-open');
+        const badge = _hcPeakEndOverlay.querySelector('.hc-peak-end-badge');
+        if (badge) hcConfettiBurst(badge);
+        if (doneBtn) doneBtn.focus();
+      });
     }
 
     function hcTriggerInlineShake(el) {
