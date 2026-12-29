@@ -4452,6 +4452,28 @@
       background-color: rgba(0, 0, 0, 0.28) !important;
     }
 
+    /* Projected Estimated Completion Date Transitions */
+    #hero-completion-stat {
+      transition:
+        opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.24s ease;
+      will-change: opacity, transform, filter;
+    }
+    #hero-completion-stat.proj-date-hidden {
+      opacity: 0;
+      transform: translateX(10px) scale(0.92);
+      filter: blur(3px);
+      pointer-events: none;
+    }
+    @keyframes projDateBump {
+      0% { opacity: 0.35; transform: translateY(4px) scale(0.96); filter: blur(2px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    #hero-completion-date.proj-date-bump {
+      animation: projDateBump 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     /* 4. Depth-Scaled Toast Stack Upgrades */
     .toast-container {
       height: 0;
@@ -7515,14 +7537,36 @@
       const elCompletionStat = document.getElementById('hero-completion-stat');
       const elCompletionDate = document.getElementById('hero-completion-date');
       const elCompletionSub = document.getElementById('hero-completion-subtext');
+      const hideCompletionStatSmooth = () => {
+        if (!elCompletionStat || elCompletionStat.style.display === 'none') return;
+        clearTimeout(window._projDateHideTimer);
+        elCompletionStat.classList.add('proj-date-hidden');
+        window._projDateHideTimer = setTimeout(() => {
+          window._projDateHideTimer = null;
+          if (!isProjectedMode || !(Number(settings.projectedTarget) > 0)) {
+            elCompletionStat.style.display = 'none';
+            elCompletionStat.classList.remove('proj-date-hidden');
+          }
+        }, 250);
+      };
 
       if (isProjectedMode) {
         const targetVal = Number(settings.projectedTarget) || 0;
         if (targetVal > 0) {
           const plan = calculateTargetPlan(targetVal);
 
-          if (elCompletionDate) elCompletionDate.textContent = plan.finalDateFormatted;
+          if (elCompletionDate) {
+            const prevDateText = elCompletionDate.textContent;
+            elCompletionDate.textContent = plan.finalDateFormatted;
+            if (prevDateText && prevDateText !== '--' && prevDateText !== plan.finalDateFormatted && elCompletionStat && elCompletionStat.style.display !== 'none') {
+              elCompletionDate.classList.remove('proj-date-bump');
+              void elCompletionDate.offsetWidth;
+              elCompletionDate.classList.add('proj-date-bump');
+            }
+          }
           if (elCompletionStat) {
+            clearTimeout(window._projDateHideTimer);
+            window._projDateHideTimer = null;
             const goalPct = targetVal > 0 ? Math.max(0, Math.min(100, Math.round((Math.max(0, totalLiquid) / targetVal) * 100))) : 0;
             const remainingGoal = Math.max(0, roundMoney(targetVal - Math.max(0, totalLiquid)));
             const wasReached = elCompletionStat.classList.contains('is-goal-reached');
@@ -7530,7 +7574,16 @@
             elCompletionStat.style.setProperty('--goal-pct', `${goalPct}%`);
             elCompletionStat.classList.toggle('is-near-goal', goalPct >= 75 && !isReached);
             elCompletionStat.classList.toggle('is-goal-reached', isReached);
-            elCompletionStat.style.display = 'inline-flex';
+            const wasHidden = elCompletionStat.style.display === 'none';
+            if (wasHidden) {
+              elCompletionStat.classList.add('proj-date-hidden');
+              elCompletionStat.style.display = 'inline-flex';
+              void elCompletionStat.offsetWidth;
+              requestAnimationFrame(() => elCompletionStat.classList.remove('proj-date-hidden'));
+            } else {
+              elCompletionStat.style.display = 'inline-flex';
+              elCompletionStat.classList.remove('proj-date-hidden');
+            }
             if (isReached && !wasReached && elCompletionStat.dataset.hcGoalInit === '1') {
               hcTriggerLiquidSlosh(elCompletionStat);
             }
@@ -7554,10 +7607,10 @@
             }
           }
         } else {
-          if (elCompletionStat) elCompletionStat.style.display = 'none';
+          hideCompletionStatSmooth();
         }
       } else {
-        if (elCompletionStat) elCompletionStat.style.display = 'none';
+        hideCompletionStatSmooth();
       }
 
       // 4. Expenses Total & Utang as Expense Total
