@@ -221,6 +221,16 @@
     button, a, input, select, textarea, .calendar-day-cell, .calendar-day-item, .wallet-card, .expense-row {
       touch-action: manipulation;
     }
+    body, button, .dock-btn, .dock-mode-pill-btn, .brand-nav-btn, .modal-overlay, .modal-dialog, .wallet-card, .calendar-day-cell {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    input, textarea, [contenteditable] {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
