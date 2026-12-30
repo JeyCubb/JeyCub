@@ -5196,6 +5196,15 @@
     body.is-wide-mode.is-cal-zoom-hide-titles .calendar-day-item {
       justify-content: center;
     }
+    body.is-wide-mode.is-cal-zoom-fullscreen .bottom-panel {
+      display: none !important;
+    }
+    body.is-wide-mode.is-cal-zoom-fullscreen {
+      padding-bottom: 0.35rem !important;
+    }
+    body.is-wide-mode.is-cal-zoom-fullscreen #cal-zoom-reset-btn {
+      bottom: 16px;
+    }
     #cal-zoom-reset-btn {
       position: fixed;
       right: 16px;
@@ -16056,9 +16065,18 @@
         !document.querySelector('.modal-overlay.is-active');
 
       const checkCalendarFit = () => {
+        const wasFullscreen = document.body.classList.contains('is-cal-zoom-fullscreen');
         if (!isFinanceCalendarActive() || calScale <= 1.02) {
-          document.body.classList.remove('is-cal-zoom-hide-wallets', 'is-cal-zoom-hide-titles');
+          document.body.classList.remove('is-cal-zoom-hide-wallets', 'is-cal-zoom-hide-titles', 'is-cal-zoom-fullscreen');
+          if (wasFullscreen) {
+            requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+          }
           return;
+        }
+        const isFullscreen = calScale > 1.05;
+        document.body.classList.toggle('is-cal-zoom-fullscreen', isFullscreen);
+        if (isFullscreen !== wasFullscreen) {
+          requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
         }
         // Step 1: Check if any calendar item overflows or scale > 1.12 -> hide left wallets
         const items = document.querySelectorAll('#expenses-timeline-container .calendar-day-item');
@@ -16110,7 +16128,7 @@
 
       resetBtn.addEventListener('click', () => {
         applyCalScale(1, false);
-        document.body.classList.remove('is-cal-zoom-hide-wallets', 'is-cal-zoom-hide-titles');
+        document.body.classList.remove('is-cal-zoom-hide-wallets', 'is-cal-zoom-hide-titles', 'is-cal-zoom-fullscreen');
       });
 
       // Apply saved scale on boot (without popping reset button)
@@ -16138,6 +16156,12 @@
         e.preventDefault();
         const curDist = getTouchDist(e.touches[0], e.touches[1]);
         if (curDist > 0) {
+          // Auto zoom all the way out as soon as user starts pinching inward while zoomed in
+          if (pinchStartScale > 1.03 && (curDist < pinchStartDist * 0.94 || (pinchStartDist - curDist) > 12)) {
+            pinchStartDist = 0;
+            applyCalScale(1, false);
+            return;
+          }
           applyCalScale(pinchStartScale * (curDist / pinchStartDist), true);
         }
       }, { passive: false });
@@ -16150,6 +16174,10 @@
       window.addEventListener('wheel', (e) => {
         if (!e.ctrlKey || !isFinanceCalendarActive()) return;
         e.preventDefault();
+        if (e.deltaY > 0 && calScale > 1.03) {
+          applyCalScale(1, false);
+          return;
+        }
         const factor = e.deltaY < 0 ? 1.06 : 0.94;
         applyCalScale(calScale * factor, true);
       }, { passive: false });
