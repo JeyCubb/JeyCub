@@ -16086,8 +16086,8 @@
           requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
         }
         // Pure scale thresholds (no DOM overflow feedback loop / jitter around 100%)
-        document.body.classList.toggle('is-cal-zoom-hide-wallets', calScale >= 1.08);
-        document.body.classList.toggle('is-cal-zoom-hide-titles', calScale >= 1.42);
+        document.body.classList.toggle('is-cal-zoom-hide-wallets', isFullscreen);
+        document.body.classList.toggle('is-cal-zoom-hide-titles', isFullscreen);
         requestAnimationFrame(fitCalendarCellItems);
       };
 
