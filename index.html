@@ -5185,10 +5185,17 @@
       font-size: 0.65rem;
     }
     body.is-wide-mode .calendar-day-item {
-      font-size: calc(0.68rem * var(--cal-font-scale, 1));
+      font-size: calc(0.68rem * var(--cell-font-scale, var(--cal-font-scale, 1)));
     }
     body.is-wide-mode .calendar-day-item-amt {
-      font-size: calc(0.66rem * var(--cal-font-scale, 1));
+      font-size: calc(0.66rem * var(--cell-font-scale, var(--cal-font-scale, 1)));
+    }
+    body.is-wide-mode .calendar-day-cell.is-cell-compact .calendar-day-items {
+      gap: 2px;
+    }
+    body.is-wide-mode .calendar-day-cell.is-cell-compact .calendar-day-item {
+      padding: 0.04rem 0.22rem;
+      line-height: 1.08;
     }
     body.is-wide-mode.is-cal-zoom-hide-titles .calendar-day-item-title {
       display: none !important;
@@ -16081,6 +16088,31 @@
         // Pure scale thresholds (no DOM overflow feedback loop / jitter around 100%)
         document.body.classList.toggle('is-cal-zoom-hide-wallets', calScale >= 1.08);
         document.body.classList.toggle('is-cal-zoom-hide-titles', calScale >= 1.42);
+        requestAnimationFrame(fitCalendarCellItems);
+      };
+
+      const fitCalendarCellItems = () => {
+        if (!isFinanceCalendarActive()) return;
+        const cells = document.querySelectorAll('#expenses-timeline-container .calendar-day-cell');
+        cells.forEach((cell) => {
+          const wrap = cell.querySelector('.calendar-day-items');
+          if (!wrap || !wrap.children.length) return;
+          cell.style.removeProperty('--cell-font-scale');
+          cell.classList.remove('is-cell-compact');
+          if (wrap.clientHeight <= 0) return;
+          if (wrap.scrollHeight > wrap.clientHeight + 1) {
+            cell.classList.add('is-cell-compact');
+            if (wrap.scrollHeight > wrap.clientHeight + 1) {
+              const ratio = (wrap.clientHeight - 2) / wrap.scrollHeight;
+              let fitted = Math.max(0.55, Math.floor(calScale * ratio * 100) / 100);
+              cell.style.setProperty('--cell-font-scale', String(fitted));
+              if (wrap.scrollHeight > wrap.clientHeight + 1) {
+                fitted = Math.max(0.5, Math.floor(fitted * ((wrap.clientHeight - 2) / wrap.scrollHeight) * 100) / 100);
+                cell.style.setProperty('--cell-font-scale', String(fitted));
+              }
+            }
+          }
+        });
       };
 
       const applyCalScale = (nextScale, showResetPill = true) => {
