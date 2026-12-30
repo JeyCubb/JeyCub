@@ -5212,6 +5212,58 @@
     body.is-wide-mode.is-cal-zoom-fullscreen #cal-zoom-reset-btn {
       bottom: 16px;
     }
+
+    /* Keyboard-Aware Widening Expense Modal (Smooth Morph Above On-Screen Keyboard) */
+    #modal-expense.modal-overlay {
+      transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                  visibility 0.22s,
+                  height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #modal-expense .modal-dialog {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.is-kb-open #modal-expense.modal-overlay {
+      top: var(--vv-top, 0px);
+      bottom: auto;
+      height: var(--vv-height, 100dvh);
+      padding: 0.4rem 0.65rem;
+      align-items: center;
+    }
+    body.is-kb-open #modal-expense .modal-dialog {
+      max-height: calc(var(--vv-height, 100dvh) - 0.85rem);
+    }
+    body.is-kb-open #modal-expense #form-add-expense {
+      padding: 0.65rem 0.85rem !important;
+      gap: 0.45rem;
+    }
+    @media (min-width: 640px) {
+      body.is-kb-open #modal-expense .modal-dialog {
+        max-width: min(860px, 94vw);
+      }
+      body.is-kb-open #modal-expense #form-add-expense {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 0.55rem 0.9rem;
+        align-items: end;
+        padding: 0.78rem 1.05rem !important;
+      }
+      body.is-kb-open #modal-expense #form-add-expense .form-group {
+        margin-bottom: 0;
+      }
+      body.is-kb-open #modal-expense #form-add-expense .form-row-2 {
+        margin-bottom: 0;
+        gap: 0.65rem;
+      }
+      body.is-kb-open #modal-expense .modal-actions-expense {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        border-top: none !important;
+        align-self: end;
+      }
+    }
     #cal-zoom-reset-btn {
       position: fixed;
       right: 16px;
@@ -16239,6 +16291,26 @@
           applyCalScale(2.25, true);
         }
       }, { passive: false });
+    })();
+
+    // Keyboard-Aware Visual Viewport Controller (smoothly widens #modal-expense above keyboard)
+    (function initKeyboardModalLayout() {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      const syncViewport = () => {
+        const h = Math.round(vv.height);
+        const top = Math.round(vv.offsetTop);
+        document.documentElement.style.setProperty('--vv-height', `${h}px`);
+        document.documentElement.style.setProperty('--vv-top', `${top}px`);
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        const isInputFocused = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+        const kbOpen = isInputFocused && (window.innerHeight - vv.height > 110);
+        document.body.classList.toggle('is-kb-open', kbOpen);
+      };
+      vv.addEventListener('resize', syncViewport);
+      vv.addEventListener('scroll', syncViewport);
+      document.addEventListener('focusin', () => setTimeout(syncViewport, 60));
+      document.addEventListener('focusout', () => setTimeout(syncViewport, 80));
     })();
   </script>
 </body>
