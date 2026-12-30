@@ -5245,10 +5245,14 @@
       }
       body.is-kb-open #modal-expense #form-add-expense {
         display: grid;
-        grid-template-columns: 1.15fr 1fr;
-        gap: 0.55rem 0.9rem;
+        grid-template-columns: 1.08fr 1.15fr;
+        gap: 0.5rem 0.9rem;
         align-items: end;
-        padding: 0.78rem 1.05rem !important;
+        padding: 0.72rem 1.05rem 0.85rem !important;
+      }
+      body.is-kb-open #modal-expense .expense-modal-topbar {
+        grid-column: 1 / -1;
+        margin-bottom: 0.05rem !important;
       }
       body.is-kb-open #modal-expense #form-add-expense .form-group {
         margin-bottom: 0;
@@ -5262,6 +5266,15 @@
         padding-top: 0 !important;
         border-top: none !important;
         align-self: end;
+        width: 100%;
+      }
+      body.is-kb-open #modal-expense .modal-actions-right {
+        flex: 1;
+        justify-content: flex-end;
+      }
+      body.is-kb-open #modal-expense .modal-actions-right .btn-primary {
+        flex: 1;
+        max-width: 220px;
       }
     }
     #cal-zoom-reset-btn {
@@ -5670,17 +5683,19 @@
   <div id="modal-expense" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Transaction entry">
     <div class="modal-dialog">
       <form id="form-add-expense" class="modal-body" style="padding-top: 1rem;">
+        <!-- Top Bar: Expense/Saving Toggle (Left) & Hide Toggle (Right) -->
+        <div class="expense-modal-topbar" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: -0.35rem;">
+          <label class="income-toggle-control" id="income-toggle-control" title="Toggle between Expense and Saving">
+            <input type="checkbox" id="checkbox-toggle-income" />
+            <span class="income-toggle-label" id="income-toggle-label">Expense</span>
+          </label>
+          <button type="button" id="btn-toggle-hide-expense" title="Hide from normal list (always shown in Projected)" aria-label="Toggle hide expense" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0.15rem 0.35rem; border-radius: 6px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.3rem; transition: color 0.15s ease;">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+
         <!-- Title / Description -->
         <div class="form-group">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.35rem;">
-            <label class="income-toggle-control" id="income-toggle-control" title="Toggle between Expense and Saving">
-              <input type="checkbox" id="checkbox-toggle-income" />
-              <span class="income-toggle-label" id="income-toggle-label">Expense</span>
-            </label>
-            <button type="button" id="btn-toggle-hide-expense" title="Hide from normal list (always shown in Projected)" aria-label="Toggle hide expense" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0.15rem 0.35rem; border-radius: 6px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.3rem; transition: color 0.15s ease;">
-              <i class="fa-solid fa-eye"></i>
-            </button>
-          </div>
           <input type="text" id="expense-input-title" class="form-input" required autocomplete="off" placeholder="Title..." />
         </div>
 
