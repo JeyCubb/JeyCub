@@ -16116,7 +16116,35 @@
       // 2-finger pinch gesture on touchscreens (iPad / phone)
       let pinchStartDist = 0;
       let pinchStartScale = 1;
+      let pinchAnchorWeekIdx = null;
       const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const getCalVp = () => document.getElementById('calendar-weeks-viewport');
+      const getCalRowH = (vp) => {
+        if (!vp) return 120;
+        return parseFloat(vp.style.getPropertyValue('--cal-row-h')) || (vp.clientHeight / 5) || 120;
+      };
+      const lockCalScrollForPinch = () => {
+        const vp = getCalVp();
+        if (!vp) return;
+        const rowH = getCalRowH(vp);
+        pinchAnchorWeekIdx = rowH > 0 ? (vp.scrollTop / rowH) : null;
+        vp.style.overflowY = 'hidden';
+        vp.style.scrollSnapType = 'none';
+      };
+      const restoreCalScrollAnchor = () => {
+        const vp = getCalVp();
+        if (!vp || pinchAnchorWeekIdx === null) return;
+        const rowH = getCalRowH(vp);
+        if (rowH > 0) vp.scrollTop = pinchAnchorWeekIdx * rowH;
+      };
+      const unlockCalScrollAfterPinch = () => {
+        const vp = getCalVp();
+        if (!vp) return;
+        restoreCalScrollAnchor();
+        vp.style.overflowY = '';
+        vp.style.scrollSnapType = '';
+        pinchAnchorWeekIdx = null;
+      };
 
       document.addEventListener('touchstart', (e) => {
         if (!isFinanceCalendarActive()) return;
@@ -16124,12 +16152,13 @@
           e.preventDefault();
           pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
           pinchStartScale = calScale;
+          lockCalScrollForPinch();
         }
       }, { passive: false });
 
       document.addEventListener('touchmove', (e) => {
         if (!pinchStartDist || !e.touches || e.touches.length !== 2) return;
-        if (!isFinanceCalendarActive()) { pinchStartDist = 0; return; }
+        if (!isFinanceCalendarActive()) { pinchStartDist = 0; unlockCalScrollAfterPinch(); return; }
         e.preventDefault();
         const curDist = getTouchDist(e.touches[0], e.touches[1]);
         if (curDist > 0) {
@@ -16137,14 +16166,28 @@
           if (pinchStartScale > 1.03 && (curDist < pinchStartDist * 0.94 || (pinchStartDist - curDist) > 12)) {
             pinchStartDist = 0;
             applyCalScale(1, false);
+            requestAnimationFrame(() => {
+              restoreCalScrollAnchor();
+              unlockCalScrollAfterPinch();
+            });
             return;
           }
           applyCalScale(pinchStartScale * (curDist / pinchStartDist), true);
+          requestAnimationFrame(restoreCalScrollAnchor);
         }
       }, { passive: false });
 
       document.addEventListener('touchend', (e) => {
-        if (!e.touches || e.touches.length < 2) pinchStartDist = 0;
+        if (!e.touches || e.touches.length < 2) {
+          pinchStartDist = 0;
+          if (pinchAnchorWeekIdx !== null) {
+            requestAnimationFrame(unlockCalScrollAfterPinch);
+          }
+        }
+      }, { passive: true });
+      document.addEventListener('touchcancel', () => {
+        pinchStartDist = 0;
+        if (pinchAnchorWeekIdx !== null) unlockCalScrollAfterPinch();
       }, { passive: true });
 
       // Trackpad pinch / Ctrl + scroll wheel on PC & Mac
