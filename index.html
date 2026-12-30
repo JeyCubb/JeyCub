@@ -16054,7 +16054,7 @@
       let calScale = 1;
       try {
         const saved = parseFloat(localStorage.getItem(STORAGE_KEY));
-        if (!isNaN(saved) && saved >= 0.8 && saved <= 2.2) calScale = saved;
+        if (!isNaN(saved) && saved >= 0.85 && saved <= 2.25) calScale = saved > 1.05 ? 2.25 : 1;
       } catch (_) {}
 
       const resetBtn = document.createElement('button');
@@ -16116,7 +16116,7 @@
       };
 
       const applyCalScale = (nextScale, showResetPill = true) => {
-        calScale = Math.round(Math.max(0.85, Math.min(2.2, nextScale)) * 100) / 100;
+        calScale = Math.round(Math.max(0.85, Math.min(2.25, nextScale)) * 100) / 100;
         document.documentElement.style.setProperty('--cal-font-scale', String(calScale));
         try { localStorage.setItem(STORAGE_KEY, String(calScale)); } catch (_) {}
         requestAnimationFrame(checkCalendarFit);
@@ -16194,8 +16194,8 @@
         e.preventDefault();
         const curDist = getTouchDist(e.touches[0], e.touches[1]);
         if (curDist > 0) {
-          // Auto zoom all the way out as soon as user starts pinching inward while zoomed in
-          if (pinchStartScale > 1.03 && (curDist < pinchStartDist * 0.94 || (pinchStartDist - curDist) > 12)) {
+          // Binary snap: pinch out -> 100% normal, pinch in -> 225% fullscreen (no in-between)
+          if (curDist < pinchStartDist * 0.94 || (pinchStartDist - curDist) > 12) {
             pinchStartDist = 0;
             applyCalScale(1, false);
             requestAnimationFrame(() => {
@@ -16204,8 +16204,15 @@
             });
             return;
           }
-          applyCalScale(pinchStartScale * (curDist / pinchStartDist), true);
-          requestAnimationFrame(restoreCalScrollAnchor);
+          if (curDist > pinchStartDist * 1.06 || (curDist - pinchStartDist) > 12) {
+            pinchStartDist = 0;
+            applyCalScale(2.25, true);
+            requestAnimationFrame(() => {
+              restoreCalScrollAnchor();
+              unlockCalScrollAfterPinch();
+            });
+            return;
+          }
         }
       }, { passive: false });
 
@@ -16222,16 +16229,15 @@
         if (pinchAnchorWeekIdx !== null) unlockCalScrollAfterPinch();
       }, { passive: true });
 
-      // Trackpad pinch / Ctrl + scroll wheel on PC & Mac
+      // Trackpad pinch / Ctrl + scroll wheel on PC & Mac (binary snap: 100% <-> 225%)
       window.addEventListener('wheel', (e) => {
         if (!e.ctrlKey || !isFinanceCalendarActive()) return;
         e.preventDefault();
-        if (e.deltaY > 0 && calScale > 1.03) {
+        if (e.deltaY > 0) {
           applyCalScale(1, false);
-          return;
+        } else if (e.deltaY < 0) {
+          applyCalScale(2.25, true);
         }
-        const factor = e.deltaY < 0 ? 1.06 : 0.94;
-        applyCalScale(calScale * factor, true);
       }, { passive: false });
     })();
   </script>
