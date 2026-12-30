@@ -8569,15 +8569,88 @@
       };
     }
 
+    function syncShopeeVipSpayLater() {
+      const VIP_START_YM = '2027-02';
+      const VIP_FEE = 40;
+      let maxYm = '';
+      for (const e of expenses) {
+        if (!e || !e.isProjected || e.isAutoSpayVip) continue;
+        const ym = String(e.date || '').slice(0, 7);
+        if (ym >= VIP_START_YM && ym > maxYm) maxYm = ym;
+      }
+
+      let changed = false;
+      // Remove any auto-generated Shopee VIP entries beyond the active projected horizon
+      const beforeLen = expenses.length;
+      expenses = expenses.filter(e => {
+        if (!e || !e.isAutoSpayVip) return true;
+        const ym = String(e.date || '').slice(0, 7);
+        return Boolean(maxYm && ym >= VIP_START_YM && ym <= maxYm);
+      });
+      if (expenses.length !== beforeLen) changed = true;
+      if (!maxYm) return changed;
+
+      // Walk each month from 2027-02 up to maxYm
+      let [y, m] = VIP_START_YM.split('-').map(Number);
+      const [maxY, maxM] = maxYm.split('-').map(Number);
+      while (y < maxY || (y === maxY && m <= maxM)) {
+        const ym = `${y}-${String(m).padStart(2, '0')}`;
+        const existing = expenses.find(e =>
+          e && e.isProjected &&
+          String(e.title || '').trim().toLowerCase() === 'spay later' &&
+          String(e.date || '').slice(0, 7) === ym
+        );
+        if (existing) {
+          if (!existing.hasShopeeVip) {
+            const oldAmt = roundMoney(Number(existing.amount) || 0);
+            existing.amount = roundMoney(oldAmt + VIP_FEE);
+            existing.amountExpr = `${oldAmt}+${VIP_FEE}`;
+            existing.hasShopeeVip = true;
+            changed = true;
+          }
+        } else {
+          const ymd = `${ym}-05`;
+          expenses.push({
+            id: `exp_proj_spayvip_${ymd}`,
+            title: 'SPay Later',
+            amount: VIP_FEE,
+            type: 'expense',
+            wallet: 'maribank',
+            date: `${ymd}T08:00:00+08:00`,
+            isProjected: true,
+            wasProjected: true,
+            isPaid: false,
+            isHidden: false,
+            isCustomized: false,
+            isAutoSpayVip: true,
+            hasShopeeVip: true,
+            createdAt: new Date().toISOString()
+          });
+          changed = true;
+        }
+        m++;
+        if (m > 12) { m = 1; y++; }
+      }
+      return changed;
+    }
+
     function syncProjectedBaonToTarget() {
       if (!isProjectedMode && !settings.projectedTarget) return;
       const target = Number(settings.projectedTarget) || 0;
       if (target <= 0) {
         adjustProjectedBaon(0);
+        syncShopeeVipSpayLater();
         return;
       }
       const plan = calculateTargetPlan(target);
       adjustProjectedBaon(plan.neededWeeks);
+      if (syncShopeeVipSpayLater()) {
+        const plan2 = calculateTargetPlan(target);
+        if (plan2.neededWeeks !== plan.neededWeeks) {
+          adjustProjectedBaon(plan2.neededWeeks);
+          syncShopeeVipSpayLater();
+        }
+      }
     }
 
     // ==========================================================================
