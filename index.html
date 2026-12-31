@@ -5258,18 +5258,16 @@
     }
     @media (min-width: 640px) {
       body.is-kb-open #modal-expense .modal-dialog {
-        max-width: min(860px, 94vw);
+        max-width: min(620px, 94vw);
       }
       body.is-kb-open #modal-expense #form-add-expense {
-        display: grid;
-        grid-template-columns: 0.92fr 1.3fr;
-        gap: 0.5rem 0.9rem;
-        align-items: end;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
         padding: 0.72rem 1.05rem 0.85rem !important;
       }
       body.is-kb-open #modal-expense .expense-modal-topbar {
-        grid-column: 1 / -1;
-        margin-bottom: 0.05rem !important;
+        margin-bottom: -0.15rem !important;
       }
       body.is-kb-open #modal-expense #form-add-expense .form-group {
         margin-bottom: 0;
@@ -5279,10 +5277,8 @@
         gap: 0.65rem;
       }
       body.is-kb-open #modal-expense .modal-actions-expense {
-        margin-top: 0 !important;
-        padding-top: 0 !important;
-        border-top: none !important;
-        align-self: end;
+        margin-top: 0.15rem !important;
+        padding-top: 0.35rem !important;
         width: 100%;
       }
       body.is-kb-open #modal-expense .modal-actions-right {
@@ -5709,12 +5705,23 @@
           </button>
         </div>
 
-        <!-- Title / Description -->
-        <div class="form-group">
-          <input type="text" id="expense-input-title" class="form-input" required autocomplete="off" placeholder="Title..." />
+        <!-- Row 1: Title & Date/Time -->
+        <div class="form-row-2" style="align-items: end;">
+          <div class="form-group">
+            <label class="form-label" for="expense-input-title">Title</label>
+            <input type="text" id="expense-input-title" class="form-input" required autocomplete="off" placeholder="Title..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="expense-datetime-trigger">Date & Time</label>
+            <input type="hidden" id="expense-input-datetime" />
+            <button type="button" id="expense-datetime-trigger" class="form-input dt-trigger-btn" aria-haspopup="dialog">
+              <span id="expense-datetime-display" class="mono">--/--/---- --:-- --</span>
+              <i class="fa-regular fa-calendar dt-trigger-icon"></i>
+            </button>
+          </div>
         </div>
 
-        <!-- Amount & Account -->
+        <!-- Row 2: Amount & Account -->
         <div class="form-row-2">
           <!-- Amount -->
           <div class="form-group">
@@ -5738,35 +5745,28 @@
           </div>
         </div>
 
-        <!-- Secondary Wallet for Utang (Pick which wallet to deduct/add) -->
-        <div class="form-group" id="group-utang-wallet" style="display: none;">
-          <label class="form-label" for="expense-input-utang-wallet" id="expense-utang-wallet-label">Wallet to Deduct From</label>
-          <select id="expense-input-utang-wallet" class="form-select">
-            <option value="cash">💵 Cash</option>
-            <option value="gcash">📱 GCash</option>
-            <option value="bdo">🏛️ BDO</option>
-            <option value="maribank">💳 MariBank</option>
-            <option value="none">None / Utang Only</option>
-          </select>
-        </div>
-
-        <!-- Person for Utang (input + live suggestions popup) -->
-        <div class="form-group" id="group-utang-person" style="display: none;">
-          <label class="form-label" for="expense-input-utang-person" id="expense-utang-person-label">Person</label>
-          <div class="autocomplete-wrapper">
-            <input type="text" id="expense-input-utang-person" class="form-input" autocomplete="off" placeholder="Enter person name..." />
-            <div id="utang-person-suggestions" class="autocomplete-dropdown" style="display: none;"></div>
+        <!-- Row 3 (Utang only): Person (Left) & Wallet to Deduct From (Right) -->
+        <div class="form-row-2">
+          <!-- Person for Utang (input + live suggestions popup) -->
+          <div class="form-group" id="group-utang-person" style="display: none;">
+            <label class="form-label" for="expense-input-utang-person" id="expense-utang-person-label">Person</label>
+            <div class="autocomplete-wrapper">
+              <input type="text" id="expense-input-utang-person" class="form-input" autocomplete="off" placeholder="Enter person name..." />
+              <div id="utang-person-suggestions" class="autocomplete-dropdown" style="display: none;"></div>
+            </div>
           </div>
-        </div>
 
-        <!-- Date & Time -->
-        <div class="form-group">
-          <label class="form-label" for="expense-datetime-trigger">Date & Time</label>
-          <input type="hidden" id="expense-input-datetime" />
-          <button type="button" id="expense-datetime-trigger" class="form-input dt-trigger-btn" aria-haspopup="dialog">
-            <span id="expense-datetime-display" class="mono">--/--/---- --:-- --</span>
-            <i class="fa-regular fa-calendar dt-trigger-icon"></i>
-          </button>
+          <!-- Secondary Wallet for Utang (Pick which wallet to deduct/add) -->
+          <div class="form-group" id="group-utang-wallet" style="display: none;">
+            <label class="form-label" for="expense-input-utang-wallet" id="expense-utang-wallet-label">Wallet to Deduct From</label>
+            <select id="expense-input-utang-wallet" class="form-select">
+              <option value="cash">💵 Cash</option>
+              <option value="gcash">📱 GCash</option>
+              <option value="bdo">🏛️ BDO</option>
+              <option value="maribank">💳 MariBank</option>
+              <option value="none">None / Utang Only</option>
+            </select>
+          </div>
         </div>
 
         <div class="modal-actions-expense" id="modal-actions-expense">
