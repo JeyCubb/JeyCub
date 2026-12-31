@@ -5258,7 +5258,7 @@
       }
       body.is-kb-open #modal-expense #form-add-expense {
         display: grid;
-        grid-template-columns: 1.08fr 1.15fr;
+        grid-template-columns: 0.92fr 1.3fr;
         gap: 0.5rem 0.9rem;
         align-items: end;
         padding: 0.72rem 1.05rem 0.85rem !important;
@@ -5286,7 +5286,10 @@
         justify-content: flex-end;
       }
       body.is-kb-open #modal-expense .modal-actions-right .btn-primary {
-        flex: 0 0 auto;
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        padding: 0.52rem 1rem !important;
       }
     }
     #cal-zoom-reset-btn {
