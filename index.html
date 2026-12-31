@@ -8312,11 +8312,13 @@
         syncRowHeight(false);
         vp.scrollTop = clampedIdxFloat * currentRowH;
         syncScrollState(false);
+        if (typeof window.fitCalendarCellItems === 'function') window.fitCalendarCellItems();
       });
 
       if (typeof ResizeObserver === 'function') {
         calResizeObserver = new ResizeObserver(() => {
           syncRowHeight(true);
+          if (typeof window.fitCalendarCellItems === 'function') window.fitCalendarCellItems();
         });
         calResizeObserver.observe(vp);
       }
@@ -16152,6 +16154,7 @@
           if (wasFullscreen) {
             requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
           }
+          requestAnimationFrame(fitCalendarCellItems);
           return;
         }
         const isFullscreen = calScale > 1.05;
@@ -16188,6 +16191,7 @@
           }
         });
       };
+      window.fitCalendarCellItems = fitCalendarCellItems;
 
       const applyCalScale = (nextScale, showResetPill = true) => {
         calScale = Math.round(Math.max(0.85, Math.min(2.25, nextScale)) * 100) / 100;
