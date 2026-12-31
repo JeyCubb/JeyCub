@@ -5012,6 +5012,19 @@
       }
     }
 
+    /* Hide Cancel buttons globally; clicking outside the modal cancels */
+    #btn-led-cp-cancel,
+    #btn-cancel-expense,
+    #btn-cancel-proj-target,
+    #btn-cancel-wallet-modal,
+    #btn-cancel-add-wallet,
+    #btn-cancel-usage-custom,
+    #btn-utang-paid-cancel,
+    #btn-dt-cancel,
+    #btn-cancel-fuel {
+      display: none !important;
+    }
+
     /* #11 Spotlight (--mx / --my) on .wallet-card, .dock-mode-pill-btn, .btn-modal-cancel */
     .wallet-card,
     .dock-mode-pill-btn,
@@ -8962,6 +8975,7 @@
         }
         btnOk.textContent = confirmText;
         btnCancel.textContent = cancelText;
+        btnCancel.style.display = (cancelText && cancelText !== 'Cancel') ? 'inline-flex' : 'none';
 
         const cleanup = () => {
           modal.classList.remove('is-active');
@@ -16514,6 +16528,19 @@
       document.addEventListener('focusin', () => setTimeout(syncViewport, 60));
       document.addEventListener('focusout', () => setTimeout(syncViewport, 80));
     })();
+  </script>
+  <script>
+    // Click outside any modal overlay to cancel/close
+    document.addEventListener('click', (e) => {
+      const overlay = e.target;
+      if (!overlay || !overlay.classList || !overlay.classList.contains('modal-overlay')) return;
+      const cancelBtn = overlay.querySelector('#btn-app-confirm-cancel, #btn-utang-paid-cancel, #btn-dt-cancel, #btn-cancel-expense, #btn-cancel-proj-target, #btn-cancel-wallet-modal, #btn-cancel-add-wallet, #btn-cancel-usage-custom, #btn-cancel-fuel, #btn-led-cp-cancel, .btn-icon[aria-label="Close"], .modal-close-btn');
+      if (cancelBtn) {
+        cancelBtn.click();
+      } else {
+        overlay.classList.remove('is-active');
+      }
+    });
   </script>
 </body>
 </html>
