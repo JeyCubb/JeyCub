@@ -3069,9 +3069,7 @@
       width: 100% !important;
       box-sizing: border-box !important;
     }
-    #modal-expense.is-edit-mode #btn-mark-paid-utang,
     #modal-expense.is-edit-mode #btn-save-as-actual,
-    #modal-expense.has-save-actual #btn-mark-paid-utang,
     #modal-expense.has-save-actual #btn-save-as-actual {
       order: 0 !important;
       flex: 1 0 100% !important;
@@ -5797,9 +5795,6 @@
           </div>
           <button type="button" id="btn-save-as-actual" class="btn-save-actual" style="display: none;">
             <i id="btn-save-as-actual-icon" class="fa-solid fa-circle-check"></i> <span id="btn-save-as-actual-text">Save as Actual Expense</span>
-          </button>
-          <button type="button" id="btn-mark-paid-utang" class="btn-modal-paid" style="display: none;">
-            <i class="fa-solid fa-check-double"></i> <span id="btn-mark-paid-utang-text">Mark as Paid</span>
           </button>
           <div class="modal-actions-right">
             <button type="button" class="btn-modal-cancel" id="btn-cancel-expense">Cancel</button>
@@ -9298,23 +9293,6 @@
           if (dropdown) dropdown.style.display = 'none';
         }
       }
-
-      const btnMarkPaid = document.getElementById('btn-mark-paid-utang');
-      if (btnMarkPaid) {
-        if (currentEditExpenseId && isUtang) {
-          btnMarkPaid.style.display = 'inline-flex';
-          const curItem = expenses.find(e => e.id === currentEditExpenseId);
-          if (curItem && curItem.isPaid) {
-            btnMarkPaid.classList.add('is-paid-btn');
-            btnMarkPaid.innerHTML = '<i class="fa-solid fa-rotate-left"></i> <span>Mark as Unpaid</span>';
-          } else {
-            btnMarkPaid.classList.remove('is-paid-btn');
-            btnMarkPaid.innerHTML = '<i class="fa-solid fa-check-double"></i> <span>Mark as Paid</span>';
-          }
-        } else {
-          btnMarkPaid.style.display = 'none';
-        }
-      }
     }
 
     function updateSaveActualButtonUI(isProjected, isIncome, isUtang) {
@@ -9825,8 +9803,6 @@
       if (btnDelete) btnDelete.style.display = 'none';
       const btnSaveActual = document.getElementById('btn-save-as-actual');
       if (btnSaveActual) btnSaveActual.style.display = 'none';
-      const btnMarkPaid = document.getElementById('btn-mark-paid-utang');
-      if (btnMarkPaid) btnMarkPaid.style.display = 'none';
       const personDropdown = document.getElementById('utang-person-suggestions');
       if (personDropdown) personDropdown.style.display = 'none';
       const expModal = document.getElementById('modal-expense');
