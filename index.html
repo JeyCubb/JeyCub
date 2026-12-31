@@ -5306,12 +5306,35 @@
     #expense-datetime-trigger {
       white-space: nowrap;
       gap: 0.3rem;
+      background: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      color: var(--text-muted) !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+    #expense-datetime-trigger:hover,
+    #expense-datetime-trigger:focus {
+      color: var(--text-secondary) !important;
+      background: transparent !important;
+      border-color: transparent !important;
+    }
+    #expense-datetime-trigger .dt-trigger-icon {
+      display: none !important;
     }
     #expense-datetime-display {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       font-size: clamp(0.68rem, 2.05vw, 0.84rem);
+      color: var(--text-muted) !important;
+    }
+    #expense-input-wallet.is-muted-utang {
+      background: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      color: var(--text-muted) !important;
+      padding-left: 0 !important;
     }
     body:not(.is-projected-mode) #btn-toggle-hide-expense,
     body:not(.is-projected-mode) .modal-actions-center {
@@ -9472,6 +9495,7 @@
       const isIncome = chk ? chk.checked : rawAmount.startsWith('+');
       const walletSelect = document.getElementById('expense-input-wallet');
       const isUtang = walletSelect && walletSelect.value === 'utang';
+      if (walletSelect) walletSelect.classList.toggle('is-muted-utang', isUtang);
 
       if (isProjected) {
         if (labelWallet) {
@@ -9504,6 +9528,7 @@
       const toggleLbl = document.getElementById('income-toggle-label');
       const walletSelect = document.getElementById('expense-input-wallet');
       const isUtang = walletSelect && walletSelect.value === 'utang';
+      if (walletSelect) walletSelect.classList.toggle('is-muted-utang', isUtang);
       const isProjected = currentEditExpenseId 
         ? Boolean(expenses.find(e => e.id === currentEditExpenseId)?.isProjected) 
         : Boolean(isProjectedMode);
