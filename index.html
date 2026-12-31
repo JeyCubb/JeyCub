@@ -3059,13 +3059,14 @@
     #modal-expense.is-edit-mode .modal-actions-expense,
     .modal-actions-expense.is-edit-mode,
     #modal-expense.has-save-actual .modal-actions-expense,
-    .modal-actions-expense.has-save-actual {
+    .modal-actions-expense.has-save-actual,
+    #modal-expense .modal-actions-expense {
       display: flex !important;
       flex-direction: row !important;
-      flex-wrap: wrap !important;
+      flex-wrap: nowrap !important;
       align-items: center !important;
       justify-content: space-between !important;
-      gap: 0.5rem !important;
+      gap: 0.4rem !important;
       width: 100% !important;
       box-sizing: border-box !important;
     }
@@ -5289,14 +5290,16 @@
     #modal-expense #btn-toggle-hide-expense,
     #modal-expense #btn-toggle-strike-expense {
       height: 36px !important;
-      padding: 0 0.9rem !important;
-      font-size: 0.8rem !important;
+      padding: 0 0.75rem !important;
+      font-size: 0.78rem !important;
       border-radius: 10px !important;
       display: inline-flex;
       align-items: center !important;
       justify-content: center !important;
       box-sizing: border-box !important;
       line-height: 1 !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
     }
     #modal-expense #btn-toggle-hide-expense,
     #modal-expense #btn-toggle-strike-expense {
