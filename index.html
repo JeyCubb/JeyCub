@@ -5329,12 +5329,16 @@
       font-size: clamp(0.68rem, 2.05vw, 0.84rem);
       color: var(--text-muted) !important;
     }
-    #expense-input-wallet.is-muted-utang {
+    #expense-input-wallet.is-muted-utang,
+    .custom-select-trigger.is-muted-utang {
       background: transparent !important;
       border-color: transparent !important;
       box-shadow: none !important;
       color: var(--text-muted) !important;
       padding-left: 0 !important;
+    }
+    .custom-select-trigger.is-muted-utang .custom-select-arrow {
+      display: none !important;
     }
     body:not(.is-projected-mode) #btn-toggle-hide-expense,
     body:not(.is-projected-mode) .modal-actions-center {
@@ -9498,7 +9502,11 @@
       const isIncome = chk ? chk.checked : rawAmount.startsWith('+');
       const walletSelect = document.getElementById('expense-input-wallet');
       const isUtang = walletSelect && walletSelect.value === 'utang';
-      if (walletSelect) walletSelect.classList.toggle('is-muted-utang', isUtang);
+      if (walletSelect) {
+        walletSelect.classList.toggle('is-muted-utang', isUtang);
+        const csTrigger = walletSelect.parentElement && walletSelect.parentElement.querySelector('.custom-select-trigger');
+        if (csTrigger) csTrigger.classList.toggle('is-muted-utang', isUtang);
+      }
 
       if (isProjected) {
         if (labelWallet) {
@@ -9531,7 +9539,11 @@
       const toggleLbl = document.getElementById('income-toggle-label');
       const walletSelect = document.getElementById('expense-input-wallet');
       const isUtang = walletSelect && walletSelect.value === 'utang';
-      if (walletSelect) walletSelect.classList.toggle('is-muted-utang', isUtang);
+      if (walletSelect) {
+        walletSelect.classList.toggle('is-muted-utang', isUtang);
+        const csTrigger = walletSelect.parentElement && walletSelect.parentElement.querySelector('.custom-select-trigger');
+        if (csTrigger) csTrigger.classList.toggle('is-muted-utang', isUtang);
+      }
       const isProjected = currentEditExpenseId 
         ? Boolean(expenses.find(e => e.id === currentEditExpenseId)?.isProjected) 
         : Boolean(isProjectedMode);
