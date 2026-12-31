@@ -16328,6 +16328,9 @@
         const isInputFocused = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
         const kbOpen = isInputFocused && (window.innerHeight - vv.height > 110);
         document.body.classList.toggle('is-kb-open', kbOpen);
+        if (!kbOpen && (window.scrollY !== 0 || window.scrollX !== 0)) {
+          window.scrollTo(0, 0);
+        }
       };
       vv.addEventListener('resize', syncViewport);
       vv.addEventListener('scroll', syncViewport);
