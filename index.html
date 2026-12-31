@@ -5252,7 +5252,8 @@
     #modal-expense .form-row-2 {
       grid-template-columns: 1fr 1fr;
     }
-    body:not(.is-projected-mode) #btn-toggle-hide-expense {
+    body:not(.is-projected-mode) #btn-toggle-hide-expense,
+    body:not(.is-projected-mode) .expense-modal-topbar {
       display: none !important;
     }
     @media (min-width: 640px) {
@@ -5701,12 +5702,8 @@
   <div id="modal-expense" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Transaction entry">
     <div class="modal-dialog">
       <form id="form-add-expense" class="modal-body" style="padding-top: 1rem;">
-        <!-- Top Bar: Expense/Saving Toggle (Left) & Hide Toggle (Right) -->
-        <div class="expense-modal-topbar" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: -0.35rem;">
-          <label class="income-toggle-control" id="income-toggle-control" title="Toggle between Expense and Saving">
-            <input type="checkbox" id="checkbox-toggle-income" />
-            <span class="income-toggle-label" id="income-toggle-label">Expense</span>
-          </label>
+        <!-- Top Bar: Hide Toggle (Right, Projected Mode only) -->
+        <div class="expense-modal-topbar" style="display: flex; align-items: center; justify-content: flex-end; margin-bottom: -0.35rem;">
           <button type="button" id="btn-toggle-hide-expense" title="Hide from normal list (always shown in Projected)" aria-label="Toggle hide expense" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0.15rem 0.35rem; border-radius: 6px; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.3rem; transition: color 0.15s ease;">
             <i class="fa-solid fa-eye"></i>
           </button>
@@ -5774,6 +5771,10 @@
 
         <div class="modal-actions-expense" id="modal-actions-expense">
           <div class="modal-actions-left">
+            <label class="income-toggle-control" id="income-toggle-control" title="Toggle between Expense and Saving">
+              <input type="checkbox" id="checkbox-toggle-income" />
+              <span class="income-toggle-label" id="income-toggle-label">Expense</span>
+            </label>
             <button type="button" id="btn-delete-expense" class="btn-modal-delete" style="display: none;">
               <i class="fa-solid fa-trash-can"></i> Delete
             </button>
@@ -5787,7 +5788,7 @@
           </button>
           <div class="modal-actions-right">
             <button type="button" class="btn-modal-cancel" id="btn-cancel-expense">Cancel</button>
-            <button type="submit" id="btn-submit-expense" class="btn-primary">Save Expense</button>
+            <button type="submit" id="btn-submit-expense" class="btn-primary">Save</button>
           </div>
         </div>
       </form>
@@ -9362,18 +9363,14 @@
           labelWallet.textContent = isIncome ? 'Planned Account (+ Add Later)' : 'Planned Account (Deduct Later)';
         }
         if (submitBtn) {
-          submitBtn.textContent = currentEditExpenseId
-            ? 'Save Changes'
-            : (isIncome ? 'Save Money' : 'Save Expense');
+          submitBtn.textContent = 'Save';
         }
       } else {
         if (labelWallet) {
           labelWallet.textContent = isIncome ? 'Add To Account' : 'Deduct From Account';
         }
         if (submitBtn) {
-          submitBtn.textContent = currentEditExpenseId
-            ? 'Save Changes'
-            : (isIncome ? 'Save Money' : 'Save Expense');
+          submitBtn.textContent = 'Save';
         }
       }
 
@@ -9432,7 +9429,7 @@
         }
         if (toggleText) toggleText.textContent = isUtang ? 'Borrowing (You owe them)' : '+ Adding to Account';
         if (submitBtn) {
-          submitBtn.textContent = currentEditExpenseId ? 'Save Changes' : (isUtang ? 'Save Borrowing' : 'Save Money');
+          submitBtn.textContent = 'Save';
           submitBtn.style.background = '';
           submitBtn.classList.add('is-income-submit');
           submitBtn.classList.remove('is-expense-submit');
@@ -9461,7 +9458,7 @@
         }
         if (toggleText) toggleText.textContent = isUtang ? 'Lending (They owe you)' : 'Type + to Add';
         if (submitBtn) {
-          submitBtn.textContent = currentEditExpenseId ? 'Save Changes' : (isUtang ? 'Save Lending' : 'Save Expense');
+          submitBtn.textContent = 'Save';
           submitBtn.style.background = '';
           submitBtn.classList.add('is-expense-submit');
           submitBtn.classList.remove('is-income-submit');
@@ -9521,7 +9518,7 @@
 
       const btnSubmit = document.getElementById('btn-submit-expense');
       if (btnSubmit) {
-        btnSubmit.textContent = 'Save Changes';
+        btnSubmit.textContent = 'Save';
         btnSubmit.style.background = isIncome ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : '';
       }
 
@@ -9783,7 +9780,7 @@
 
       const btnSubmit = document.getElementById('btn-submit-expense');
       if (btnSubmit) {
-        btnSubmit.textContent = 'Save Expense';
+        btnSubmit.textContent = 'Save';
         btnSubmit.style.background = '';
       }
 
