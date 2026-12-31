@@ -7764,6 +7764,7 @@
       }
       if (elTotal) hcSetOdometer(elTotal, formatCurrency(displayTotal));
       if (elHeroLiquid) hcSetOdometer(elHeroLiquid, formatCurrency(displayTotal));
+      document.body.classList.toggle('is-projected-mode', Boolean(isProjectedMode));
 
       if (isProjectedMode) {
         if (elHeroCard) elHeroCard.classList.add('is-projected-mode');
@@ -9438,6 +9439,8 @@
           if (dropdown) dropdown.style.display = 'none';
         }
       }
+      const curStrikeItem = currentEditExpenseId ? expenses.find(e => e.id === currentEditExpenseId) : null;
+      updateStrikeExpenseButtonUI(Boolean(isUtang && curStrikeItem && curStrikeItem.isPaid));
     }
 
     function updateSaveActualButtonUI(isProjected, isIncome, isUtang) {
@@ -9621,7 +9624,7 @@
       currentExpenseHidden = Boolean(item.isHidden);
       updateHideExpenseButtonUI();
       currentExpenseNoStrike = Boolean(item.noStrikethrough);
-      updateStrikeExpenseButtonUI(Boolean(item.isPaid));
+      updateStrikeExpenseButtonUI(Boolean(item.wallet === 'utang' && item.isPaid));
       const isIncome = item.type === 'income';
       const isProjected = Boolean(item.isProjected);
 
