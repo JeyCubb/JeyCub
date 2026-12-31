@@ -5249,6 +5249,9 @@
     #modal-expense .form-row-2 {
       grid-template-columns: 1fr 1fr;
     }
+    body:not(.is-projected-mode) #btn-toggle-hide-expense {
+      display: none !important;
+    }
     @media (min-width: 640px) {
       body.is-kb-open #modal-expense .modal-dialog {
         max-width: min(860px, 94vw);
