@@ -5252,6 +5252,16 @@
     #modal-expense .form-row-2 {
       grid-template-columns: 1fr 1fr;
     }
+    #expense-datetime-trigger {
+      white-space: nowrap;
+      gap: 0.3rem;
+    }
+    #expense-datetime-display {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: clamp(0.68rem, 2.05vw, 0.84rem);
+    }
     body:not(.is-projected-mode) #btn-toggle-hide-expense,
     body:not(.is-projected-mode) .expense-modal-topbar {
       display: none !important;
@@ -5734,7 +5744,7 @@
 
           <!-- Paid From (Account / Wallet) -->
           <div class="form-group">
-            <label class="form-label" for="expense-input-wallet" id="expense-account-label">Deduct From Account</label>
+            <label class="form-label" for="expense-input-wallet" id="expense-account-label">Wallet</label>
             <select id="expense-input-wallet" class="form-select">
               <option value="cash">💵 Cash</option>
               <option value="gcash">📱 GCash</option>
@@ -5758,7 +5768,7 @@
 
           <!-- Secondary Wallet for Utang (Pick which wallet to deduct/add) -->
           <div class="form-group" id="group-utang-wallet" style="display: none;">
-            <label class="form-label" for="expense-input-utang-wallet" id="expense-utang-wallet-label">Wallet to Deduct From</label>
+            <label class="form-label" for="expense-input-utang-wallet" id="expense-utang-wallet-label">Through</label>
             <select id="expense-input-utang-wallet" class="form-select">
               <option value="cash">💵 Cash</option>
               <option value="gcash">📱 GCash</option>
@@ -9272,7 +9282,7 @@
       if (utangGroup) {
         utangGroup.style.display = isUtang ? 'flex' : 'none';
         if (utangLabel) {
-          utangLabel.textContent = isIncome ? 'Wallet to Add To' : 'Wallet to Deduct From';
+          utangLabel.textContent = 'Through';
         }
       }
 
@@ -9360,14 +9370,14 @@
 
       if (isProjected) {
         if (labelWallet) {
-          labelWallet.textContent = isIncome ? 'Planned Account (+ Add Later)' : 'Planned Account (Deduct Later)';
+          labelWallet.textContent = 'Wallet';
         }
         if (submitBtn) {
           submitBtn.textContent = 'Save';
         }
       } else {
         if (labelWallet) {
-          labelWallet.textContent = isIncome ? 'Add To Account' : 'Deduct From Account';
+          labelWallet.textContent = 'Wallet';
         }
         if (submitBtn) {
           submitBtn.textContent = 'Save';
@@ -9418,9 +9428,7 @@
 
       if (isIncome) {
         if (labelWallet) {
-          labelWallet.textContent = isProjected 
-            ? (isUtang ? 'Planned Account (+ Borrow Later)' : 'Planned Account (+ Add Later)') 
-            : 'Add To Account';
+          labelWallet.textContent = 'Wallet';
         }
         if (toggleBtn) {
           toggleBtn.style.borderColor = 'var(--color-success)';
@@ -9447,9 +9455,7 @@
         }
       } else {
         if (labelWallet) {
-          labelWallet.textContent = isProjected 
-            ? (isUtang ? 'Planned Account (Lend Later)' : 'Planned Account (Deduct Later)') 
-            : 'Deduct From Account';
+          labelWallet.textContent = 'Wallet';
         }
         if (toggleBtn) {
           toggleBtn.style.borderColor = '';
