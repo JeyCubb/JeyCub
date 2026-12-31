@@ -9208,13 +9208,14 @@
 
     function getPreviousUtangPeople() {
       const namesSet = new Set();
+      const hiddenSet = new Set((Array.isArray(settings.hiddenUtangPeople) ? settings.hiddenUtangPeople : []).map(n => String(n).trim().toLowerCase()));
 
       // Only collect actual person (debtor) names from recorded utang expenses
       if (Array.isArray(expenses)) {
         expenses.forEach(item => {
           if (item && item.wallet === 'utang' && item.debtor && typeof item.debtor === 'string') {
             const trimmed = item.debtor.trim();
-            if (trimmed && trimmed.toLowerCase() !== 'utang') {
+            if (trimmed && trimmed.toLowerCase() !== 'utang' && !hiddenSet.has(trimmed.toLowerCase())) {
               namesSet.add(trimmed);
             }
           }
@@ -9252,15 +9253,60 @@
       dropdown.style.display = 'flex';
 
       dropdown.querySelectorAll('.autocomplete-item').forEach(item => {
+        let holdTimer = null;
+        let didHold = false;
+        const val = item.getAttribute('data-value');
+
+        const cancelHold = () => {
+          if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+        };
+
+        item.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          didHold = false;
+          cancelHold();
+          holdTimer = setTimeout(async () => {
+            holdTimer = null;
+            didHold = true;
+            if (!val) return;
+            const ok = await showAppConfirm({
+              title: '',
+              message: `Remove <strong>${escapeHtml(val)}</strong> from person suggestions?`,
+              confirmText: 'Remove',
+              cancelText: 'Cancel',
+              isDanger: true,
+              icon: 'fa-user-minus'
+            });
+            if (ok) {
+              if (!Array.isArray(settings.hiddenUtangPeople)) settings.hiddenUtangPeople = [];
+              const key = val.trim().toLowerCase();
+              if (!settings.hiddenUtangPeople.some(n => String(n).trim().toLowerCase() === key)) {
+                settings.hiddenUtangPeople.push(key);
+              }
+              saveStorage(true, true);
+              renderUtangPersonSuggestions(input.value);
+            }
+          }, 500);
+        });
+
+        item.addEventListener('pointerup', cancelHold);
+        item.addEventListener('pointercancel', cancelHold);
+        item.addEventListener('pointerleave', cancelHold);
+
         item.addEventListener('mousedown', (e) => {
           e.preventDefault();
-          const val = item.getAttribute('data-value');
+        });
+
+        item.addEventListener('click', (e) => {
+          if (didHold) {
+            didHold = false;
+            return;
+          }
           if (val) {
             input.value = val;
-            const inpTitle = document.getElementById('expense-input-title');
-            if (inpTitle && (!inpTitle.value.trim() || inpTitle.value.trim().toLowerCase() === 'utang' || inpTitle.value.trim().toLowerCase() === 'psu')) {
-              inpTitle.value = val;
-            }
           }
           dropdown.style.display = 'none';
         });
