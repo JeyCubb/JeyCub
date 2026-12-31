@@ -10098,12 +10098,12 @@
             });
           }
 
-          if (Array.isArray(item.offsetTargets) && item.offsetTargets.length > 0 && applyWalletChanges) {
+          if (Array.isArray(item.offsetTargets) && item.offsetTargets.length > 0 && walletEffectChanged && applyWalletChanges) {
             revertUtangOffsets(item);
             if (wasOffset) item.isPaid = false;
           }
 
-          if (applyWalletChanges) {
+          if (walletEffectChanged && applyWalletChanges) {
             // 1. Revert old transaction effect if it was NOT projected
             if (!oldIsProjected && oldWallet && oldWallet !== 'none' && oldWallet !== 'utang') {
               adjustWallet(oldWallet, oldIsIncome ? -oldAmount : oldAmount);
@@ -10243,8 +10243,9 @@
         }
       }
 
-      // If this is an actual Utang, automatically cancel opposite-direction unpaid Utang for the same person
-      const offsetResult = savedItemRef ? settleOppositeUtang(savedItemRef) : null;
+      // If this is an actual Utang (new, or edited with wallet changes), automatically cancel opposite-direction unpaid Utang
+      const shouldSettleUtang = !currentEditExpenseId || (typeof walletEffectChanged !== 'undefined' && walletEffectChanged && applyWalletChanges);
+      const offsetResult = (savedItemRef && shouldSettleUtang) ? settleOppositeUtang(savedItemRef) : null;
 
       // Retain used payment method for future records
       settings.lastUsedWallet = wallet;
