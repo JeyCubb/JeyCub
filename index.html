@@ -45,7 +45,7 @@
       }
 
       // 2. Walk up ancestors to find an actually scrollable container
-      const scrollSelector = '.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-weeks-viewport, .calendar-grid-scroll, .usage-app, .fuel-app';
+      const scrollSelector = '.dt-time-col, .custom-select-menu, .autocomplete-dropdown, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .calendar-weeks-viewport, .calendar-grid-scroll, .usage-app, .fuel-app';
       let canScroll = false;
       let node = e.target;
       while (node && node !== document.documentElement) {
@@ -89,7 +89,7 @@
     // Block wheel bouncing on non-overflowing elements
     document.addEventListener('wheel', function(e) {
       if (e.target.closest('.calendar-weeks-viewport, .calendar-grid-scroll, .fuel-app')) return;
-      const scrollSelector = '.dt-time-col, .custom-select-menu, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .usage-app';
+      const scrollSelector = '.dt-time-col, .custom-select-menu, .autocomplete-dropdown, .timeline-container, .modal-body, .debts-list, .calendar-day-items, .usage-app';
       let canScroll = false;
       let node = e.target;
       while (node && node !== document.documentElement) {
@@ -5229,7 +5229,10 @@
     body.is-kb-open #modal-expense #utang-person-suggestions {
       top: auto;
       bottom: calc(100% + 4px);
-      max-height: min(210px, calc(var(--vv-height, 100dvh) * 0.55));
+      max-height: min(135px, calc(var(--vv-height, 100dvh) * 0.36));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       z-index: 1200;
     }
     body.is-kb-open #modal-expense.modal-overlay {
