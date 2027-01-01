@@ -9233,7 +9233,7 @@
       if (!modal || !body) return;
 
       const activeUtangs = (Array.isArray(expenses) ? expenses : []).filter(
-        e => e && e.wallet === 'utang' && !e.isProjected && !e.isPaid && !e.isHidden
+        e => e && e.wallet === 'utang' && !e.isProjected && !e.isPaid
       );
 
       if (activeUtangs.length === 0) {
