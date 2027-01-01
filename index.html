@@ -10330,7 +10330,7 @@
       settings.lastUsedWallet = wallet;
       if (utangWallet) settings.lastUsedUtangWallet = utangWallet;
 
-      if (!currentEditExpenseId || applyWalletChanges) {
+      if (!currentEditExpenseId || (walletEffectChanged && applyWalletChanges)) {
         syncUtangWalletBalance();
       }
       syncProjectedBaonToTarget();
