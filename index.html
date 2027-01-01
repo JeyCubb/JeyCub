@@ -10134,6 +10134,8 @@
 
       let wasProj = false;
       let savedItemRef = null;
+      let applyWalletChanges = true;
+      let walletEffectChanged = false;
 
       if (currentEditExpenseId) {
         const item = expenses.find(e => e.id === currentEditExpenseId);
@@ -10148,8 +10150,8 @@
           const wasOffset = Boolean(item.isOffsetSettlement);
           wasProj = oldIsProjected;
 
-          let applyWalletChanges = true;
-          const walletEffectChanged = (
+          applyWalletChanges = true;
+          walletEffectChanged = (
             oldAmount !== amount ||
             oldWallet !== wallet ||
             oldUtangWallet !== utangWallet ||
@@ -10312,14 +10314,14 @@
       }
 
       // If this is an actual Utang (new, or edited with wallet changes), automatically cancel opposite-direction unpaid Utang
-      const shouldSettleUtang = !currentEditExpenseId || (typeof walletEffectChanged !== 'undefined' && walletEffectChanged && applyWalletChanges);
+      const shouldSettleUtang = !currentEditExpenseId || (walletEffectChanged && applyWalletChanges);
       const offsetResult = (savedItemRef && shouldSettleUtang) ? settleOppositeUtang(savedItemRef) : null;
 
       // Retain used payment method for future records
       settings.lastUsedWallet = wallet;
       if (utangWallet) settings.lastUsedUtangWallet = utangWallet;
 
-      if (!currentEditExpenseId || (typeof applyWalletChanges === 'undefined' || applyWalletChanges)) {
+      if (!currentEditExpenseId || applyWalletChanges) {
         syncUtangWalletBalance();
       }
       syncProjectedBaonToTarget();
