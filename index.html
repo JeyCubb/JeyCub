@@ -9323,7 +9323,16 @@
         entry.items.push(item);
       });
 
-      const rows = Array.from(byPerson.values()).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+      const rows = Array.from(byPerson.values())
+        .filter(r => Math.abs(r.net) > 0.0001)
+        .sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+
+      if (rows.length === 0) {
+        body.innerHTML = `<div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.88rem;">No active utang 🎉</div>`;
+        modal.classList.add('is-active');
+        return;
+      }
+
       const grandTotal = roundMoney(rows.reduce((sum, r) => sum + r.net, 0));
 
       let html = `
