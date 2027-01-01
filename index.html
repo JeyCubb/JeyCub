@@ -8873,7 +8873,7 @@
     }
 
     function syncMonthly275Payment() {
-      const START_YM = '2027-02';
+      const START_YM = '2027-01';
       const FEE = 275;
       let maxYm = '';
       for (const e of expenses) {
@@ -8902,7 +8902,7 @@
         if (!existing) {
           expenses.push({
             id,
-            title: 'Monthly Payment',
+            title: 'Google AI Pro',
             amount: FEE,
             type: 'expense',
             wallet: 'maribank',
@@ -8915,6 +8915,9 @@
             isAutoMonthly275: true,
             createdAt: new Date().toISOString()
           });
+          changed = true;
+        } else if (existing.title !== 'Google AI Pro' && !existing.isCustomized) {
+          existing.title = 'Google AI Pro';
           changed = true;
         }
         m++;
