@@ -9745,10 +9745,9 @@
           : (isIncome ? 'Edit Value / Saving' : 'Edit Expense');
       }
       document.getElementById('expense-input-title').value = item.title || '';
-      const displayEditAmount = (item.originalAmount !== undefined && item.originalAmount !== null)
-        ? Number(item.originalAmount)
-        : Number(item.amount);
-      document.getElementById('expense-input-amount').value = (isIncome ? '+' : '-') + (item.amountExpr ? item.amountExpr : (!isNaN(displayEditAmount) ? displayEditAmount : ''));
+      const displayEditAmount = Number(item.amount);
+      const useExpr = item.amountExpr && (item.originalAmount === undefined || item.originalAmount === null || Number(item.originalAmount) === displayEditAmount);
+      document.getElementById('expense-input-amount').value = (isIncome ? '+' : '-') + (useExpr ? item.amountExpr : (!isNaN(displayEditAmount) ? displayEditAmount : ''));
       document.getElementById('expense-input-wallet').value = (item.wallet && item.wallet !== 'none') ? item.wallet : 'cash';
       const elUtangWallet = document.getElementById('expense-input-utang-wallet');
       if (elUtangWallet) {
@@ -10152,7 +10151,7 @@
           savedItemRef = item;
           const oldWallet = item.wallet;
           const oldUtangWallet = item.utangWallet;
-          const oldAmount = Number(item.originalAmount !== undefined && item.originalAmount !== null ? item.originalAmount : item.amount) || 0;
+          const oldAmount = Number(item.amount) || 0;
           const oldIsIncome = item.type === 'income';
           const oldIsProjected = Boolean(item.isProjected);
           const wasPaid = Boolean(item.isPaid) && Boolean(item.paidApplied);
