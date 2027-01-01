@@ -9865,7 +9865,7 @@
 
       const finalizeDelete = () => {
         expenses = expenses.filter(e => e.id !== item.id);
-        syncUtangWalletBalance();
+        if (!keepWallets) syncUtangWalletBalance();
         syncProjectedBaonToTarget();
         jeycubDebugLog('delete_expense', {
           id: item.id,
@@ -10251,7 +10251,9 @@
       settings.lastUsedWallet = wallet;
       if (utangWallet) settings.lastUsedUtangWallet = utangWallet;
 
-      syncUtangWalletBalance();
+      if (!currentEditExpenseId || (typeof applyWalletChanges === 'undefined' || applyWalletChanges)) {
+        syncUtangWalletBalance();
+      }
       syncProjectedBaonToTarget();
       jeycubDebugLog('save_expense', {
         edit: Boolean(currentEditExpenseId),
