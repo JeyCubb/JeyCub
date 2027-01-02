@@ -3602,8 +3602,13 @@
           }
           if (forceActual) {
             item.convertedFromProjected = true;
+            item.isPaid = false;
+            item.paidApplied = false;
+            item.isOffsetSettlement = false;
+            item.offsetTargets = null;
+          } else {
+            item.isPaid = Boolean(item.isPaid);
           }
-          item.isPaid = Boolean(item.isPaid);
           item.isCustomized = true;
 
           // If turning projected baon into actual, assign a permanent id
