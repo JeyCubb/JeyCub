@@ -3210,69 +3210,6 @@
       item.originalAmount = null;
     }
 
-    /**
-     * When an actual Utang (Borrowing or Lending) is recorded for a person who
-     * already has unpaid opposite-direction Utang(s), automatically cancel/lessen
-     * the oldest opposite entries first so Borrowing cancels Lending and vice versa.
-     */
-    function settleOppositeUtang(savedItem) {
-      if (!savedItem || savedItem.wallet !== 'utang' || savedItem.isProjected || savedItem.isPaid) return null;
-      const personKey = String(savedItem.debtor || savedItem.title || '').trim().toLowerCase();
-      if (!personKey) return null;
-      const oppositeType = savedItem.type === 'income' ? 'expense' : 'income';
-      const candidates = expenses
-        .filter(e =>
-          e &&
-          e.id !== savedItem.id &&
-          e.wallet === 'utang' &&
-          !e.isProjected &&
-          !e.isPaid &&
-          e.type === oppositeType &&
-          String(e.debtor || e.title || '').trim().toLowerCase() === personKey
-        )
-        .sort((a, b) => new Date(a.date || a.createdAt || 0) - new Date(b.date || b.createdAt || 0));
-
-      if (candidates.length === 0) return null;
-
-      let remaining = roundMoney(Number(savedItem.amount) || 0);
-      const originalAmt = remaining;
-      let totalCancelled = 0;
-      const offsetTargets = [];
-
-      for (const target of candidates) {
-        if (remaining <= 0) break;
-        const tAmt = roundMoney(Number(target.amount) || 0);
-        if (tAmt <= 0) continue;
-        const cancelAmt = Math.min(remaining, tAmt);
-        if (cancelAmt >= tAmt) {
-          target.isPaid = true;
-          target.paidApplied = false;
-          target.isOffsetSettlement = true;
-          offsetTargets.push({ id: target.id, amount: tAmt, markedPaid: true });
-        } else {
-          target.amount = roundMoney(tAmt - cancelAmt);
-          target.amountExpr = null;
-          offsetTargets.push({ id: target.id, amount: cancelAmt, markedPaid: false });
-        }
-        remaining = roundMoney(remaining - cancelAmt);
-        totalCancelled = roundMoney(totalCancelled + cancelAmt);
-      }
-
-      if (totalCancelled <= 0) return null;
-
-      savedItem.offsetTargets = offsetTargets;
-      savedItem.originalAmount = originalAmt;
-      if (remaining <= 0) {
-        savedItem.isPaid = true;
-        savedItem.paidApplied = false;
-        savedItem.isOffsetSettlement = true;
-      } else {
-        savedItem.amount = remaining;
-        savedItem.amountExpr = null;
-      }
-      return { totalCancelled, remaining, person: savedItem.debtor || savedItem.title };
-    }
-
     const deletedUndoStack = [];
     function pushUndoSnapshot(title, action = 'change') {
       try {
@@ -3750,10 +3687,6 @@
         }
       }
 
-      // If this is an actual Utang (new, or edited with wallet changes), automatically cancel opposite-direction unpaid Utang
-      const shouldSettleUtang = !currentEditExpenseId || (walletEffectChanged && applyWalletChanges);
-      const offsetResult = (savedItemRef && shouldSettleUtang) ? settleOppositeUtang(savedItemRef) : null;
-
       // Retain used payment method for future records
       settings.lastUsedWallet = wallet;
       if (utangWallet) settings.lastUsedUtangWallet = utangWallet;
@@ -3773,7 +3706,6 @@
         debtor: debtor,
         proj: isProjected,
         paid: savedItemRef ? Boolean(savedItemRef.isPaid) : false,
-        offset: offsetResult ? offsetResult.totalCancelled : 0,
         utang: wallets.utang,
         gcash: wallets.gcash,
         cash: wallets.cash
@@ -3787,12 +3719,7 @@
         duration: 5000,
         onUndo: () => undoLastDeletedExpense(editUndoSnap)
       } : {};
-      if (offsetResult) {
-        hcSparkleBurst(document.getElementById('hero-overview-card'));
-        showToast(`Cancelled ${formatCurrency(offsetResult.totalCancelled)} against ${offsetResult.person}'s utang!`, 'success', undoOpts);
-      } else {
-        showToast('Saved successfully!', 'success', undoOpts);
-      }
+      showToast('Saved successfully!', 'success', undoOpts);
     }
 
     document.getElementById('form-add-expense').addEventListener('submit', (e) => {
