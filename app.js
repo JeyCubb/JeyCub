@@ -477,7 +477,8 @@
     }
 
     function syncUtangWalletBalance() {
-      wallets.utang = computeUtangFromItems(expenses);
+      const offset = Number(settings && settings.utangManualOffset) || 0;
+      wallets.utang = roundMoney(computeUtangFromItems(expenses) + offset);
     }
 
     // ==========================================================================
@@ -563,8 +564,6 @@
           mergedWallets[k] = roundMoney(Number(rw[k]) || 0);
         }
       });
-      mergedWallets.utang = computeUtangFromItems(mergedExpenses);
-
       // Settings: per-key, local wins only where it actually changed
       const bs = base.settings || {}, ls = local.settings || {}, rs = remote.settings || {};
       const mergedSettings = {};
@@ -572,6 +571,9 @@
         const val = !financeSame(ls[k], bs[k]) ? ls[k] : rs[k];
         if (val !== undefined) mergedSettings[k] = val;
       });
+
+      const mergedUtangOffset = Number(mergedSettings.utangManualOffset) || 0;
+      mergedWallets.utang = roundMoney(computeUtangFromItems(mergedExpenses) + mergedUtangOffset);
 
       return { expenses: mergedExpenses, wallets: mergedWallets, settings: mergedSettings };
     }
@@ -2421,7 +2423,8 @@
       confirmText = 'Confirm',
       cancelText = 'Cancel',
       isDanger = false,
-      icon = 'fa-triangle-exclamation'
+      icon = 'fa-triangle-exclamation',
+      disableEnterConfirm = false
     } = {}) {
       return new Promise((resolve) => {
         const modal = document.getElementById('modal-app-confirm');
@@ -2454,7 +2457,9 @@
         btnCancel.textContent = cancelText;
         btnCancel.style.display = (cancelText && cancelText !== 'Cancel') ? 'inline-flex' : 'none';
 
+        let keyTimer = null;
         const cleanup = () => {
+          if (keyTimer) clearTimeout(keyTimer);
           modal.classList.remove('is-active');
           btnOk.removeEventListener('click', onOk);
           btnCancel.removeEventListener('click', onCancel);
@@ -2471,15 +2476,22 @@
         };
         const onKey = (e) => {
           if (e.key === 'Escape') onCancel();
-          if (e.key === 'Enter') onOk();
+          if (e.key === 'Enter' && !disableEnterConfirm) onOk();
         };
 
         btnOk.addEventListener('click', onOk);
         btnCancel.addEventListener('click', onCancel);
-        window.addEventListener('keydown', onKey);
+        // Defer key listener so the Enter key that triggered form submit cannot immediately confirm
+        keyTimer = setTimeout(() => {
+          window.addEventListener('keydown', onKey);
+        }, 60);
 
         modal.classList.add('is-active');
-        btnOk.focus();
+        if (!disableEnterConfirm) {
+          btnOk.focus();
+        } else if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
       });
     };
 
@@ -2794,8 +2806,20 @@
         `;
       });
 
-      const totalCls = grandTotal < 0 ? 'utang-amt-owe' : (grandTotal > 0 ? 'utang-amt-owed' : '');
-      const formattedTotal = (grandTotal > 0 ? '+' : '') + formatCurrency(grandTotal);
+      const manualOffset = roundMoney(Number(settings && settings.utangManualOffset) || 0);
+      const displayGrandTotal = roundMoney(grandTotal + manualOffset);
+      if (Math.abs(manualOffset) >= 0.01) {
+        const adjCls = manualOffset < 0 ? 'utang-amt-owe' : 'utang-amt-owed';
+        const adjFmt = (manualOffset > 0 ? '+' : '') + formatCurrency(manualOffset);
+        html += `
+          <tr class="utang-person-row" style="cursor: default; opacity: 0.75;">
+            <td colspan="2" style="font-size: 0.8rem; color: var(--text-muted);">Kept Balance Adjustment</td>
+            <td class="mono ${adjCls}" style="font-size: 0.82rem;">${adjFmt}</td>
+          </tr>
+        `;
+      }
+      const totalCls = displayGrandTotal < 0 ? 'utang-amt-owe' : (displayGrandTotal > 0 ? 'utang-amt-owed' : '');
+      const formattedTotal = (displayGrandTotal > 0 ? '+' : '') + formatCurrency(displayGrandTotal);
       html += `
           <tr class="utang-total-row">
             <td colspan="2">Total Active Utang</td>
@@ -3218,7 +3242,8 @@
           action,
           expenses: JSON.parse(JSON.stringify(expenses)),
           wallets: JSON.parse(JSON.stringify(wallets)),
-          skippedBaonDates: JSON.parse(JSON.stringify(settings.skippedBaonDates || []))
+          skippedBaonDates: JSON.parse(JSON.stringify(settings.skippedBaonDates || [])),
+          utangManualOffset: Number(settings && settings.utangManualOffset) || 0
         };
         deletedUndoStack.push(snap);
         if (deletedUndoStack.length > 20) deletedUndoStack.shift();
@@ -3240,6 +3265,7 @@
       expenses = snap.expenses;
       wallets = snap.wallets;
       settings.skippedBaonDates = snap.skippedBaonDates;
+      settings.utangManualOffset = Number(snap.utangManualOffset) || 0;
       syncProjectedBaonToTarget();
       jeycubDebugLog('undo_change', { action: snap.action || 'delete', title: snap.title, utang: wallets.utang, gcash: wallets.gcash });
       saveStorage(true, true);
@@ -3261,6 +3287,7 @@
     function performDeleteExpense(item, opts = {}) {
       if (!item) return;
       const keepWallets = Boolean(opts && opts.keepWallets);
+      const preservedWallets = keepWallets ? JSON.parse(JSON.stringify(wallets)) : null;
       const undoSnap = pushUndoSnapshot(item.title || 'Item', 'delete');
       const isIncome = item.type === 'income' || 
         (item.category && item.category.toLowerCase().includes('income')) || 
@@ -3297,8 +3324,13 @@
 
       const finalizeDelete = () => {
         expenses = expenses.filter(e => e.id !== item.id);
-        if (!keepWallets) syncUtangWalletBalance();
-        syncProjectedBaonToTarget();
+        if (keepWallets && preservedWallets) {
+          wallets = preservedWallets;
+          settings.utangManualOffset = roundMoney((Number(wallets.utang) || 0) - computeUtangFromItems(expenses));
+        } else {
+          syncUtangWalletBalance();
+          syncProjectedBaonToTarget();
+        }
         jeycubDebugLog('delete_expense', {
           id: item.id,
           title: item.title,
@@ -3457,7 +3489,18 @@
     }
 
     // Expense Form Submit & Actual Save Handler
+    let isSavingExpense = false;
     async function handleSaveExpense(forceActual = false) {
+      if (isSavingExpense) return;
+      isSavingExpense = true;
+      try {
+        await handleSaveExpenseInner(forceActual);
+      } finally {
+        isSavingExpense = false;
+      }
+    }
+
+    async function handleSaveExpenseInner(forceActual = false) {
       lastLocalSaveAt = Date.now();
       const title = document.getElementById('expense-input-title').value.trim();
       const rawAmount = document.getElementById('expense-input-amount').value.trim();
@@ -3505,6 +3548,7 @@
       let applyWalletChanges = true;
       let walletEffectChanged = false;
       let editUndoSnap = null;
+      const preservedWallets = JSON.parse(JSON.stringify(wallets));
 
       if (currentEditExpenseId) {
         const item = expenses.find(e => e.id === currentEditExpenseId);
@@ -3538,7 +3582,8 @@
               confirmText: 'Update Wallets',
               cancelText: 'Keep Same Balance',
               isDanger: false,
-              icon: 'fa-wallet'
+              icon: 'fa-wallet',
+              disableEnterConfirm: true
             });
           }
 
@@ -3696,10 +3741,16 @@
       settings.lastUsedWallet = wallet;
       if (utangWallet) settings.lastUsedUtangWallet = utangWallet;
 
-      if (!currentEditExpenseId || (walletEffectChanged && applyWalletChanges)) {
+      if (currentEditExpenseId && !applyWalletChanges) {
+        // User explicitly chose "Keep Same Balance": guarantee zero change to every wallet (including Utang) across syncs & reloads
+        wallets = preservedWallets;
+        settings.utangManualOffset = roundMoney((Number(wallets.utang) || 0) - computeUtangFromItems(expenses));
+      } else if (!currentEditExpenseId || (walletEffectChanged && applyWalletChanges)) {
         syncUtangWalletBalance();
+        syncProjectedBaonToTarget();
+      } else {
+        syncProjectedBaonToTarget();
       }
-      syncProjectedBaonToTarget();
       jeycubDebugLog('save_expense', {
         edit: Boolean(currentEditExpenseId),
         id: savedItemRef ? savedItemRef.id : null,
