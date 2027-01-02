@@ -6088,18 +6088,31 @@
         return `${m}m ${s}s`;
       };
 
+      const fmtElapsed = (startMs) => {
+        if (!startMs || startMs <= 0) return '0m 0s';
+        let s = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+        const d = Math.floor(s / 86400); s %= 86400;
+        const h = Math.floor(s / 3600); s %= 3600;
+        const m = Math.floor(s / 60); s %= 60;
+        if (d > 0) return `${d}d ${h}h ${m}m`;
+        if (h > 0) return `${h}h ${m}m ${s}s`;
+        return `${m}m ${s}s`;
+      };
+
       const renderUsage = () => {
         grid.innerHTML = ACCOUNTS.map(acc => {
           const rec = resets[acc.email] || {};
           const isEmpty = Boolean(rec._empty);
           const isPro = acc.badge === 'Pro';
+          const swStart = Number(rec.api_sw_start) || 0;
+          const swRunning = swStart > 0;
           const slots = isPro
             ? [
-                { group: 'Gemini Models', items: [{ key: 'g_5h', label: '5h limit' }, { key: 'g_wk', label: 'Weekly' }] },
-                { group: 'Claude & GPT', items: [{ key: 'c_5h', label: '5h limit' }, { key: 'c_wk', label: 'Weekly' }] }
+                { group: 'Gemini Models', showApiSw: true, items: [{ key: 'g_5h', label: '5h limit' }, { key: 'g_wk', label: 'Weekly' }] },
+                { group: 'Claude & GPT', showApiSw: false, items: [{ key: 'c_5h', label: '5h limit' }, { key: 'c_wk', label: 'Weekly' }] }
               ]
             : [
-                { group: 'Gemini Models', items: [{ key: 'g_wk', label: 'Weekly' }] }
+                { group: 'Gemini Models', showApiSw: true, items: [{ key: 'g_wk', label: 'Weekly' }] }
               ];
           return slots.map(g => `
             <div class="usage-card${isPro ? ' is-pro' : ''}">
@@ -6131,6 +6144,18 @@
                     </div>
                   `;
                 }).join('')}
+                ${g.showApiSw ? `
+                  <div class="usage-row usage-stopwatch-row">
+                    <span>API Key</span>
+                    <span class="usage-stopwatch mono ${swRunning ? 'is-running' : ''}" data-usage-sw-start="${swStart}" title="${swRunning ? 'Time elapsed since Gemini API key limit hit' : 'Stopwatch idle — press Start when API key limit hits'}">${swRunning ? `<span class="usage-sw-dot" aria-hidden="true"></span><span class="usage-sw-text">${fmtElapsed(swStart)}</span>` : '<span class="usage-sw-text">Idle</span>'}</span>
+                    <div class="usage-btns">
+                      ${swRunning
+                        ? `<button type="button" class="usage-mini-btn usage-sw-btn" data-sw-action="reset" data-u-email="${acc.email}" title="Restart stopwatch from 0" aria-label="Restart API stopwatch"><i class="fa-solid fa-rotate-right"></i></button><button type="button" class="usage-mini-btn usage-sw-btn is-stop" data-sw-action="stop" data-u-email="${acc.email}" title="Stop &amp; clear stopwatch" aria-label="Stop API stopwatch">Stop</button>`
+                        : `<button type="button" class="usage-mini-btn usage-sw-btn is-start" data-sw-action="start" data-u-email="${acc.email}" title="Start stopwatch when Gemini API key hits limit" aria-label="Start API stopwatch">Start</button>`
+                      }
+                    </div>
+                  </div>
+                ` : ''}
               </div>
             </div>
           `).join('');
@@ -6138,6 +6163,20 @@
       };
 
       grid.addEventListener('click', (e) => {
+        const swBtn = e.target.closest('.usage-sw-btn[data-sw-action][data-u-email]');
+        if (swBtn) {
+          const email = swBtn.dataset.uEmail;
+          const action = swBtn.dataset.swAction;
+          if (!resets[email]) resets[email] = {};
+          if (action === 'start' || action === 'reset') {
+            resets[email].api_sw_start = Date.now();
+          } else if (action === 'stop') {
+            delete resets[email].api_sw_start;
+          }
+          saveResets();
+          renderUsage();
+          return;
+        }
         const cd = e.target.closest('.usage-countdown[data-u-email][data-u-key]');
         if (!cd) return;
         const email = cd.dataset.uEmail;
@@ -6285,6 +6324,13 @@
               } else {
                 el.classList.toggle('is-ready', isNowReady);
                 if (isNowReady) el.classList.remove('is-empty');
+              }
+            });
+            grid.querySelectorAll('[data-usage-sw-start]').forEach(el => {
+              const startMs = Number(el.dataset.usageSwStart) || 0;
+              if (startMs > 0) {
+                const txtEl = el.querySelector('.usage-sw-text');
+                if (txtEl) txtEl.textContent = fmtElapsed(startMs);
               }
             });
           }, 1000);
