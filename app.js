@@ -2424,7 +2424,8 @@
       cancelText = 'Cancel',
       isDanger = false,
       icon = 'fa-triangle-exclamation',
-      disableEnterConfirm = false
+      disableEnterConfirm = false,
+      dismissReturnsNull = false
     } = {}) {
       return new Promise((resolve) => {
         const modal = document.getElementById('modal-app-confirm');
@@ -2458,11 +2459,14 @@
         btnCancel.style.display = (cancelText && cancelText !== 'Cancel') ? 'inline-flex' : 'none';
 
         let keyTimer = null;
+        modal.dataset.dismissNull = dismissReturnsNull ? '1' : '0';
         const cleanup = () => {
           if (keyTimer) clearTimeout(keyTimer);
+          delete modal.dataset.dismissNull;
           modal.classList.remove('is-active');
           btnOk.removeEventListener('click', onOk);
           btnCancel.removeEventListener('click', onCancel);
+          modal.removeEventListener('click', onBackdrop);
           window.removeEventListener('keydown', onKey);
         };
 
@@ -2474,13 +2478,24 @@
           cleanup();
           resolve(false);
         };
+        const onDismiss = () => {
+          cleanup();
+          resolve(dismissReturnsNull ? null : false);
+        };
+        const onBackdrop = (e) => {
+          if (e.target === modal) {
+            e.stopPropagation();
+            onDismiss();
+          }
+        };
         const onKey = (e) => {
-          if (e.key === 'Escape') onCancel();
+          if (e.key === 'Escape') onDismiss();
           if (e.key === 'Enter' && !disableEnterConfirm) onOk();
         };
 
         btnOk.addEventListener('click', onOk);
         btnCancel.addEventListener('click', onCancel);
+        modal.addEventListener('click', onBackdrop);
         // Defer key listener so the Enter key that triggered form submit cannot immediately confirm
         keyTimer = setTimeout(() => {
           window.addEventListener('keydown', onKey);
@@ -3363,28 +3378,42 @@
       }
     }
 
+    async function promptAndDeleteExpense(item) {
+      if (!item) return;
+      const amt = Math.abs(Number(item.amount)) || 0;
+      if (item.isProjected) {
+        const ok = await showAppConfirm({
+          title: '',
+          message: `Delete projected <strong>${escapeHtml(item.title)}</strong> for <span style="color: var(--accent-primary); font-weight: 700;">${formatCurrency(amt)}</span>?`,
+          confirmText: 'Delete',
+          cancelText: 'Cancel',
+          isDanger: true,
+          icon: 'fa-trash-can',
+          disableEnterConfirm: true,
+          dismissReturnsNull: true
+        });
+        if (ok === true) performDeleteExpense(item, { keepWallets: false });
+        return;
+      }
+
+      const choice = await showAppConfirm({
+        title: '',
+        message: `Delete <strong>${escapeHtml(item.title)}</strong> for <span style="color: var(--accent-primary); font-weight: 700;">${formatCurrency(amt)}</span>?`,
+        confirmText: 'Update Wallets',
+        cancelText: 'Keep Same Balance',
+        isDanger: true,
+        icon: 'fa-trash-can',
+        disableEnterConfirm: true,
+        dismissReturnsNull: true
+      });
+      if (choice === null) return; // Clicked outside or Escape -> cancel safely
+      performDeleteExpense(item, { keepWallets: choice === false });
+    }
+
     window.deleteExpense = async function(id) {
       const item = expenses.find(e => e.id === id);
       if (!item) return;
-      const isIncome = item.type === 'income' || 
-        (item.category && item.category.toLowerCase().includes('income')) || 
-        ((item.title || '').trim().toLowerCase() === 'baon') ||
-        (String(item.amount).startsWith('+'));
-      const amt = Math.abs(Number(item.amount)) || 0;
-      const labelType = isIncome ? 'saving' : 'expense';
-      const labelProj = item.isProjected ? 'Projected ' : '';
-      const ok = await showAppConfirm({
-        title: '',
-        message: `Delete <strong>${item.title}</strong> for <span style="color: var(--accent-primary); font-weight: 700;">${formatCurrency(amt)}</span>?${!item.isProjected ? `<div style="margin-top:0.65rem;"><button type="button" id="chk-delete-keep-wallets" data-keep="false" onclick="const k=this.dataset.keep!=='true';this.dataset.keep=k?'true':'false';this.textContent=k?'Won\\'t change wallet values':'Updates wallet values';this.style.borderColor=k?'var(--accent-primary)':'var(--border-color)';this.style.color=k?'var(--accent-primary)':'var(--text-muted)';this.style.background=k?'rgba(249,115,22,0.12)':'var(--bg-input)';" style="padding:0.4rem 0.8rem;border-radius:999px;background:var(--bg-input);border:1px solid var(--border-color);font-size:0.76rem;font-weight:600;color:var(--text-muted);cursor:pointer;transition:all 0.16s ease;">Updates wallet values</button></div>` : ''}`,
-        confirmText: 'Yes, Delete',
-        cancelText: 'Cancel',
-        isDanger: true,
-        icon: 'fa-trash-can'
-      });
-      if (!ok) return;
-
-      const keepWallets = document.getElementById('chk-delete-keep-wallets')?.dataset?.keep === 'true';
-      performDeleteExpense(item, { keepWallets });
+      await promptAndDeleteExpense(item);
     };
 
     // ==========================================================================
@@ -3576,15 +3605,18 @@
             oldIsProjected !== isProjected
           );
           if (!oldIsProjected && !isProjected && walletEffectChanged) {
-            applyWalletChanges = await showAppConfirm({
+            const walletChoice = await showAppConfirm({
               title: '',
               message: `Apply changes to your wallet balances for <strong>${escapeHtml(finalTitle)}</strong>, or keep your current balances as is?`,
               confirmText: 'Update Wallets',
               cancelText: 'Keep Same Balance',
               isDanger: false,
               icon: 'fa-wallet',
-              disableEnterConfirm: true
+              disableEnterConfirm: true,
+              dismissReturnsNull: true
             });
+            if (walletChoice === null) return; // Clicked outside or Escape -> cancel edit cleanly
+            applyWalletChanges = walletChoice;
           }
 
           if (Array.isArray(item.offsetTargets) && item.offsetTargets.length > 0 && walletEffectChanged && applyWalletChanges) {
@@ -3985,27 +4017,7 @@
         if (!currentEditExpenseId) return;
         const item = expenses.find(e => e.id === currentEditExpenseId);
         if (!item) return;
-        const isIncome = item.type === 'income' || 
-          (item.category && item.category.toLowerCase().includes('income')) || 
-          ((item.title || '').trim().toLowerCase() === 'baon') ||
-          (String(item.amount).startsWith('+'));
-        const amt = Math.abs(Number(item.amount)) || 0;
-        const labelType = isIncome ? 'saving' : 'expense';
-        const labelProj = item.isProjected ? 'Projected ' : '';
-
-        const ok = await showAppConfirm({
-          title: '',
-          message: `Delete <strong>${item.title}</strong> for <span style="color: var(--accent-primary); font-weight: 700;">${formatCurrency(amt)}</span>?${!item.isProjected ? `<div style="margin-top:0.65rem;"><button type="button" id="chk-delete-keep-wallets" data-keep="false" onclick="const k=this.dataset.keep!=='true';this.dataset.keep=k?'true':'false';this.textContent=k?'Won\\'t change wallet values':'Updates wallet values';this.style.borderColor=k?'var(--accent-primary)':'var(--border-color)';this.style.color=k?'var(--accent-primary)':'var(--text-muted)';this.style.background=k?'rgba(249,115,22,0.12)':'var(--bg-input)';" style="padding:0.4rem 0.8rem;border-radius:999px;background:var(--bg-input);border:1px solid var(--border-color);font-size:0.76rem;font-weight:600;color:var(--text-muted);cursor:pointer;transition:all 0.16s ease;">Updates wallet values</button></div>` : ''}`,
-          confirmText: 'Yes, Delete',
-          cancelText: 'Cancel',
-          isDanger: true,
-          icon: 'fa-trash-can'
-        });
-
-        if (ok) {
-          const keepWallets = document.getElementById('chk-delete-keep-wallets')?.dataset?.keep === 'true';
-          performDeleteExpense(item, { keepWallets });
-        }
+        await promptAndDeleteExpense(item);
       });
     }
 
@@ -10035,6 +10047,7 @@
     document.addEventListener('click', (e) => {
       const overlay = e.target;
       if (!overlay || !overlay.classList || !overlay.classList.contains('modal-overlay')) return;
+      if (overlay.dataset && overlay.dataset.dismissNull === '1') return;
       const cancelBtn = overlay.querySelector('#btn-app-confirm-cancel, #btn-utang-paid-cancel, #btn-dt-cancel, #btn-cancel-expense, #btn-cancel-proj-target, #btn-cancel-wallet-modal, #btn-cancel-add-wallet, #btn-cancel-usage-custom, #btn-cancel-fuel, #btn-led-cp-cancel, .btn-icon[aria-label="Close"], .modal-close-btn');
       if (cancelBtn) {
         cancelBtn.click();
