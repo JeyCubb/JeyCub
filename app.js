@@ -1920,22 +1920,25 @@
       }
       const isUtang = item.wallet === 'utang';
       const isPaid = Boolean(item.isPaid);
+      const showStrike = isPaid && !item.noStrikethrough;
+      const isHiddenItem = Boolean(item.isHidden);
       // Expenses and Lending are negative (-), Income and Borrowing are positive (+)
       const showAsPositive = isIncome;
       const amountPrefix = showAsPositive ? '+' : '-';
       const amountClass = showAsPositive ? 'expense-item-amount is-income mono' : 'expense-item-amount mono';
-      const paidClass = (isPaid && !item.noStrikethrough) ? 'is-paid' : '';
+      const paidClass = showStrike ? 'is-paid' : '';
       const rowClass = `${isProjected ? 'expense-row is-projected-item' : 'expense-row'} ${paidClass}`.trim();
 
       return `
-        <div class="${rowClass}" data-id="${item.id}" title="${isProjected ? 'Projected • ' : ''}${isPaid ? 'Paid • ' : ''}Tap or hold to edit/delete">
+        <div class="${rowClass}" data-id="${item.id}" title="${isProjected ? 'Projected • ' : ''}${isHiddenItem ? 'Hidden in normal view • ' : ''}${isPaid ? 'Paid • ' : ''}Tap or hold to edit/delete">
           <div class="expense-line-1">
             <span class="expense-item-name" style="display: flex; align-items: center; gap: 0.35rem; min-width: 0; overflow: hidden;">
               ${isProjected ? '<i class="fa-solid fa-clock" title="Projected" style="color: var(--accent-primary); font-size: 0.75rem; flex-shrink: 0;"></i>' : ''}
-              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; ${isPaid ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${escapeHtml(item.title)}</span>
+              ${isHiddenItem ? '<i class="fa-solid fa-eye-slash" title="Hidden from normal list (still counted in wallets & Utang)" style="color: var(--text-muted); font-size: 0.72rem; flex-shrink: 0;"></i>' : ''}
+              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; ${showStrike ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">${escapeHtml(item.title)}</span>
               ${isPaid ? '<span class="badge-paid-tag"><i class="fa-solid fa-check"></i> Paid</span>' : ''}
             </span>
-            <span class="${amountClass}" style="${isPaid ? 'text-decoration: line-through !important; opacity: 0.65;' : ''}">${amountPrefix}${formatCurrency(item.amount)}</span>
+            <span class="${amountClass}" style="${showStrike ? 'text-decoration: line-through !important; opacity: 0.65;' : ''}">${amountPrefix}${formatCurrency(item.amount)}</span>
           </div>
           <div class="expense-line-2">
             <span class="wallet-source-mini">${displaySubLabel}</span>
@@ -2778,6 +2781,7 @@
                 return `
                   <div class="utang-sub-item" onclick="event.stopPropagation(); closeUtangBreakdownModal(); openExpenseModalForEdit('${it.id}');">
                     <div>
+                      ${it.isHidden ? '<i class="fa-solid fa-eye-slash" title="Hidden from normal list" style="color: var(--text-muted); font-size: 0.68rem; margin-right: 0.35rem;"></i>' : ''}
                       <span style="font-weight: 600; color: var(--text-primary);">${escapeHtml(it.title || r.name)}</span>
                       ${dt ? `<span style="color: var(--text-muted); margin-left: 0.4rem;">${dt}</span>` : ''}
                     </div>
@@ -3153,7 +3157,7 @@
       document.getElementById('expense-input-wallet').value = (item.wallet && item.wallet !== 'none') ? item.wallet : 'cash';
       const elUtangWallet = document.getElementById('expense-input-utang-wallet');
       if (elUtangWallet) {
-        elUtangWallet.value = item.utangWallet || 'cash';
+        elUtangWallet.value = (item.utangWallet && item.utangWallet !== 'none') ? item.utangWallet : 'none';
       }
       const elUtangPerson = document.getElementById('expense-input-utang-person');
       if (elUtangPerson) {
@@ -3221,7 +3225,6 @@
           e &&
           e.id !== savedItem.id &&
           e.wallet === 'utang' &&
-          !e.isHidden &&
           !e.isProjected &&
           !e.isPaid &&
           e.type === oppositeType &&
@@ -3581,11 +3584,15 @@
           wasProj = oldIsProjected;
 
           applyWalletChanges = true;
+          const normW = (v) => (!v || v === 'none') ? 'none' : String(v);
+          const oldEffUtangW = oldWallet === 'utang' ? normW(oldUtangWallet) : 'none';
+          const newEffUtangW = wallet === 'utang' ? normW(utangWallet) : 'none';
           walletEffectChanged = (
-            oldAmount !== amount ||
-            oldWallet !== wallet ||
-            oldUtangWallet !== utangWallet ||
-            oldIsIncome !== isIncome
+            roundMoney(oldAmount) !== roundMoney(amount) ||
+            normW(oldWallet) !== normW(wallet) ||
+            oldEffUtangW !== newEffUtangW ||
+            oldIsIncome !== isIncome ||
+            oldIsProjected !== isProjected
           );
           if (!oldIsProjected && !isProjected && walletEffectChanged) {
             applyWalletChanges = await showAppConfirm({
